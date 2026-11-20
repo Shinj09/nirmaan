@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { MessageCircle } from "lucide-react";
 
 const FONTS = {
@@ -8,6 +9,10 @@ const FONTS = {
 
 // Keep only digits (and a leading +) so phone links cannot carry anything unexpected.
 const digits = (s) => (s || "").replace(/[^0-9+]/g, "");
+
+function formatPrice(p) {
+  return "Rs. " + Number(p).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
 
 function Hero({ section, theme }) {
   return (
@@ -63,6 +68,45 @@ function ItemList({ section, theme }) {
   );
 }
 
+// Menu built from the products table (managed on the Menu page).
+function ProductMenu({ products, theme }) {
+  const groups = [];
+  for (const p of products) {
+    const key = p.category || "";
+    let g = groups.find((x) => x.key === key);
+    if (!g) {
+      g = { key, items: [] };
+      groups.push(g);
+    }
+    g.items.push(p);
+  }
+  return (
+    <section id="menu" className="px-6 py-16 bg-slate-50">
+      <div className="max-w-4xl mx-auto space-y-10">
+        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">Our Menu</h2>
+        {groups.map((g) => (
+          <div key={g.key} className="space-y-4">
+            {g.key && <h3 className="text-xl font-semibold">{g.key}</h3>}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {g.items.map((p) => (
+                <div key={p.id} className="bg-white border rounded-xl p-5 flex justify-between gap-4">
+                  <div>
+                    <h4 className="font-semibold text-lg">{p.name}</h4>
+                    {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
+                  </div>
+                  <span style={{ color: theme.primaryColor }} className="font-bold whitespace-nowrap">
+                    {formatPrice(p.price)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Contact({ section, theme, contact }) {
   return (
     <section id="contact" className="px-6 py-16 bg-white">
@@ -91,8 +135,12 @@ const SECTION_COMPONENTS = {
 };
 
 // IMPORTANT: pass in data that already passed validateSite().
-export default function SiteRenderer({ site }) {
+export default function SiteRenderer({ site, products = [] }) {
   const { brand, theme, sections, contact } = site;
+
+  const hasMenu = products.length > 0 || sections.some((s) => s.type === "itemList");
+  const firstContact = sections.findIndex((s) => s.type === "contact");
+  const menuAt = firstContact === -1 ? sections.length : firstContact;
 
   return (
     <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="text-slate-900">
@@ -103,7 +151,7 @@ export default function SiteRenderer({ site }) {
         </div>
         <nav className="text-sm flex gap-4">
           <a href="#about">About</a>
-          <a href="#menu">Menu</a>
+          {hasMenu && <a href="#menu">Menu</a>}
           <a href="#contact">Contact</a>
         </nav>
       </header>
@@ -111,8 +159,14 @@ export default function SiteRenderer({ site }) {
       {sections.map((section, i) => {
         const Component = SECTION_COMPONENTS[section.type];
         if (!Component) return null; // unknown section types are never drawn
-        return <Component key={i} section={section} theme={theme} contact={contact} />;
+        return (
+          <Fragment key={i}>
+            {i === menuAt && products.length > 0 && <ProductMenu products={products} theme={theme} />}
+            <Component section={section} theme={theme} contact={contact} />
+          </Fragment>
+        );
       })}
+      {menuAt === sections.length && products.length > 0 && <ProductMenu products={products} theme={theme} />}
 
       <footer className="px-6 py-6 text-center text-sm text-slate-500 bg-slate-100">
         &copy; {new Date().getFullYear()} {brand.name}. Built with NIRMAAN.

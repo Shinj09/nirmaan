@@ -150,6 +150,7 @@ export default function Dashboard() {
         <header className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">NIRMAAN Dashboard</h1>
           <div className="flex gap-4 text-sm">
+            <Link to="/menu" className="underline">Manage menu</Link>
             <Link to="/preview" className="underline">Preview sample website</Link>
             <button onClick={handleLogout} className="underline">Log out</button>
           </div>
