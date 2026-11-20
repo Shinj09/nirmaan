@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 
@@ -86,8 +86,11 @@ export default function Dashboard() {
       <div className="max-w-xl mx-auto space-y-6">
         <header className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">NIRMAAN Dashboard</h1>
-          <button onClick={handleLogout} className="text-sm underline">Log out</button>
-        </header>
+<div className="flex gap-4 text-sm">
+  <Link to="/preview" className="underline">Preview sample website</Link>
+  <button onClick={handleLogout} className="underline">Log out</button>
+</div>
+</header>
         <p className="text-sm text-slate-600">Logged in as {user.email}</p>
 
         <form onSubmit={handleSave} className="bg-white border rounded-xl p-6 space-y-4">
