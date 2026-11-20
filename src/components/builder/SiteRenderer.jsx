@@ -19,7 +19,7 @@ function Hero({ section, theme }) {
   return (
     <section style={{ backgroundColor: theme.primaryColor }} className="text-white px-6 py-20 text-center">
       <div className="max-w-3xl mx-auto space-y-5">
-        <h1 className="text-4xl md:text-5xl font-bold">{section.heading}</h1>
+        <h1 className="text-4xl @2xl:text-5xl font-bold">{section.heading}</h1>
         {section.subheading && <p className="text-lg opacity-90">{section.subheading}</p>}
         {section.buttonText && (
           <a
@@ -51,7 +51,7 @@ function ItemList({ section, theme }) {
     <section id="menu" className="px-6 py-16 bg-slate-50">
       <div className="max-w-4xl mx-auto space-y-8">
         <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 @md:grid-cols-2">
           {section.items.map((item, i) => (
             <div key={i} className="bg-white border rounded-xl p-5 flex justify-between gap-4">
               <div>
@@ -88,7 +88,7 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
         {groups.map((g) => (
           <div key={g.key} className="space-y-4">
             {g.key && <h3 className="text-xl font-semibold">{g.key}</h3>}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @md:grid-cols-2">
               {g.items.map((p) => (
                 <div key={p.id} className="bg-white border rounded-xl p-5 flex justify-between gap-4">
                   <div>
@@ -202,33 +202,36 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
 
   return (
     <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="text-slate-900">
-      <header className="px-6 py-4 bg-white border-b flex items-center justify-between">
-        <div>
-          <p style={{ color: theme.primaryColor }} className="font-bold text-xl">{brand.name}</p>
-          {brand.tagline && <p className="text-xs text-slate-500">{brand.tagline}</p>}
-        </div>
-        <nav className="text-sm flex gap-4">
-          <a href="#about">About</a>
-          {hasMenu && <a href="#menu">Menu</a>}
-          <a href="#contact">Contact</a>
-        </nav>
-      </header>
+      {/* Everything inside this wrapper responds to the width of the frame it sits in. */}
+      <div className="@container">
+        <header className="px-6 py-4 bg-white border-b flex items-center justify-between">
+          <div>
+            <p style={{ color: theme.primaryColor }} className="font-bold text-xl">{brand.name}</p>
+            {brand.tagline && <p className="text-xs text-slate-500">{brand.tagline}</p>}
+          </div>
+          <nav className="text-sm flex gap-4">
+            <a href="#about">About</a>
+            {hasMenu && <a href="#menu">Menu</a>}
+            <a href="#contact">Contact</a>
+          </nav>
+        </header>
 
-      {sections.map((section, i) => {
-        const Component = SECTION_COMPONENTS[section.type];
-        if (!Component) return null; // unknown section types are never drawn
-        return (
-          <Fragment key={i}>
-            {i === menuAt && products.length > 0 && menu}
-            <Component section={section} theme={theme} contact={contact} />
-          </Fragment>
-        );
-      })}
-      {menuAt === sections.length && products.length > 0 && menu}
+        {sections.map((section, i) => {
+          const Component = SECTION_COMPONENTS[section.type];
+          if (!Component) return null; // unknown section types are never drawn
+          return (
+            <Fragment key={i}>
+              {i === menuAt && products.length > 0 && menu}
+              <Component section={section} theme={theme} contact={contact} />
+            </Fragment>
+          );
+        })}
+        {menuAt === sections.length && products.length > 0 && menu}
 
-      <footer className="px-6 py-6 pb-24 text-center text-sm text-slate-500 bg-slate-100">
-        &copy; {new Date().getFullYear()} {brand.name}. Built with NIRMAAN.
-      </footer>
+        <footer className="px-6 py-6 pb-24 text-center text-sm text-slate-500 bg-slate-100">
+          &copy; {new Date().getFullYear()} {brand.name}. Built with NIRMAAN.
+        </footer>
+      </div>
 
       {contact.whatsapp && (
         <a
