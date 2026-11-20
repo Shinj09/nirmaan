@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { buildSiteFromProfile } from "../templates/buildSiteFromProfile.js";
 
 const TYPES = [
   "restaurant", "cafe", "hotel", "travel agency", "retail shop", "ecommerce",
@@ -24,6 +25,10 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+
+  const [website, setWebsite] = useState(null);
+  const [wBusy, setWBusy] = useState(false);
+  const [wMessage, setWMessage] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -50,6 +55,19 @@ export default function Dashboard() {
     load();
   }, [user.id]);
 
+  useEffect(() => {
+    async function loadWebsite() {
+      if (!business) return;
+      const { data } = await supabase
+        .from("websites")
+        .select("id, is_published")
+        .eq("business_id", business.id)
+        .maybeSingle();
+      setWebsite(data);
+    }
+    loadWebsite();
+  }, [business?.id]);
+
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
   }
@@ -74,6 +92,49 @@ export default function Dashboard() {
     setMessage("Saved!");
   }
 
+  async function handleBuildWebsite() {
+    if (website && !window.confirm("This replaces your current website design with a fresh one built from your profile. Continue?")) return;
+    setWBusy(true);
+    setWMessage("");
+    const built = buildSiteFromProfile(business);
+    if (!built.ok) {
+      setWBusy(false);
+      return setWMessage("Error: " + built.errors.join("; "));
+    }
+    const { data, error } = await supabase
+      .from("websites")
+      .upsert(
+        { business_id: business.id, config: built.data, updated_at: new Date().toISOString() },
+        { onConflict: "business_id" }
+      )
+      .select("id, is_published")
+      .single();
+    setWBusy(false);
+    if (error) return setWMessage("Error: " + error.message);
+    setWebsite(data);
+    setWMessage("Website built from your saved profile.");
+  }
+
+  async function handleTogglePublish() {
+    setWBusy(true);
+    setWMessage("");
+    const publish = !website.is_published;
+    const { data, error } = await supabase
+      .from("websites")
+      .update({
+        is_published: publish,
+        published_at: publish ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", website.id)
+      .select("id, is_published")
+      .single();
+    setWBusy(false);
+    if (error) return setWMessage("Error: " + error.message);
+    setWebsite(data);
+    setWMessage(publish ? "Published!" : "Unpublished. Visitors can no longer see it.");
+  }
+
   async function handleLogout() {
     await signOut();
     navigate("/login");
@@ -81,16 +142,18 @@ export default function Dashboard() {
 
   if (loading) return <p className="p-6">Loading...</p>;
 
+  const publicPath = business ? "/s/" + business.slug : "";
+
   return (
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-xl mx-auto space-y-6">
         <header className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">NIRMAAN Dashboard</h1>
-<div className="flex gap-4 text-sm">
-  <Link to="/preview" className="underline">Preview sample website</Link>
-  <button onClick={handleLogout} className="underline">Log out</button>
-</div>
-</header>
+          <div className="flex gap-4 text-sm">
+            <Link to="/preview" className="underline">Preview sample website</Link>
+            <button onClick={handleLogout} className="underline">Log out</button>
+          </div>
+        </header>
         <p className="text-sm text-slate-600">Logged in as {user.email}</p>
 
         <form onSubmit={handleSave} className="bg-white border rounded-xl p-6 space-y-4">
@@ -116,8 +179,41 @@ export default function Dashboard() {
           <button disabled={saving} className="bg-slate-900 text-white rounded-md px-4 py-2 disabled:opacity-50">
             {saving ? "Saving..." : business ? "Save changes" : "Create business"}
           </button>
-          {business && <p className="text-xs text-slate-500">Website address ID: {business.slug}</p>}
         </form>
+
+        {business && (
+          <section className="bg-white border rounded-xl p-6 space-y-4">
+            <h2 className="text-lg font-semibold">Your website</h2>
+            <p className="text-sm text-slate-600">
+              {website
+                ? website.is_published ? "Status: Published (visitors can see it)" : "Status: Draft (only you know about it)"
+                : "You don't have a website yet. Save your profile first, then build it."}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button onClick={handleBuildWebsite} disabled={wBusy}
+                className="bg-slate-900 text-white rounded-md px-4 py-2 disabled:opacity-50">
+                {website ? "Rebuild from profile" : "Create my website"}
+              </button>
+              {website && (
+                <button onClick={handleTogglePublish} disabled={wBusy}
+                  className="border rounded-md px-4 py-2 disabled:opacity-50">
+                  {website.is_published ? "Unpublish" : "Publish"}
+                </button>
+              )}
+            </div>
+            {website?.is_published && (
+              <p className="text-sm">
+                Public address:{" "}
+                <a className="underline" href={publicPath} target="_blank" rel="noreferrer">
+                  {window.location.origin + publicPath}
+                </a>
+              </p>
+            )}
+            {wMessage && (
+              <p className={"text-sm " + (wMessage.startsWith("Error") ? "text-red-600" : "text-green-700")}>{wMessage}</p>
+            )}
+          </section>
+        )}
       </div>
     </main>
   );
