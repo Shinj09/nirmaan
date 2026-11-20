@@ -4,6 +4,8 @@ import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { validateSite } from "../templates/schema.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
+import LogoUploader from "../components/editor/LogoUploader.jsx";
+import { deleteBusinessImage } from "../utils/imageUpload.js";
 
 const SECTION_LABEL = {
   hero: "Top banner",
@@ -75,7 +77,7 @@ export default function Editor() {
         }
         const prodRes = await supabase
           .from("products")
-          .select("id, name, description, price, category")
+          .select("id, name, description, price, category, image_url")
           .eq("business_id", b.id)
           .eq("is_available", true)
           .order("sort_order")
@@ -149,6 +151,11 @@ export default function Editor() {
       .eq("id", website.id);
     setSaving(false);
     if (error) return setMessage("Error: " + error.message);
+
+    // Remove the old logo file from storage if it was replaced or removed.
+    const oldLogo = saved ? JSON.parse(saved).brand?.logoUrl || "" : "";
+    if (oldLogo && oldLogo !== (result.data.brand.logoUrl || "")) deleteBusinessImage(oldLogo);
+
     setConfig(result.data);
     setSaved(JSON.stringify(result.data));
     setMessage(website.is_published ? "Saved. Your live website is updated." : "Saved.");
@@ -276,6 +283,14 @@ export default function Editor() {
             <Field label="Business name">
               <input className={inputCls} maxLength={80} value={config.brand.name} onChange={(e) => setGroup("brand", "name", e.target.value)} />
             </Field>
+            <div className="space-y-1">
+              <span className="text-sm font-medium">Logo (optional)</span>
+              <LogoUploader
+                businessId={business.id}
+                value={config.brand.logoUrl || ""}
+                onChange={(url) => setGroup("brand", "logoUrl", url)}
+              />
+            </div>
             <Field label="Tagline (short line under the name)">
               <input className={inputCls} maxLength={160} value={config.brand.tagline} onChange={(e) => setGroup("brand", "tagline", e.target.value)} />
             </Field>

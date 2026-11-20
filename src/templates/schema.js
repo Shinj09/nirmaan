@@ -41,6 +41,7 @@ const contact = z.object({
 export const siteSchema = z.object({
   brand: z.object({
     name: z.string().min(1).max(80),
+    logoUrl: z.string().max(500).regex(/^(https:\/\/.+)?$/, "Logo must be an https link").default(""),
     tagline: z.string().max(160).default(""),
   }),
   theme: z.object({

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { uploadBusinessImage, deleteBusinessImage, validateImageFile } from "../utils/imageUpload.js";
 
 const EMPTY = { name: "", price: "", category: "", description: "" };
 
@@ -18,6 +19,23 @@ export default function Menu() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  // Photo state
+  const [file, setFile] = useState(null);
+  const [filePreview, setFilePreview] = useState("");
+  const [currentImage, setCurrentImage] = useState("");
+  const [removeImage, setRemoveImage] = useState(false);
+  const [fileKey, setFileKey] = useState(0);
+
+  useEffect(() => {
+    if (!file) {
+      setFilePreview("");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setFilePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   async function loadProducts(businessId) {
     const { data, error } = await supabase
@@ -52,6 +70,26 @@ export default function Menu() {
     setForm((f) => ({ ...f, [field]: value }));
   }
 
+  function resetImageState() {
+    setFile(null);
+    setCurrentImage("");
+    setRemoveImage(false);
+    setFileKey((k) => k + 1);
+  }
+
+  function handleFile(e) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const problem = validateImageFile(f);
+    if (problem) {
+      e.target.value = "";
+      return setMessage("Error: " + problem);
+    }
+    setMessage("");
+    setFile(f);
+    setRemoveImage(false);
+  }
+
   function startEdit(p) {
     setEditingId(p.id);
     setForm({
@@ -60,6 +98,10 @@ export default function Menu() {
       category: p.category || "",
       description: p.description || "",
     });
+    setFile(null);
+    setCurrentImage(p.image_url || "");
+    setRemoveImage(false);
+    setFileKey((k) => k + 1);
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -67,6 +109,7 @@ export default function Menu() {
   function cancelEdit() {
     setEditingId(null);
     setForm(EMPTY);
+    resetImageState();
   }
 
   async function handleSubmit(e) {
@@ -77,12 +120,28 @@ export default function Menu() {
       return setMessage("Error: price must be a number like 180");
     }
     setBusy(true);
+
+    // undefined = leave the photo alone, null = remove it, text = new photo
+    let imageUrl;
+    if (file) {
+      try {
+        imageUrl = (await uploadBusinessImage(business.id, file, 1000)).url;
+      } catch (err) {
+        setBusy(false);
+        return setMessage("Error: " + err.message);
+      }
+    } else if (removeImage) {
+      imageUrl = null;
+    }
+
     const payload = {
       name: form.name.trim(),
       price,
       category: form.category.trim(),
       description: form.description.trim(),
     };
+    if (imageUrl !== undefined) payload.image_url = imageUrl;
+
     let result;
     if (editingId) {
       result = await supabase
@@ -96,10 +155,17 @@ export default function Menu() {
         .insert({ ...payload, business_id: business.id, sort_order: nextOrder });
     }
     setBusy(false);
-    if (result.error) return setMessage("Error: " + result.error.message);
+
+    if (result.error) {
+      if (file && imageUrl) deleteBusinessImage(imageUrl); // do not leave an unused file behind
+      return setMessage("Error: " + result.error.message);
+    }
+    if ((file || removeImage) && currentImage) deleteBusinessImage(currentImage); // remove the replaced photo
+
     setMessage(editingId ? "Item updated." : "Item added.");
     setEditingId(null);
     setForm(EMPTY);
+    resetImageState();
     await loadProducts(business.id);
   }
 
@@ -116,6 +182,7 @@ export default function Menu() {
     if (!window.confirm('Delete "' + p.name + '"? This cannot be undone.')) return;
     const { error } = await supabase.from("products").delete().eq("id", p.id);
     if (error) return setMessage("Error: " + error.message);
+    if (p.image_url) deleteBusinessImage(p.image_url);
     if (editingId === p.id) cancelEdit();
     await loadProducts(business.id);
   }
@@ -132,6 +199,7 @@ export default function Menu() {
   }
 
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
+  const shownImage = filePreview || (removeImage ? "" : currentImage);
 
   return (
     <main className="min-h-screen bg-slate-50 p-6">
@@ -160,6 +228,30 @@ export default function Menu() {
           <textarea className="w-full border rounded-md px-3 py-2" rows={2}
             placeholder="Short description (optional)"
             value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={300} />
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Photo (optional)</p>
+            {shownImage && (
+              <div className="flex items-center gap-3">
+                <img src={shownImage} alt="" className="w-20 h-20 rounded-lg object-cover border" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFile(null);
+                    setRemoveImage(true);
+                    setFileKey((k) => k + 1);
+                  }}
+                  className="text-sm underline text-red-600"
+                >
+                  Remove photo
+                </button>
+              </div>
+            )}
+            <input key={fileKey} type="file" accept="image/png,image/jpeg,image/webp"
+              onChange={handleFile} className="text-sm" />
+            <p className="text-xs text-slate-500">JPG, PNG or WebP. Photos are resized automatically.</p>
+          </div>
+
           {message && (
             <p className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</p>
           )}
@@ -178,11 +270,16 @@ export default function Menu() {
           {products.length === 0 && <p className="text-sm text-slate-600">No items yet. Add your first one above.</p>}
           {products.map((p) => (
             <div key={p.id} className="border rounded-lg p-3 flex items-start justify-between gap-3">
-              <div className={p.is_available ? "" : "opacity-50"}>
-                <p className="font-medium">{p.name} <span className="text-slate-600">&middot; {formatPrice(p.price)}</span></p>
-                {p.category && <p className="text-xs text-slate-500">{p.category}</p>}
-                {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
-                {!p.is_available && <p className="text-xs text-red-600 mt-1">Hidden from website</p>}
+              <div className={"flex gap-3 " + (p.is_available ? "" : "opacity-50")}>
+                {p.image_url && (
+                  <img src={p.image_url} alt="" className="w-14 h-14 rounded-md object-cover shrink-0" />
+                )}
+                <div>
+                  <p className="font-medium">{p.name} <span className="text-slate-600">&middot; {formatPrice(p.price)}</span></p>
+                  {p.category && <p className="text-xs text-slate-500">{p.category}</p>}
+                  {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
+                  {!p.is_available && <p className="text-xs text-red-600 mt-1">Hidden from website</p>}
+                </div>
               </div>
               <div className="flex flex-col gap-1 text-sm items-end">
                 <button onClick={() => startEdit(p)} className="underline">Edit</button>

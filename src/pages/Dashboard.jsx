@@ -147,11 +147,12 @@ export default function Dashboard() {
   return (
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-xl mx-auto space-y-6">
-        <header className="flex items-center justify-between">
+                <header className="space-y-3">
           <h1 className="text-2xl font-bold">NIRMAAN Dashboard</h1>
-          <div className="flex gap-4 text-sm">
-            <Link to="/orders" className="underline">Orders</Link>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <Link to="/editor" className="underline">Edit website</Link>
             <Link to="/menu" className="underline">Manage menu</Link>
+            <Link to="/orders" className="underline">Orders</Link>
             <Link to="/preview" className="underline">Preview sample website</Link>
             <button onClick={handleLogout} className="underline">Log out</button>
           </div>

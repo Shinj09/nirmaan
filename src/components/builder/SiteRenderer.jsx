@@ -15,6 +15,12 @@ function formatPrice(p) {
   return "Rs. " + Number(p).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
+// Only images stored in our own Supabase Storage are ever drawn.
+const STORAGE_PREFIX = (import.meta.env.VITE_SUPABASE_URL || "") + "/storage/v1/object/public/";
+function safeImage(url) {
+  return typeof url === "string" && url.startsWith(STORAGE_PREFIX) ? url : "";
+}
+
 function Hero({ section, theme }) {
   return (
     <section style={{ backgroundColor: theme.primaryColor }} className="text-white px-6 py-20 text-center">
@@ -89,39 +95,45 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
           <div key={g.key} className="space-y-4">
             {g.key && <h3 className="text-xl font-semibold">{g.key}</h3>}
             <div className="grid gap-4 @md:grid-cols-2">
-              {g.items.map((p) => (
-                <div key={p.id} className="bg-white border rounded-xl p-5 flex justify-between gap-4">
-                  <div>
-                    <h4 className="font-semibold text-lg">{p.name}</h4>
-                    {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
+              {g.items.map((p) => {
+                const img = safeImage(p.image_url);
+                return (
+                  <div key={p.id} className="bg-white border rounded-xl overflow-hidden flex flex-col">
+                    {img && <img src={img} alt={p.name} loading="lazy" className="w-full h-40 object-cover" />}
+                    <div className="p-5 flex justify-between gap-4 flex-1">
+                      <div>
+                        <h4 className="font-semibold text-lg">{p.name}</h4>
+                        {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
+                      </div>
+                      <div className="flex flex-col items-end gap-2">
+                        <span style={{ color: theme.primaryColor }} className="font-bold whitespace-nowrap">
+                          {formatPrice(p.price)}
+                        </span>
+                        {ordering &&
+                          (cart[p.id] ? (
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => onRemove(p.id)} className="border rounded-full p-1" aria-label="Remove one">
+                                <Minus className="w-4 h-4" />
+                              </button>
+                              <span className="w-5 text-center text-sm">{cart[p.id]}</span>
+                              <button onClick={() => onAdd(p.id)} className="border rounded-full p-1" aria-label="Add one">
+                                <Plus className="w-4 h-4" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => onAdd(p.id)}
+                              style={{ backgroundColor: theme.primaryColor }}
+                              className="text-white text-sm rounded-full px-4 py-1"
+                            >
+                              Add
+                            </button>
+                          ))}
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <span style={{ color: theme.primaryColor }} className="font-bold whitespace-nowrap">
-                      {formatPrice(p.price)}
-                    </span>
-                    {ordering &&
-                      (cart[p.id] ? (
-                        <div className="flex items-center gap-2">
-                          <button onClick={() => onRemove(p.id)} className="border rounded-full p-1" aria-label="Remove one">
-                            <Minus className="w-4 h-4" />
-                          </button>
-                          <span className="w-5 text-center text-sm">{cart[p.id]}</span>
-                          <button onClick={() => onAdd(p.id)} className="border rounded-full p-1" aria-label="Add one">
-                            <Plus className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => onAdd(p.id)}
-                          style={{ backgroundColor: theme.primaryColor }}
-                          className="text-white text-sm rounded-full px-4 py-1"
-                        >
-                          Add
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ))}
@@ -162,6 +174,7 @@ const SECTION_COMPONENTS = {
 export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
   const { brand, theme, sections, contact } = site;
   const ordering = typeof onPlaceOrder === "function" && products.length > 0;
+  const logo = safeImage(brand.logoUrl);
 
   const [cart, setCart] = useState({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -204,10 +217,13 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
     <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="text-slate-900">
       {/* Everything inside this wrapper responds to the width of the frame it sits in. */}
       <div className="@container">
-        <header className="px-6 py-4 bg-white border-b flex items-center justify-between">
-          <div>
-            <p style={{ color: theme.primaryColor }} className="font-bold text-xl">{brand.name}</p>
-            {brand.tagline && <p className="text-xs text-slate-500">{brand.tagline}</p>}
+        <header className="px-6 py-4 bg-white border-b flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            {logo && <img src={logo} alt={brand.name} className="h-10 w-10 rounded-md object-contain" />}
+            <div>
+              <p style={{ color: theme.primaryColor }} className="font-bold text-xl">{brand.name}</p>
+              {brand.tagline && <p className="text-xs text-slate-500">{brand.tagline}</p>}
+            </div>
           </div>
           <nav className="text-sm flex gap-4">
             <a href="#about">About</a>
