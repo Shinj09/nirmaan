@@ -91,3 +91,8 @@ create policy "businesses_update" on public.businesses for update
 drop policy if exists "memberships_select_own" on public.memberships;
 create policy "memberships_select_own" on public.memberships for select
   using (user_id = auth.uid() or public.is_admin(business_id));
+  grant usage on schema public to authenticated;
+
+grant select on public.memberships to authenticated;
+grant select, insert, update on public.businesses to authenticated;
+grant select, update on public.profiles to authenticated;
