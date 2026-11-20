@@ -24,6 +24,20 @@ export default function PublicSite() {
     load();
   }, [slug]);
 
+  // The browser sends only item IDs and quantities. The database decides the prices.
+  async function placeOrder({ name, phone, address, note, items }) {
+    const { data, error } = await supabase.rpc("place_order", {
+      p_slug: slug,
+      p_name: name,
+      p_phone: phone,
+      p_address: address,
+      p_note: note,
+      p_items: items,
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, orderNo: data.order_no, total: data.total };
+  }
+
   if (state.status === "loading") return <p className="p-6">Loading...</p>;
   if (state.status === "notfound") {
     return (
@@ -32,5 +46,5 @@ export default function PublicSite() {
       </main>
     );
   }
-  return <SiteRenderer site={state.site} products={state.products} />;
+  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} />;
 }

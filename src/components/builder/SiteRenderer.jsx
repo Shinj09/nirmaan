@@ -1,5 +1,6 @@
-import { Fragment } from "react";
-import { MessageCircle } from "lucide-react";
+import { Fragment, useState } from "react";
+import { MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
+import CartCheckout from "./CartCheckout.jsx";
 
 const FONTS = {
   modern: 'system-ui, "Segoe UI", Arial, sans-serif',
@@ -68,8 +69,8 @@ function ItemList({ section, theme }) {
   );
 }
 
-// Menu built from the products table (managed on the Menu page).
-function ProductMenu({ products, theme }) {
+// Menu built from the products table. Shows Add buttons when ordering is enabled.
+function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
   const groups = [];
   for (const p of products) {
     const key = p.category || "";
@@ -94,9 +95,31 @@ function ProductMenu({ products, theme }) {
                     <h4 className="font-semibold text-lg">{p.name}</h4>
                     {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
                   </div>
-                  <span style={{ color: theme.primaryColor }} className="font-bold whitespace-nowrap">
-                    {formatPrice(p.price)}
-                  </span>
+                  <div className="flex flex-col items-end gap-2">
+                    <span style={{ color: theme.primaryColor }} className="font-bold whitespace-nowrap">
+                      {formatPrice(p.price)}
+                    </span>
+                    {ordering &&
+                      (cart[p.id] ? (
+                        <div className="flex items-center gap-2">
+                          <button onClick={() => onRemove(p.id)} className="border rounded-full p-1" aria-label="Remove one">
+                            <Minus className="w-4 h-4" />
+                          </button>
+                          <span className="w-5 text-center text-sm">{cart[p.id]}</span>
+                          <button onClick={() => onAdd(p.id)} className="border rounded-full p-1" aria-label="Add one">
+                            <Plus className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => onAdd(p.id)}
+                          style={{ backgroundColor: theme.primaryColor }}
+                          className="text-white text-sm rounded-full px-4 py-1"
+                        >
+                          Add
+                        </button>
+                      ))}
+                  </div>
                 </div>
               ))}
             </div>
@@ -135,12 +158,47 @@ const SECTION_COMPONENTS = {
 };
 
 // IMPORTANT: pass in data that already passed validateSite().
-export default function SiteRenderer({ site, products = [] }) {
+// Pass onPlaceOrder to turn on the cart and checkout (public site only).
+export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
   const { brand, theme, sections, contact } = site;
+  const ordering = typeof onPlaceOrder === "function" && products.length > 0;
+
+  const [cart, setCart] = useState({});
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+
+  function addOne(id) {
+    setCart((c) => ({ ...c, [id]: Math.min((c[id] || 0) + 1, 50) }));
+  }
+  function removeOne(id) {
+    setCart((c) => {
+      const next = { ...c };
+      const q = (next[id] || 0) - 1;
+      if (q <= 0) delete next[id];
+      else next[id] = q;
+      return next;
+    });
+  }
+
+  const lines = products
+    .filter((p) => cart[p.id] > 0)
+    .map((p) => ({ id: p.id, name: p.name, price: Number(p.price), qty: cart[p.id] }));
+  const itemCount = lines.reduce((sum, l) => sum + l.qty, 0);
+  const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 
   const hasMenu = products.length > 0 || sections.some((s) => s.type === "itemList");
   const firstContact = sections.findIndex((s) => s.type === "contact");
   const menuAt = firstContact === -1 ? sections.length : firstContact;
+
+  const menu = (
+    <ProductMenu
+      products={products}
+      theme={theme}
+      ordering={ordering}
+      cart={cart}
+      onAdd={addOne}
+      onRemove={removeOne}
+    />
+  );
 
   return (
     <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="text-slate-900">
@@ -161,14 +219,14 @@ export default function SiteRenderer({ site, products = [] }) {
         if (!Component) return null; // unknown section types are never drawn
         return (
           <Fragment key={i}>
-            {i === menuAt && products.length > 0 && <ProductMenu products={products} theme={theme} />}
+            {i === menuAt && products.length > 0 && menu}
             <Component section={section} theme={theme} contact={contact} />
           </Fragment>
         );
       })}
-      {menuAt === sections.length && products.length > 0 && <ProductMenu products={products} theme={theme} />}
+      {menuAt === sections.length && products.length > 0 && menu}
 
-      <footer className="px-6 py-6 text-center text-sm text-slate-500 bg-slate-100">
+      <footer className="px-6 py-6 pb-24 text-center text-sm text-slate-500 bg-slate-100">
         &copy; {new Date().getFullYear()} {brand.name}. Built with NIRMAAN.
       </footer>
 
@@ -176,11 +234,37 @@ export default function SiteRenderer({ site, products = [] }) {
         <a
           href={"https://wa.me/" + digits(contact.whatsapp).replace("+", "")}
           style={{ backgroundColor: "#25D366" }}
-          className="fixed bottom-5 right-5 rounded-full p-4 text-white shadow-lg"
+          className={"fixed right-5 rounded-full p-4 text-white shadow-lg " + (itemCount > 0 ? "bottom-24" : "bottom-5")}
           aria-label="Chat on WhatsApp"
         >
           <MessageCircle className="w-6 h-6" />
         </a>
+      )}
+
+      {ordering && itemCount > 0 && !checkoutOpen && (
+        <div className="fixed bottom-0 inset-x-0 p-3 z-40">
+          <button
+            onClick={() => setCheckoutOpen(true)}
+            style={{ backgroundColor: theme.primaryColor }}
+            className="max-w-md mx-auto w-full flex items-center justify-center gap-2 text-white rounded-full py-3 font-semibold shadow-lg"
+          >
+            <ShoppingBag className="w-5 h-5" />
+            View cart &middot; {itemCount} item{itemCount > 1 ? "s" : ""} &middot; {formatPrice(total)}
+          </button>
+        </div>
+      )}
+
+      {ordering && checkoutOpen && (
+        <CartCheckout
+          lines={lines}
+          total={total}
+          theme={theme}
+          whatsapp={contact.whatsapp}
+          onChangeQty={(id, delta) => (delta > 0 ? addOne(id) : removeOne(id))}
+          onClose={() => setCheckoutOpen(false)}
+          onPlaceOrder={onPlaceOrder}
+          onDone={() => setCart({})}
+        />
       )}
     </div>
   );
