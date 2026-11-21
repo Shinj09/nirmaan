@@ -22,9 +22,19 @@ function safeImage(url) {
 }
 
 function Hero({ section, theme }) {
+  const img = safeImage(section.imageUrl);
   return (
-    <section style={{ backgroundColor: theme.primaryColor }} className="text-white px-6 py-20 text-center">
-      <div className="max-w-3xl mx-auto space-y-5">
+    <section
+      style={{ backgroundColor: theme.primaryColor }}
+      className="relative overflow-hidden text-white px-6 py-20 @2xl:py-28 text-center"
+    >
+      {img && (
+        <>
+          <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-black/55" />
+        </>
+      )}
+      <div className="relative max-w-3xl mx-auto space-y-5">
         <h1 className="text-4xl @2xl:text-5xl font-bold">{section.heading}</h1>
         {section.subheading && <p className="text-lg opacity-90">{section.subheading}</p>}
         {section.buttonText && (
@@ -47,6 +57,75 @@ function About({ section, theme }) {
       <div className="max-w-3xl mx-auto space-y-4">
         <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
         <p className="text-slate-700 leading-relaxed whitespace-pre-line">{section.body}</p>
+      </div>
+    </section>
+  );
+}
+
+function Highlights({ section, theme }) {
+  if (!section.items.length) return null;
+  return (
+    <section className="px-6 py-16 bg-white">
+      <div className="max-w-5xl mx-auto space-y-8">
+        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3">
+          {section.items.map((item, i) => (
+            <div
+              key={i}
+              style={{ borderTopColor: theme.accentColor }}
+              className="bg-slate-50 rounded-xl p-6 border-t-4"
+            >
+              <h3 className="font-semibold text-lg">{item.title}</h3>
+              {item.text && <p className="text-sm text-slate-600 mt-2">{item.text}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Gallery({ section, theme }) {
+  const images = section.images
+    .map((im) => ({ ...im, src: safeImage(im.url) }))
+    .filter((im) => im.src);
+  if (!images.length) return null;
+  return (
+    <section id="gallery" className="px-6 py-16 bg-slate-50">
+      <div className="max-w-5xl mx-auto space-y-8">
+        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <div className="grid grid-cols-2 @2xl:grid-cols-3 gap-3">
+          {images.map((im, i) => (
+            <figure key={i} className="space-y-1">
+              <img
+                src={im.src}
+                alt={im.caption || section.heading}
+                loading="lazy"
+                className="w-full aspect-square object-cover rounded-xl"
+              />
+              {im.caption && <figcaption className="text-xs text-slate-600">{im.caption}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Hours({ section, theme }) {
+  if (!section.rows.length) return null;
+  return (
+    <section id="hours" className="px-6 py-16 bg-white">
+      <div className="max-w-md mx-auto space-y-6">
+        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <div className="border rounded-xl divide-y">
+          {section.rows.map((r, i) => (
+            <div key={i} className="flex justify-between gap-4 px-5 py-3 text-sm">
+              <span className="font-medium">{r.day}</span>
+              <span className="text-slate-700">{r.time}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -166,6 +245,9 @@ const SECTION_COMPONENTS = {
   hero: Hero,
   about: About,
   itemList: ItemList,
+  highlights: Highlights,
+  gallery: Gallery,
+  hours: Hours,
   contact: Contact,
 };
 
@@ -199,6 +281,8 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 
   const hasMenu = products.length > 0 || sections.some((s) => s.type === "itemList");
+  const hasGallery = sections.some((s) => s.type === "gallery" && s.images.some((im) => safeImage(im.url)));
+  const hasHours = sections.some((s) => s.type === "hours" && s.rows.length > 0);
   const firstContact = sections.findIndex((s) => s.type === "contact");
   const menuAt = firstContact === -1 ? sections.length : firstContact;
 
@@ -225,9 +309,11 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
               {brand.tagline && <p className="text-xs text-slate-500">{brand.tagline}</p>}
             </div>
           </div>
-          <nav className="text-sm flex gap-4">
+          <nav className="text-sm flex flex-wrap justify-end gap-x-4 gap-y-1">
             <a href="#about">About</a>
             {hasMenu && <a href="#menu">Menu</a>}
+            {hasGallery && <a href="#gallery">Gallery</a>}
+            {hasHours && <a href="#hours">Hours</a>}
             <a href="#contact">Contact</a>
           </nav>
         </header>

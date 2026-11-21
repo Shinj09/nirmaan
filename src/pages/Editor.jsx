@@ -5,14 +5,50 @@ import { useAuth } from "../contexts/AuthContext.jsx";
 import { validateSite } from "../templates/schema.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 import LogoUploader from "../components/editor/LogoUploader.jsx";
+import SectionFields from "../components/editor/SectionFields.jsx";
 import { deleteBusinessImage } from "../utils/imageUpload.js";
 
 const SECTION_LABEL = {
   hero: "Top banner",
   about: "Text section",
   itemList: "Item list",
+  highlights: "Highlights",
+  gallery: "Photo gallery",
+  hours: "Opening hours",
   contact: "Contact section",
 };
+
+// Sections the owner can add. Starter text is neutral on purpose, so nothing untrue gets published by accident.
+const NEW_SECTIONS = [
+  {
+    label: "+ Text section",
+    make: () => ({ type: "about", heading: "New section", body: "Write something here." }),
+  },
+  {
+    label: "+ Highlights",
+    make: () => ({
+      type: "highlights",
+      heading: "Why choose us",
+      items: [
+        { title: "First highlight", text: "Describe what makes it special." },
+        { title: "Second highlight", text: "Describe what makes it special." },
+        { title: "Third highlight", text: "Describe what makes it special." },
+      ],
+    }),
+  },
+  {
+    label: "+ Photo gallery",
+    make: () => ({ type: "gallery", heading: "Gallery", images: [] }),
+  },
+  {
+    label: "+ Opening hours",
+    make: () => ({
+      type: "hours",
+      heading: "Opening hours",
+      rows: [{ day: "Every day", time: "Enter time" }],
+    }),
+  },
+];
 
 const inputCls = "w-full border rounded-md px-3 py-2 text-sm";
 
@@ -35,6 +71,22 @@ function friendly(err) {
     return "Section " + (Number(path[1]) + 1) + " (" + path.slice(2).join(" ") + "): " + msg;
   }
   return path.join(" ") + ": " + msg;
+}
+
+// Every uploaded photo used by a website (logo, banner photo, gallery photos).
+function collectImageUrls(config) {
+  const urls = new Set();
+  if (!config) return urls;
+  if (config.brand?.logoUrl) urls.add(config.brand.logoUrl);
+  for (const s of config.sections || []) {
+    if (s.type === "hero" && s.imageUrl) urls.add(s.imageUrl);
+    if (s.type === "gallery") {
+      for (const im of s.images || []) {
+        if (im.url) urls.add(im.url);
+      }
+    }
+  }
+  return urls;
 }
 
 export default function Editor() {
@@ -124,10 +176,9 @@ export default function Editor() {
     if (!window.confirm("Remove this section from your website?")) return;
     setConfig((c) => ({ ...c, sections: c.sections.filter((_, idx) => idx !== i) }));
   }
-  function addTextSection() {
+  function addSection(section) {
     setConfig((c) => {
       if (c.sections.length >= 20) return c;
-      const section = { type: "about", heading: "New section", body: "Write something here." };
       // Insert before the contact section if there is one.
       const at = c.sections.findIndex((s) => s.type === "contact");
       const next = [...c.sections];
@@ -152,69 +203,16 @@ export default function Editor() {
     setSaving(false);
     if (error) return setMessage("Error: " + error.message);
 
-    // Remove the old logo file from storage if it was replaced or removed.
-    const oldLogo = saved ? JSON.parse(saved).brand?.logoUrl || "" : "";
-    if (oldLogo && oldLogo !== (result.data.brand.logoUrl || "")) deleteBusinessImage(oldLogo);
+    // Delete photo files that are no longer used anywhere on the website.
+    const before = collectImageUrls(saved ? JSON.parse(saved) : null);
+    const after = collectImageUrls(result.data);
+    for (const url of before) {
+      if (!after.has(url)) deleteBusinessImage(url);
+    }
 
     setConfig(result.data);
     setSaved(JSON.stringify(result.data));
     setMessage(website.is_published ? "Saved. Your live website is updated." : "Saved.");
-  }
-
-  function renderSectionFields(s, i) {
-    if (s.type === "hero") {
-      return (
-        <>
-          <Field label="Heading">
-            <input className={inputCls} maxLength={120} value={s.heading} onChange={(e) => setSection(i, "heading", e.target.value)} />
-          </Field>
-          <Field label="Sub heading">
-            <textarea className={inputCls} rows={2} maxLength={300} value={s.subheading} onChange={(e) => setSection(i, "subheading", e.target.value)} />
-          </Field>
-          <Field label="Button text (leave empty for no button)">
-            <input className={inputCls} maxLength={40} value={s.buttonText} onChange={(e) => setSection(i, "buttonText", e.target.value)} />
-          </Field>
-          <Field
-            label="Button link"
-            hint="Use #contact to jump to contact, https://wa.me/977XXXXXXXXXX for WhatsApp, or tel:98XXXXXXXX to call."
-          >
-            <input className={inputCls} value={s.buttonLink} onChange={(e) => setSection(i, "buttonLink", e.target.value)} />
-          </Field>
-        </>
-      );
-    }
-    if (s.type === "about") {
-      return (
-        <>
-          <Field label="Heading">
-            <input className={inputCls} maxLength={120} value={s.heading} onChange={(e) => setSection(i, "heading", e.target.value)} />
-          </Field>
-          <Field label="Text">
-            <textarea className={inputCls} rows={5} maxLength={2000} value={s.body} onChange={(e) => setSection(i, "body", e.target.value)} />
-          </Field>
-        </>
-      );
-    }
-    if (s.type === "contact") {
-      return (
-        <>
-          <Field label="Heading">
-            <input className={inputCls} maxLength={120} value={s.heading} onChange={(e) => setSection(i, "heading", e.target.value)} />
-          </Field>
-          <Field label="Note (for example opening hours)">
-            <textarea className={inputCls} rows={2} maxLength={300} value={s.note} onChange={(e) => setSection(i, "note", e.target.value)} />
-          </Field>
-        </>
-      );
-    }
-    if (s.type === "itemList") {
-      return (
-        <Field label="Heading">
-          <input className={inputCls} maxLength={120} value={s.heading} onChange={(e) => setSection(i, "heading", e.target.value)} />
-        </Field>
-      );
-    }
-    return null;
   }
 
   if (loading) return <p className="p-6">Loading...</p>;
@@ -327,12 +325,21 @@ export default function Editor() {
                     <button type="button" disabled={config.sections.length <= 1} onClick={() => removeSection(i)} className="underline text-red-600 disabled:opacity-30">Remove</button>
                   </div>
                 </div>
-                {renderSectionFields(s, i)}
+                <SectionFields s={s} i={i} setSection={setSection} businessId={business.id} />
               </div>
             ))}
-            <button type="button" onClick={addTextSection} className="border rounded-md px-4 py-2 text-sm bg-white">
-              + Add text section
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {NEW_SECTIONS.map((n) => (
+                <button
+                  key={n.label}
+                  type="button"
+                  onClick={() => addSection(n.make())}
+                  className="border rounded-md px-3 py-2 text-sm bg-white"
+                >
+                  {n.label}
+                </button>
+              ))}
+            </div>
             <p className="text-xs text-slate-500">
               Your menu items are managed on the <Link to="/menu" className="underline">Menu page</Link>. They appear before the contact section.
             </p>
