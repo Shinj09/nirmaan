@@ -8,6 +8,9 @@ import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 const clip = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const hex = (v, d) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
 
+// These sections are not written by the AI, so they are carried over from the current website.
+const KEEP_TYPES = ["highlights", "gallery", "hours", "itemList"];
+
 function whatsappNumber(phone) {
   const d = (phone || "").replace(/\D/g, "");
   if (d.length === 10 && d.startsWith("9")) return "977" + d;
@@ -19,6 +22,10 @@ function whatsappNumber(phone) {
 function assemble(ai, business, existing) {
   const wa = whatsappNumber(business.phone);
   const name = clip(business.name, 80) || "My Business";
+  const oldSections = Array.isArray(existing?.sections) ? existing.sections : [];
+  const oldHero = oldSections.find((s) => s.type === "hero");
+  const kept = oldSections.filter((s) => KEEP_TYPES.includes(s.type)).slice(0, 15);
+
   const sections = [
     {
       type: "hero",
@@ -26,6 +33,7 @@ function assemble(ai, business, existing) {
       subheading: clip(ai.hero?.subheading, 300),
       buttonText: clip(ai.hero?.buttonText, 40) || (wa ? "Order on WhatsApp" : "Contact us"),
       buttonLink: wa ? "https://wa.me/" + wa : "#contact",
+      imageUrl: oldHero?.imageUrl || "",
     },
     {
       type: "about",
@@ -40,6 +48,7 @@ function assemble(ai, business, existing) {
       if (heading && body) sections.push({ type: "about", heading, body });
     }
   }
+  sections.push(...kept);
   sections.push({
     type: "contact",
     heading: "Visit Us",
@@ -141,7 +150,15 @@ export default function AiWriter() {
   }
 
   async function useDraft() {
-    if (existing && !window.confirm("This replaces the texts and colours of your current website. Your menu, photos and orders are not affected. Continue?")) return;
+    if (
+      existing &&
+      !window.confirm(
+        "This replaces your banner text, text sections and colours with the AI version. " +
+          "Your logo, banner photo, gallery, highlights, opening hours, menu and orders are kept. Continue?"
+      )
+    ) {
+      return;
+    }
     setSaving(true);
     setError("");
     const { error: saveError } = await supabase
@@ -207,7 +224,8 @@ export default function AiWriter() {
           </button>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <p className="text-xs text-slate-500">
-            Nothing is saved until you click &quot;Use this website&quot;. Always read the text and fix any mistakes, especially in Nepali.
+            Nothing is saved until you click &quot;Use this website&quot;. Your photos, gallery, highlights and opening hours are kept.
+            Always read the text and fix any mistakes, especially in Nepali.
           </p>
         </section>
 

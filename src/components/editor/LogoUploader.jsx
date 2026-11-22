@@ -37,7 +37,7 @@ export default function LogoUploader({ businessId, value, onChange }) {
         accept="image/png,image/jpeg,image/webp"
         onChange={handleFile}
         disabled={busy}
-        className="text-sm"
+        className="block w-full text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-900 hover:file:bg-slate-50"
       />
       {busy && <p className="text-xs text-slate-500">Uploading...</p>}
       {error && <p className="text-xs text-red-600">{error}</p>}
