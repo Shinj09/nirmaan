@@ -10,6 +10,7 @@ import Editor from "./pages/Editor.jsx";
 import Menu from "./pages/Menu.jsx";
 import Orders from "./pages/Orders.jsx";
 import Preview from "./pages/Preview.jsx";
+import Privacy from "./pages/Privacy.jsx";
 import PublicSite from "./pages/PublicSite.jsx";
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/ai" element={<ProtectedRoute><AiWriter /></ProtectedRoute>} />
         <Route path="/editor" element={<ProtectedRoute><Editor /></ProtectedRoute>} />
