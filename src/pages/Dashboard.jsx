@@ -147,12 +147,14 @@ export default function Dashboard() {
   return (
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-xl mx-auto space-y-6">
-                <header className="space-y-3">
+        <header className="space-y-3">
           <h1 className="text-2xl font-bold">NIRMAAN Dashboard</h1>
           <div className="flex flex-wrap gap-4 text-sm">
+            <Link to="/ai" className="underline">Write with AI</Link>
             <Link to="/editor" className="underline">Edit website</Link>
             <Link to="/menu" className="underline">Manage menu</Link>
             <Link to="/orders" className="underline">Orders</Link>
+            <Link to="/share" className="underline">Share and QR code</Link>
             <Link to="/preview" className="underline">Preview sample website</Link>
             <button onClick={handleLogout} className="underline">Log out</button>
           </div>
@@ -209,7 +211,8 @@ export default function Dashboard() {
                 Public address:{" "}
                 <a className="underline" href={publicPath} target="_blank" rel="noreferrer">
                   {window.location.origin + publicPath}
-                </a>
+                </a>{" "}
+                (<Link to="/share" className="underline">share it or print a QR code</Link>)
               </p>
             )}
             {wMessage && (

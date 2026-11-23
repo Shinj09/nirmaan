@@ -12,6 +12,7 @@ import Orders from "./pages/Orders.jsx";
 import Preview from "./pages/Preview.jsx";
 import Privacy from "./pages/Privacy.jsx";
 import PublicSite from "./pages/PublicSite.jsx";
+import Share from "./pages/Share.jsx";
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/editor" element={<ProtectedRoute><Editor /></ProtectedRoute>} />
         <Route path="/menu" element={<ProtectedRoute><Menu /></ProtectedRoute>} />
         <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+        <Route path="/share" element={<ProtectedRoute><Share /></ProtectedRoute>} />
         <Route path="/preview" element={<ProtectedRoute><Preview /></ProtectedRoute>} />
         <Route path="/s/:slug" element={<PublicSite />} />
         <Route path="*" element={<Navigate to="/" replace />} />

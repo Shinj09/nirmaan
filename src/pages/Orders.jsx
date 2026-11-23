@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
@@ -29,6 +29,25 @@ const NEXT_LABEL = {
   ready: "Mark delivered",
 };
 const ACTIVE = ["new", "confirmed", "preparing", "ready"];
+const POLL_MS = 15000;
+
+// Three short tones. Browsers only allow sound after the owner has clicked something on the page.
+function playBeep(ctx) {
+  const now = ctx.currentTime;
+  [0, 0.25, 0.5].forEach((offset, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = i === 2 ? 1046 : 880;
+    gain.gain.setValueAtTime(0.0001, now + offset);
+    gain.gain.exponentialRampToValueAtTime(0.3, now + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + offset);
+    osc.stop(now + offset + 0.22);
+  });
+}
 
 export default function Orders() {
   const { user } = useAuth();
@@ -39,6 +58,27 @@ export default function Orders() {
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState(null);
 
+  const [soundOn, setSoundOn] = useState(false);
+  const [alertCount, setAlertCount] = useState(0);
+  const soundRef = useRef(false);
+  const audioRef = useRef(null);
+  const knownIds = useRef(new Set());
+  const ready = useRef(false);
+  const alertTimer = useRef(null);
+
+  const notifyNewOrders = useCallback((count) => {
+    setAlertCount(count);
+    clearTimeout(alertTimer.current);
+    alertTimer.current = setTimeout(() => setAlertCount(0), 10000);
+    if (soundRef.current && audioRef.current) {
+      try {
+        playBeep(audioRef.current);
+      } catch {
+        /* sound is a bonus, never break the page */
+      }
+    }
+  }, []);
+
   const loadOrders = useCallback(async (businessId) => {
     const { data, error } = await supabase
       .from("orders")
@@ -46,12 +86,20 @@ export default function Orders() {
       .eq("business_id", businessId)
       .order("created_at", { ascending: false })
       .limit(100);
-    if (error) setMessage("Error: " + error.message);
-    else {
-      setOrders(data);
-      setMessage("");
+    if (error) {
+      setMessage("Error: " + error.message);
+      return;
     }
-  }, []);
+    // The first load only remembers what already exists. Later loads alert on orders we have not seen.
+    if (ready.current) {
+      const fresh = data.filter((o) => o.status === "new" && !knownIds.current.has(o.id));
+      if (fresh.length > 0) notifyNewOrders(fresh.length);
+    }
+    knownIds.current = new Set(data.map((o) => o.id));
+    ready.current = true;
+    setOrders(data);
+    setMessage("");
+  }, [notifyNewOrders]);
 
   useEffect(() => {
     async function load() {
@@ -71,12 +119,49 @@ export default function Orders() {
     load();
   }, [user.id, loadOrders]);
 
-  // Check for new orders every 30 seconds.
+  // Check for new orders every 15 seconds, and straight away when the owner returns to this tab.
   useEffect(() => {
     if (!business) return;
-    const timer = setInterval(() => loadOrders(business.id), 30000);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => loadOrders(business.id), POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadOrders(business.id);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      clearTimeout(alertTimer.current);
+    };
   }, [business, loadOrders]);
+
+  const newCount = orders.filter((o) => o.status === "new").length;
+
+  // Show the number of new orders in the browser tab title.
+  useEffect(() => {
+    document.title = (newCount > 0 ? "(" + newCount + ") " : "") + "Orders | NIRMAAN";
+    return () => {
+      document.title = "NIRMAAN";
+    };
+  }, [newCount]);
+
+  function toggleSound() {
+    if (soundOn) {
+      soundRef.current = false;
+      setSoundOn(false);
+      return;
+    }
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return setMessage("Error: this browser cannot play sound alerts.");
+      if (!audioRef.current) audioRef.current = new Ctx();
+      audioRef.current.resume();
+      playBeep(audioRef.current); // a test sound, so the owner knows it works
+      soundRef.current = true;
+      setSoundOn(true);
+    } catch {
+      setMessage("Error: could not turn on sound.");
+    }
+  }
 
   async function setStatus(order, status) {
     if (status === "cancelled" && !window.confirm("Cancel order #" + order.order_no + "?")) return;
@@ -101,7 +186,6 @@ export default function Orders() {
     );
   }
 
-  const newCount = orders.filter((o) => o.status === "new").length;
   const visible = orders.filter((o) => {
     if (filter === "active") return ACTIVE.includes(o.status);
     if (filter === "done") return !ACTIVE.includes(o.status);
@@ -117,6 +201,12 @@ export default function Orders() {
   return (
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-2xl mx-auto space-y-6">
+        {alertCount > 0 && (
+          <div role="alert" className="rounded-xl bg-amber-500 text-white px-4 py-3 font-semibold shadow">
+            {alertCount === 1 ? "New order received!" : alertCount + " new orders received!"}
+          </div>
+        )}
+
         <header className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">
             Orders {newCount > 0 && <span className="text-sm bg-amber-500 text-white rounded-full px-2 py-0.5 align-middle">{newCount} new</span>}
@@ -126,7 +216,22 @@ export default function Orders() {
             <Link to="/dashboard" className="underline">&larr; Dashboard</Link>
           </div>
         </header>
-        <p className="text-sm text-slate-600">{business.name}. This page checks for new orders every 30 seconds.</p>
+
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <button
+            onClick={toggleSound}
+            className={"rounded-md px-3 py-1.5 border " + (soundOn ? "bg-green-700 text-white border-green-700" : "bg-white")}
+          >
+            {soundOn ? "Sound alerts: ON" : "Turn on sound alerts"}
+          </button>
+          <p className="text-slate-600">
+            {business.name}. Checks for new orders every 15 seconds while this page is open.
+          </p>
+        </div>
+        <p className="text-xs text-slate-500">
+          Keep this page open with the screen awake. Phones can pause pages in the background, so the WhatsApp message
+          from the customer is still your most reliable alert.
+        </p>
 
         <div className="flex gap-2">
           {tabs.map(([key, label]) => (
