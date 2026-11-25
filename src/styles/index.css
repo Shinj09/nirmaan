@@ -1,1 +1,78 @@
 @import "tailwindcss";
+
+/* Fonts are bundled from npm (no outside requests). Poppins also covers Nepali (Devanagari). */
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+
+  /* NIRMAAN brand colours */
+  --color-forest-950: #0a2724;
+  --color-forest-900: #0f3b37;
+  --color-forest-800: #154a45;
+  --color-forest-700: #1c5e57;
+  --color-forest-600: #26766d;
+  --color-cream: #f6f3ec;
+  --color-sage-100: #e9efea;
+  --color-sage-200: #dbe4de;
+  --color-sage-300: #c4d1c8;
+
+  /* Gold replaces the old amber everywhere in the app */
+  --color-amber-50: #fbf6e8;
+  --color-amber-100: #f8efd8;
+  --color-amber-200: #f0dfb0;
+  --color-amber-300: #e6c26f;
+  --color-amber-400: #dcae4a;
+  --color-amber-500: #c9962b;
+  --color-amber-600: #b3811f;
+  --color-amber-700: #8f6618;
+  --color-amber-800: #6f4f14;
+  --color-amber-900: #4d360e;
+
+  /* Soft green-grey neutrals replace the old cold greys, so every existing page picks up the new look */
+  --color-slate-50: #f7f5ef;
+  --color-slate-100: #eeece3;
+  --color-slate-200: #dfe5de;
+  --color-slate-300: #c9d3cb;
+  --color-slate-400: #93a39a;
+  --color-slate-500: #6b7d74;
+  --color-slate-600: #4f6259;
+  --color-slate-700: #3a4c44;
+  --color-slate-800: #22332d;
+  --color-slate-900: #0f3b37;
+
+  /* Rounder corners */
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
+  --radius-3xl: 2.25rem;
+}
+
+html {
+  background: var(--color-cream);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  color: var(--color-slate-900);
+}
+
+/* Tailwind v4 draws borders in the text colour by default. Use a soft green-grey instead. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-slate-200);
+  }
+}
+
+/* Pages inside the dashboard shell keep their own markup, but should not draw a full-screen background. */
+.app-content main {
+  min-height: 0;
+  background: transparent;
+}

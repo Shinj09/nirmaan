@@ -1,0 +1,180 @@
+import { useEffect, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
+import { motion } from "motion/react";
+import { supabase } from "../lib/supabase.js";
+import { buildSiteFromProfile } from "../templates/buildSiteFromProfile.js";
+import { Stagger, Item } from "../components/ui/motion.jsx";
+
+const TYPES = [
+  "restaurant", "cafe", "hotel", "travel agency", "retail shop", "ecommerce",
+  "clothing brand", "beauty salon", "real estate", "professional services",
+  "portfolio", "education", "other",
+];
+
+const input = "w-full rounded-xl border border-sage-300 bg-cream px-4 py-2.5 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
+
+function Card({ children, className = "" }) {
+  return <div className={"rounded-3xl border border-sage-200 bg-white p-6 shadow-sm " + className}>{children}</div>;
+}
+
+export default function Settings() {
+  const { business, ready, refreshBusiness } = useOutletContext();
+  const [form, setForm] = useState({ name: "", business_type: "other", description: "", location: "", phone: "" });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState(null);
+  const [wBusy, setWBusy] = useState(false);
+  const [wMessage, setWMessage] = useState("");
+
+  useEffect(() => {
+    if (!business) return;
+    setForm({
+      name: business.name ?? "",
+      business_type: business.business_type ?? "other",
+      description: business.description ?? "",
+      location: business.location ?? "",
+      phone: business.phone ?? "",
+    });
+    supabase
+      .from("websites")
+      .select("id, is_published")
+      .eq("business_id", business.id)
+      .maybeSingle()
+      .then(({ data }) => setWebsite(data));
+  }, [business]);
+
+  function update(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function handleSave(e) {
+    e.preventDefault();
+    setSaving(true);
+    setMessage("");
+    const { error } = await supabase
+      .from("businesses")
+      .update({ ...form, updated_at: new Date().toISOString() })
+      .eq("id", business.id);
+    setSaving(false);
+    if (error) return setMessage("Error: " + error.message);
+    setMessage("Saved!");
+    refreshBusiness();
+  }
+
+  async function handleBuildWebsite() {
+    if (website && !window.confirm("This replaces your current website with a basic one built from your profile. Your AI or editor changes will be lost. Continue?")) return;
+    setWBusy(true);
+    setWMessage("");
+    const built = buildSiteFromProfile(business);
+    if (!built.ok) {
+      setWBusy(false);
+      return setWMessage("Error: " + built.errors.join("; "));
+    }
+    const { data, error } = await supabase
+      .from("websites")
+      .upsert(
+        { business_id: business.id, config: built.data, updated_at: new Date().toISOString() },
+        { onConflict: "business_id" }
+      )
+      .select("id, is_published")
+      .single();
+    setWBusy(false);
+    if (error) return setWMessage("Error: " + error.message);
+    setWebsite(data);
+    setWMessage("Basic website created from your profile.");
+  }
+
+  async function handleTogglePublish() {
+    setWBusy(true);
+    setWMessage("");
+    const publish = !website.is_published;
+    const { data, error } = await supabase
+      .from("websites")
+      .update({
+        is_published: publish,
+        published_at: publish ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", website.id)
+      .select("id, is_published")
+      .single();
+    setWBusy(false);
+    if (error) return setWMessage("Error: " + error.message);
+    setWebsite(data);
+    setWMessage(publish ? "Published! Visitors can open your website." : "Unpublished. Visitors can no longer see it.");
+  }
+
+  if (!ready) return <p className="p-6 text-slate-600">Loading...</p>;
+  if (!business) {
+    return (
+      <div className="p-6">
+        <p>Create your business first.</p>
+        <Link to="/dashboard" className="underline">Go to overview</Link>
+      </div>
+    );
+  }
+
+  return (
+    <Stagger className="mx-auto max-w-3xl space-y-6 p-6">
+      <Item>
+        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+        <p className="text-sm text-slate-600">Your business details and website status.</p>
+      </Item>
+
+      <Item>
+        <Card>
+          <h2 className="font-semibold">Business profile</h2>
+          <form onSubmit={handleSave} className="mt-4 space-y-4">
+            <input className={input} placeholder="Business name" value={form.name} onChange={(e) => update("name", e.target.value)} required />
+            <select className={input} value={form.business_type} onChange={(e) => update("business_type", e.target.value)}>
+              {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+            <textarea className={input} rows={4} placeholder="Describe your business (what you sell, who you serve)" value={form.description} onChange={(e) => update("description", e.target.value)} />
+            <input className={input} placeholder="Location (for example Butwal, Rupandehi)" value={form.location} onChange={(e) => update("location", e.target.value)} />
+            <input className={input} placeholder="Phone (for example 98XXXXXXXX)" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
+            {message && (
+              <p className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</p>
+            )}
+            <motion.button whileTap={{ scale: 0.98 }} disabled={saving} className="rounded-xl bg-forest-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-forest-800 disabled:opacity-50">
+              {saving ? "Saving..." : "Save changes"}
+            </motion.button>
+          </form>
+        </Card>
+      </Item>
+
+      <Item>
+        <Card>
+          <h2 className="font-semibold">Your website</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {website
+              ? website.is_published ? "Published: visitors can see it." : "Draft: only you can see it."
+              : "You do not have a website yet. Use the AI writer to create one, or build a basic one here."}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {website && (
+              <motion.button whileTap={{ scale: 0.98 }} onClick={handleTogglePublish} disabled={wBusy}
+                className={"rounded-xl px-6 py-2.5 text-sm font-semibold disabled:opacity-50 " + (website.is_published ? "border border-sage-300 hover:bg-sage-100" : "bg-amber-500 text-forest-950 hover:bg-amber-400")}>
+                {website.is_published ? "Unpublish" : "Publish website"}
+              </motion.button>
+            )}
+            <Link to="/ai" className="rounded-xl border border-sage-300 px-6 py-2.5 text-sm font-semibold hover:bg-sage-100">Write with AI</Link>
+            <button onClick={handleBuildWebsite} disabled={wBusy} className="rounded-xl px-4 py-2.5 text-sm text-slate-600 underline disabled:opacity-50">
+              {website ? "Reset to a basic website" : "Create a basic website"}
+            </button>
+          </div>
+          {website?.is_published && (
+            <p className="mt-4 text-sm">
+              Public address:{" "}
+              <a className="underline" href={"/s/" + business.slug} target="_blank" rel="noreferrer">
+                {window.location.origin + "/s/" + business.slug}
+              </a>
+            </p>
+          )}
+          {wMessage && (
+            <p className={"mt-3 text-sm " + (wMessage.startsWith("Error") ? "text-red-600" : "text-green-700")}>{wMessage}</p>
+          )}
+        </Card>
+      </Item>
+    </Stagger>
+  );
+}

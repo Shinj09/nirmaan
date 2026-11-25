@@ -1,13 +1,22 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
+import { Mail, Lock } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
+import { useAuth } from "../contexts/AuthContext.jsx";
+import AuthLayout from "../components/auth/AuthLayout.jsx";
+import Field from "../components/auth/Field.jsx";
+import { Stagger, Item } from "../components/ui/motion.jsx";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { user, loading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  if (!loading && user) return <Navigate to="/dashboard" replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -20,21 +29,26 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm bg-white border rounded-xl p-6 space-y-4">
-        <h1 className="text-2xl font-bold">Log in</h1>
-        <input className="w-full border rounded-md px-3 py-2" type="email" placeholder="Email"
-          value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className="w-full border rounded-md px-3 py-2" type="password" placeholder="Password"
-          value={password} onChange={(e) => setPassword(e.target.value)} required />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button disabled={busy} className="w-full bg-slate-900 text-white rounded-md py-2 disabled:opacity-50">
-          {busy ? "Logging in..." : "Log in"}
-        </button>
-        <p className="text-sm text-slate-600">
-          New here? <Link to="/register" className="underline">Create an account</Link>
-        </p>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in to manage your website and orders."
+      footer={<>New here? <Link to="/register" className="font-semibold text-forest-700 hover:underline">Create an account</Link></>}
+    >
+      <form onSubmit={handleSubmit}>
+        <Stagger className="space-y-4">
+          <Item><Field icon={Mail} type="email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Item>
+          <Item><Field icon={Lock} type="password" placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Item>
+          {error && (
+            <motion.p initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="text-sm text-red-600">{error}</motion.p>
+          )}
+          <Item>
+            <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} disabled={busy}
+              className="w-full rounded-xl bg-amber-500 py-3 font-semibold text-forest-950 shadow-sm hover:bg-amber-400 disabled:opacity-50">
+              {busy ? "Logging in..." : "Log in"}
+            </motion.button>
+          </Item>
+        </Stagger>
       </form>
-    </main>
+    </AuthLayout>
   );
 }
