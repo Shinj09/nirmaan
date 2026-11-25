@@ -6,7 +6,7 @@ import {
   LayoutDashboard, ClipboardList, Palette, Check, BellRing,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
-import ChatDemo from "../components/landing/ChatDemo.js";
+import ChatDemo from "../components/landing/ChatDemo.jsx";
 import { Reveal, Stagger, Item, HoverCard } from "../components/ui/motion.jsx";
 
 // Optional: your WhatsApp number, digits only with country code (for example 9779812345678).
