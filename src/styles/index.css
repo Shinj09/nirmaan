@@ -6,7 +6,7 @@
 @import "@fontsource/poppins/600.css";
 @import "@fontsource/poppins/700.css";
 
-@theme {
+:root {
   --font-sans: "Poppins", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
 
   /* NIRMAAN brand colours */
