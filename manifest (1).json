@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "shinj09.github",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "shinj09.github",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "id": "Nirmaan",
+  "description": "Webapp solution"
+}
