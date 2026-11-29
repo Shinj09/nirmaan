@@ -45,8 +45,7 @@ export default function Privacy() {
           <h2 className="font-semibold text-base">Store owners</h2>
           <p>
             If you create a store, we keep your email address and your business details. Your password is handled by our
-            login provider, and we never see it. The AI writing feature sends your business description and notes to
-            Google&apos;s Gemini service to write website text.
+            login provider, and we never see it. The AI builder sends your business description and the messages you type to it to Google&apos;s Gemini service, to write website text and to read menus you paste. The assistant on our home page also sends visitors&apos; questions to Gemini, so please do not type personal details into it. For that assistant we keep only a scrambled form of your internet address for a few days, to stop misuse..
           </p>
         </section>
 

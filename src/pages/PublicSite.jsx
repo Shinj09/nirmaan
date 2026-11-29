@@ -46,5 +46,5 @@ export default function PublicSite() {
       </main>
     );
   }
-  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} />;
+  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} animated />;
 }

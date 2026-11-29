@@ -9,18 +9,19 @@ import Privacy from "./pages/Privacy.jsx";
 import PublicSite from "./pages/PublicSite.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Settings from "./pages/Settings.jsx";
-import AiWriter from "./pages/AiWriter.jsx";
+import AiBuilder from "./pages/AiBuilder.jsx";
 import Editor from "./pages/Editor.jsx";
 import Menu from "./pages/Menu.jsx";
 import Orders from "./pages/Orders.jsx";
 import Preview from "./pages/Preview.jsx";
 import Share from "./pages/Share.jsx";
+import LandingAssistant from "./components/assistant/LandingAssistant.jsx";
 
 export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<><Home /><LandingAssistant /></>} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/privacy" element={<Privacy />} />
@@ -32,7 +33,7 @@ export default function App() {
           <Route path="/orders" element={<Orders />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/editor" element={<Editor />} />
-          <Route path="/ai" element={<AiWriter />} />
+          <Route path="/ai" element={<AiBuilder />} />
           <Route path="/share" element={<Share />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/preview" element={<Preview />} />

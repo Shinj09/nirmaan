@@ -6,7 +6,7 @@
 @import "@fontsource/poppins/600.css";
 @import "@fontsource/poppins/700.css";
 
-:root {
+@theme {
   --font-sans: "Poppins", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
 
   /* NIRMAAN brand colours */
@@ -37,8 +37,8 @@
   --color-slate-100: #eeece3;
   --color-slate-200: #dfe5de;
   --color-slate-300: #c9d3cb;
-  --color-slate-400: #93a39a;
-  --color-slate-500: #6b7d74;
+  --color-slate-400: #728279;
+  --color-slate-500: #566a60;
   --color-slate-600: #4f6259;
   --color-slate-700: #3a4c44;
   --color-slate-800: #22332d;
@@ -75,4 +75,20 @@ body {
 .app-content main {
   min-height: 0;
   background: transparent;
+}
+
+/* White text on gold is hard to read. Use dark green text on gold backgrounds. */
+.bg-amber-400.text-white,
+.bg-amber-500.text-white,
+.bg-amber-600.text-white {
+  color: var(--color-forest-950);
+}
+.bg-amber-600.text-white {
+  background-color: var(--color-amber-500);
+}
+
+/* WhatsApp's bright green with white text is too faint. Use a deeper green. */
+[style*="37, 211, 102"],
+[style*="#25D366" i] {
+  background-color: #0f7a43 !important;
 }

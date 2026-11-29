@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "motion/react";
 import { X, Minus, Plus } from "lucide-react";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -43,8 +44,8 @@ export default function CartCheckout({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center">
-      <div className="bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-4 text-slate-900">
+    <motion.div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <motion.div className="bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-4 text-slate-900" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">{done ? "Order placed" : "Your order"}</h2>
           <button onClick={onClose} aria-label="Close"><X className="w-5 h-5" /></button>
@@ -61,7 +62,7 @@ export default function CartCheckout({
                 href={waLink}
                 target="_blank"
                 rel="noreferrer"
-                style={{ backgroundColor: "#25D366" }}
+                style={{ backgroundColor: "#0f7a43" }}
                 className="block text-center text-white rounded-md py-2 font-semibold"
               >
                 Send order details on WhatsApp (faster confirmation)
@@ -91,7 +92,7 @@ export default function CartCheckout({
               ))}
               <div className="flex justify-between font-bold border-t pt-2">
                 <span>Total</span>
-                <span style={{ color: theme.primaryColor }}>{money(total)}</span>
+                <span style={{ color: theme.headingColor || theme.primaryColor }}>{money(total)}</span>
               </div>
             </div>
 
@@ -104,17 +105,22 @@ export default function CartCheckout({
             <input className="w-full border rounded-md px-3 py-2" placeholder="Note (optional)"
               value={form.note} onChange={(e) => update("note", e.target.value)} maxLength={300} />
             <p className="text-sm text-slate-600">Payment: cash on delivery</p>
+            <p className="text-xs text-slate-500">
+              By placing this order you agree that the store may use your name, phone number and address to deliver it
+              and to contact you about it.{" "}
+              <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Privacy notice</a>
+            </p>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button
               disabled={busy}
-              style={{ backgroundColor: theme.primaryColor }}
-              className="w-full text-white rounded-md py-3 font-semibold disabled:opacity-50"
+              style={{ backgroundColor: theme.primaryColor, color: theme.onPrimary || "#ffffff" }}
+              className="w-full rounded-md py-3 font-semibold disabled:opacity-50"
             >
               {busy ? "Placing order..." : "Place order · " + money(total)}
             </button>
           </form>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

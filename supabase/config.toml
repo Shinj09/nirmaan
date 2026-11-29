@@ -438,3 +438,25 @@ entrypoint = "./functions/generate-site/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/generate-site/*.html" ]
+
+[functions.ai-builder]
+enabled = true
+verify_jwt = false
+import_map = "./functions/ai-builder/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/ai-builder/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/ai-builder/*.html" ]
+
+[functions.ask-nirmaan]
+enabled = true
+verify_jwt = false
+import_map = "./functions/ask-nirmaan/deno.json"
+# Uncomment to specify a custom file path to the entrypoint.
+# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
+entrypoint = "./functions/ask-nirmaan/index.ts"
+# Specifies static files to be bundled with the function. Supports glob patterns.
+# For example, if you want to serve static HTML pages in your function:
+# static_files = [ "./functions/ask-nirmaan/*.html" ]
