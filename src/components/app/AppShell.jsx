@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode,
   Settings, LogOut, Menu as MenuIcon, X, SwatchBook, Inbox, GraduationCap, Briefcase, Package, LayoutGrid,
+  CalendarCheck,
+  Users,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 import { supabase } from "../../lib/supabase.js";
@@ -22,6 +24,7 @@ function navFor(business, role) {
       { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
       ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
       { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
+      { to: "/attendance", label: "Attendance", icon: CalendarCheck },
     ];
   }
   return [
@@ -29,6 +32,8 @@ function navFor(business, role) {
     ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
     { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
     { to: "/menu", label: info.itemsNav, icon: ITEM_ICON[industryFromType(business?.business_type)] },
+    { to: "/people", label: "People", icon: Users },
+    { to: "/attendance", label: "Attendance", icon: CalendarCheck },
     ...NAV_TOOLS,
   ];
 }

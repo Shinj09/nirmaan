@@ -6,12 +6,14 @@ export const PAGE_PATHS = {
   orders: "/orders",
   enquiries: "/enquiries",
   items: "/menu",
+  people: "/people",
+  attendance: "/attendance",
   editor: "/editor",
   ai: "/ai",
   settings: "/settings",
   share: "/share",
 };
-const ADMIN_PAGES = new Set(["items", "editor", "ai", "share"]);
+const ADMIN_PAGES = new Set(["items", "people", "editor", "ai", "share"]);
 
 const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
