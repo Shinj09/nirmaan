@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  linksToPrompt,
   parseModelJson,
   parsePrice,
   cleanMenu,
@@ -182,5 +183,18 @@ describe("prompt text", () => {
     expect(productsToPrompt([{ name: "" }])).toBe("");
     const lines = productsToPrompt(Array.from({ length: 50 }, (_, i) => ({ name: "P" + i, category: "C" }))).split("\n").filter((l) => l.startsWith("- "));
     expect(lines).toHaveLength(20);
+  });
+});
+
+
+describe("linksToPrompt", () => {
+  it("says which links are saved, and nothing else", () => {
+    const text = linksToPrompt({ email: true, facebook: false, instagram: "https://x", tiktok: true });
+    expect(text).toContain("Already saved: email, tiktok");
+    expect(text).toContain("Not saved yet: facebook, instagram");
+    expect(text).not.toContain("https://x");
+  });
+  it("treats missing input as nothing saved", () => {
+    expect(linksToPrompt(null)).toContain("Already saved: none");
   });
 });

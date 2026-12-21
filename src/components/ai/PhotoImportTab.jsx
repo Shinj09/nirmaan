@@ -12,7 +12,7 @@ const cell = "rounded-lg border border-sage-300 bg-cream px-2 py-1.5 text-sm out
 
 // Owner picks photos of products (or of a printed price list). The AI reads them, the owner
 // checks every row, and only then are products added. A product photo becomes its picture.
-export default function PhotoImportTab({ business }) {
+export default function PhotoImportTab({ business, onAdded }) {
   const [files, setFiles] = useState([]); // [{ id, file, preview }]
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -142,6 +142,7 @@ export default function PhotoImportTab({ business }) {
       setFiles([]);
       setRows([]);
       setDone(payload.length);
+      onAdded?.(payload.length);
     } catch (e) {
       uploaded.forEach((u) => deleteBusinessImage(u)); // do not leave unused photos behind
       setError("Error: " + e.message);

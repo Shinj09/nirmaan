@@ -3,17 +3,19 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { AnimatePresence, motion } from "motion/react";
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode,
-  Settings, LogOut, Menu as MenuIcon, X,
+  Settings, LogOut, Menu as MenuIcon, X, SwatchBook,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import AppearanceDialog from "../ui/AppearanceDialog.jsx";
+import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 
 const NAV = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/orders", label: "Orders", icon: ShoppingBag, badge: true },
   { to: "/menu", label: "Menu", icon: UtensilsCrossed },
   { to: "/editor", label: "Website editor", icon: Palette },
-  { to: "/ai", label: "AI writer", icon: Sparkles },
+  { to: "/ai", label: "AI builder", icon: Sparkles },
   { to: "/share", label: "Share and QR", icon: QrCode },
 ];
 const NAV_ACCOUNT = [{ to: "/settings", label: "Settings", icon: Settings }];
@@ -54,10 +56,10 @@ function SideLink({ item, pillId, newOrders, onNavigate }) {
   );
 }
 
-function SidebarBody({ pillId, business, email, newOrders, onNavigate, onLogout }) {
+function SidebarBody({ pillId, business, email, newOrders, onNavigate, onLogout, onAppearance }) {
   const initials = (business?.name || email || "N").trim().slice(0, 2).toUpperCase();
   return (
-    <div className="flex h-full flex-col bg-forest-900 text-sage-100">
+    <div className="glass-dark flex h-full flex-col border-r text-sage-100">
       <div className="flex items-center gap-3 px-6 pb-6 pt-7">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950">N</span>
         <div>
@@ -77,6 +79,12 @@ function SidebarBody({ pillId, business, email, newOrders, onNavigate, onLogout 
         {NAV_ACCOUNT.map((item) => (
           <SideLink key={item.to} item={item} pillId={pillId} newOrders={newOrders} onNavigate={onNavigate} />
         ))}
+        <button
+          onClick={onAppearance}
+          className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-sage-200 transition-colors hover:bg-forest-800"
+        >
+          <SwatchBook className="h-[18px] w-[18px]" /> Appearance
+        </button>
       </nav>
 
       <div className="mt-auto p-4">
@@ -110,6 +118,7 @@ export default function AppShell() {
   const [ready, setReady] = useState(false);
   const [newOrders, setNewOrders] = useState(0);
   const [open, setOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
 
   const loadBusiness = useCallback(async () => {
     const { data } = await supabase
@@ -154,15 +163,15 @@ export default function AppShell() {
     navigate("/login");
   }
 
-  const sidebarProps = { business, email: user.email, newOrders, onLogout: handleLogout };
+  const sidebarProps = { business, email: user.email, newOrders, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
 
   return (
-    <div className="min-h-screen bg-cream text-slate-900">
+    <div className="app-aurora min-h-screen text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
         <SidebarBody pillId="nav-pill-desktop" {...sidebarProps} />
       </aside>
 
-      <header className="flex items-center justify-between bg-forest-900 px-4 py-3 text-white lg:hidden">
+      <header className="glass-dark sticky top-0 z-30 flex items-center justify-between px-4 py-3 text-white lg:hidden">
         <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-lg p-1.5 hover:bg-forest-800">
           <MenuIcon className="h-6 w-6" />
         </button>
@@ -211,14 +220,17 @@ export default function AppShell() {
         <div className="app-content">
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.25 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
             <Outlet context={{ business, ready, refreshBusiness: loadBusiness, newOrders }} />
           </motion.div>
         </div>
       </div>
+
+      <FloatingAiButton label="Open the AI builder" onOpen={() => navigate("/ai")} hidden={location.pathname === "/ai"} />
+      <AppearanceDialog open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
     </div>
   );
 }

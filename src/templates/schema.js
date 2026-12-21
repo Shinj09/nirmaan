@@ -1,8 +1,12 @@
 import { z } from "zod";
+import { isSocialUrl } from "./social.js";
 
 // Links must start with one of these. This blocks dangerous links like "javascript:...".
 const safeLink = z.string().regex(/^(#|\/|https:\/\/|tel:|mailto:)/, "Unsafe or invalid link");
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a colour like #b45309");
+// Social links must point to the real site (empty means "none"). See social.js.
+const social = (kind) =>
+  z.string().max(200).default("").refine((v) => v === "" || isSocialUrl(kind, v), "Not a valid " + kind + " link");
 // Image links must be https (an empty value means "no image").
 const imageUrl = z.string().max(500).regex(/^(https:\/\/.+)?$/, "Image must be an https link");
 
@@ -90,6 +94,10 @@ export const siteSchema = z.object({
     primaryColor: hexColor,
     accentColor: hexColor,
     fontStyle: z.enum(["modern", "classic", "friendly"]),
+    // Added in v2. Defaults keep older websites valid and looking the same.
+    buttonStyle: z.enum(["pill", "rounded", "square"]).default("pill"),
+    buttonColor: z.enum(["accent", "primary"]).default("accent"),
+    preset: z.string().max(30).default(""),
   }),
   seo: z.object({
     title: z.string().max(70),
@@ -100,6 +108,9 @@ export const siteSchema = z.object({
     whatsapp: z.string().max(30).default(""),
     email: z.string().max(100).default(""),
     address: z.string().max(200).default(""),
+    facebook: social("facebook"),
+    instagram: social("instagram"),
+    tiktok: social("tiktok"),
   }),
   sections: z
     .array(z.discriminatedUnion("type", [hero, about, itemList, highlights, gallery, hours, contact]))

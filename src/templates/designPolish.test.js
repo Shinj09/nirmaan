@@ -70,7 +70,7 @@ describe("applySectionOrder", () => {
 describe("auditSite", () => {
   it("flags a missing way to contact the business as a must-fix", () => {
     const site = sample();
-    site.contact = { phone: "", whatsapp: "", email: "", address: "x" };
+    site.contact = { ...site.contact, phone: "", whatsapp: "", email: "", address: "x" };
     expect(auditSite(site).find((i) => i.id === "no-contact").level).toBe("fix");
   });
 

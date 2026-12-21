@@ -74,7 +74,7 @@ describe("DesignChecks", () => {
 
   it("shows a must-fix when the business cannot be contacted", () => {
     const s = site();
-    s.contact = { phone: "", whatsapp: "", email: "", address: "x" };
+    s.contact = { ...s.contact, phone: "", whatsapp: "", email: "", address: "x" };
     render(<DesignChecks site={s} />);
     expect(screen.getByText(/Add a phone number or WhatsApp/)).toBeInTheDocument();
     expect(screen.queryByText(/Everything we check looks good/)).toBeNull();

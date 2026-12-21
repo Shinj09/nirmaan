@@ -6,6 +6,8 @@ import { validateSite } from "../templates/schema.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 import LogoUploader from "../components/editor/LogoUploader.jsx";
 import SectionFields from "../components/editor/SectionFields.jsx";
+import SiteThemePicker from "../components/editor/SiteThemePicker.jsx";
+import SocialFields from "../components/editor/SocialFields.jsx";
 import { deleteBusinessImage } from "../utils/imageUpload.js";
 
 const SECTION_LABEL = {
@@ -295,13 +297,15 @@ export default function Editor() {
           </section>
 
           <section className="bg-white border rounded-xl p-5 space-y-4">
-            <h2 className="font-semibold">Colours and style</h2>
-            <div className="flex gap-6">
+            <h2 className="font-semibold">Theme</h2>
+            <p className="text-xs text-slate-500">Pick a ready-made look, then fine-tune the colours below if you like.</p>
+            <SiteThemePicker theme={config.theme} onChange={(patch) => setConfig((c) => ({ ...c, theme: { ...c.theme, ...patch } }))} />
+            <div className="flex gap-6 border-t pt-4">
               <Field label="Main colour">
-                <input type="color" className="h-10 w-16 border rounded-md" value={config.theme.primaryColor} onChange={(e) => setGroup("theme", "primaryColor", e.target.value)} />
+                <input type="color" className="h-10 w-16 border rounded-md" value={config.theme.primaryColor} onChange={(e) => setConfig((c) => ({ ...c, theme: { ...c.theme, primaryColor: e.target.value, preset: "" } }))} />
               </Field>
-              <Field label="Button colour">
-                <input type="color" className="h-10 w-16 border rounded-md" value={config.theme.accentColor} onChange={(e) => setGroup("theme", "accentColor", e.target.value)} />
+              <Field label="Highlight colour">
+                <input type="color" className="h-10 w-16 border rounded-md" value={config.theme.accentColor} onChange={(e) => setConfig((c) => ({ ...c, theme: { ...c.theme, accentColor: e.target.value, preset: "" } }))} />
               </Field>
             </div>
             <Field label="Font style">
@@ -359,6 +363,11 @@ export default function Editor() {
             <Field label="Address">
               <input className={inputCls} maxLength={200} value={config.contact.address} onChange={(e) => setGroup("contact", "address", e.target.value)} />
             </Field>
+            <div className="space-y-2 border-t pt-4">
+              <h3 className="text-sm font-semibold">Social media</h3>
+              <p className="text-xs text-slate-500">Shown as icons in your contact section and footer.</p>
+              <SocialFields contact={config.contact} onChange={(kind, v) => setGroup("contact", kind, v)} inputCls={inputCls} />
+            </div>
           </section>
 
           <section className="bg-white border rounded-xl p-5 space-y-4">
