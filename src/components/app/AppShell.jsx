@@ -4,7 +4,9 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode,
   Settings, LogOut, Menu as MenuIcon, X, SwatchBook, Inbox, GraduationCap, Briefcase, Package, LayoutGrid,
+  BookOpen,
   CalendarCheck,
+  ClipboardCheck,
   Users,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
@@ -19,12 +21,14 @@ import AssistantPanel from "../assistant/AssistantPanel.jsx";
 // Staff handle orders and enquiries only, so the website and product tools are hidden from them.
 function navFor(business, role) {
   const info = industryInfo(industryFromType(business?.business_type));
+  const school = industryFromType(business?.business_type) === "school";
   if (role === "staff") {
     return [
       { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
       ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
       { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
       { to: "/attendance", label: "Attendance", icon: CalendarCheck },
+      ...(school ? SCHOOL_NAV : []),
     ];
   }
   return [
@@ -34,11 +38,17 @@ function navFor(business, role) {
     { to: "/menu", label: info.itemsNav, icon: ITEM_ICON[industryFromType(business?.business_type)] },
     { to: "/people", label: "People", icon: Users },
     { to: "/attendance", label: "Attendance", icon: CalendarCheck },
+    ...(school ? SCHOOL_NAV : []),
     ...NAV_TOOLS,
   ];
 }
 
 const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap, consultancy: Briefcase, general: LayoutGrid };
+
+const SCHOOL_NAV = [
+  { to: "/classes", label: "Classes", icon: BookOpen },
+  { to: "/marks", label: "Marks", icon: ClipboardCheck },
+];
 
 const NAV_TOOLS = [
   { to: "/editor", label: "Website editor", icon: Palette },
