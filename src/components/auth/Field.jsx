@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-// A text box with an icon. Password boxes get a show/hide button.
-export default function Field({ icon: Icon, type = "text", ...props }) {
+// A text box with an icon and a visible label (the label defaults to the placeholder text).
+// Password boxes get a show/hide button.
+export default function Field({ icon: Icon, type = "text", label, placeholder, ...props }) {
   const [show, setShow] = useState(false);
   const isPassword = type === "password";
   return (
-    <div className="relative">
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium text-slate-700">{label ?? placeholder}</span>
+      <span className="relative block">
       <Icon className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
       <input
         type={isPassword && show ? "text" : type}
@@ -18,11 +21,12 @@ export default function Field({ icon: Icon, type = "text", ...props }) {
           type="button"
           onClick={() => setShow((s) => !s)}
           aria-label={show ? "Hide password" : "Show password"}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-sage-100"
+          className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-slate-500 hover:bg-sage-100"
         >
           {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
         </button>
       )}
-    </div>
+      </span>
+    </label>
   );
 }

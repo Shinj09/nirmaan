@@ -15,6 +15,7 @@ import { useAuth } from "../../contexts/AuthContext.jsx";
 import { takePendingInvite } from "../../lib/team.js";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
+import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
 
 // Schools and consultancies take enquiries, not orders, and call their list "Programmes" or "Services".
@@ -100,10 +101,11 @@ function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogo
     <div className="light-zone glass-dark flex h-full flex-col border-r text-sage-100">
       <div className="flex items-center gap-3 px-6 pb-6 pt-7">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950">N</span>
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="font-bold leading-tight tracking-wide text-white">NIRMAAN</p>
-          <p className="text-[11px] text-sage-300">Business dashboard</p>
+          <p className="text-xs text-sage-300">Business dashboard</p>
         </div>
+        <ThemeToggle className="-mr-2 hidden text-sage-200 lg:grid" />
       </div>
 
       <nav className="space-y-1 px-4" aria-label="Main">
@@ -112,7 +114,7 @@ function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogo
         ))}
       </nav>
 
-      <p className="mt-7 px-6 text-[11px] font-semibold uppercase tracking-widest text-sage-300/70">Account</p>
+      <p className="mt-7 px-6 text-xs font-semibold uppercase tracking-widest text-sage-300/70">Account</p>
       <nav className="mt-2 space-y-1 px-4" aria-label="Account">
         {NAV_ACCOUNT.map((item) => (
           <SideLink key={item.to} item={item} pillId={pillId} badges={badges} onNavigate={onNavigate} />
@@ -133,7 +135,7 @@ function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogo
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-white">{business?.name || "Your business"}</p>
-              <p className="truncate text-[11px] text-sage-300">{email}</p>
+              <p className="truncate text-xs text-sage-300">{email}</p>
             </div>
           </div>
           <button
@@ -233,12 +235,15 @@ export default function AppShell() {
           <MenuIcon className="h-6 w-6" />
         </button>
         <span className="font-bold tracking-wide">NIRMAAN</span>
-        <Link to="/orders" aria-label="Orders" className="relative rounded-lg p-1.5 hover:bg-forest-800">
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <Link to="/orders" aria-label="Orders" className="relative rounded-lg p-1.5 hover:bg-forest-800">
           <ShoppingBag className="h-6 w-6" />
           {newOrders + newEnquiries > 0 && (
             <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-500 px-1.5 text-[10px] font-semibold">{newOrders + newEnquiries}</span>
           )}
-        </Link>
+          </Link>
+        </div>
       </header>
 
       <AnimatePresence>

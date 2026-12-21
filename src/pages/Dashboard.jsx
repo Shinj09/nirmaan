@@ -10,6 +10,8 @@ import {
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { Stagger, Item, HoverCard, CountUp } from "../components/ui/motion.jsx";
+import SchoolOverview from "../components/dashboard/SchoolOverview.jsx";
+import { isSchool } from "../lib/people.js";
 
 const TYPES = BUSINESS_TYPES;
 
@@ -107,13 +109,28 @@ function CreateBusiness({ onCreated, userId }) {
         <h1 className="text-2xl font-bold">Welcome to NIRMAAN</h1>
         <p className="mt-1 text-sm text-slate-600">Tell us about your business. You can change all of this later.</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
-          <input className={input} placeholder="Business name" value={form.name} onChange={(e) => update("name", e.target.value)} required />
-          <select className={input} value={form.business_type} onChange={(e) => update("business_type", e.target.value)}>
-            {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-          <textarea className={input} rows={3} placeholder="What do you sell, and who do you serve?" value={form.description} onChange={(e) => update("description", e.target.value)} />
-          <input className={input} placeholder="Location (for example Butwal, Rupandehi)" value={form.location} onChange={(e) => update("location", e.target.value)} />
-          <input className={input} placeholder="Phone (for example 98XXXXXXXX)" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Business name</span>
+            <input className={input} placeholder="For example Himalayan Momo House" value={form.name} onChange={(e) => update("name", e.target.value)} required />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Business type</span>
+            <select className={input} value={form.business_type} onChange={(e) => update("business_type", e.target.value)}>
+              {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">About your business</span>
+            <textarea className={input} rows={3} placeholder="What do you sell, and who do you serve?" value={form.description} onChange={(e) => update("description", e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Location</span>
+            <input className={input} placeholder="Location (for example Butwal, Rupandehi)" value={form.location} onChange={(e) => update("location", e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Phone</span>
+            <input className={input} placeholder="Phone (for example 98XXXXXXXX)" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
+          </label>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <motion.button whileTap={{ scale: 0.98 }} disabled={busy} className="w-full rounded-xl bg-amber-500 py-3 font-semibold text-forest-950 hover:bg-amber-400 disabled:opacity-50">
             {busy ? "Creating..." : "Create my business"}
@@ -163,11 +180,12 @@ function JoinWithCode() {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { business, ready, refreshBusiness, newOrders } = useOutletContext();
+  const { business, ready, refreshBusiness, newOrders, role } = useOutletContext();
+  const school = isSchool(business?.business_type);
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
-    if (!business) return;
+    if (!business || school) return;
     let cancelled = false;
     async function load() {
       const since = new Date();
@@ -197,10 +215,11 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [business]);
+  }, [business, school]);
 
   if (!ready) return <p className="p-6 text-slate-600">Loading...</p>;
   if (!business) return <CreateBusiness userId={user.id} onCreated={refreshBusiness} />;
+  if (school) return <SchoolOverview business={business} role={role} />;
   if (!stats) return <p className="p-6 text-slate-600">Loading your numbers...</p>;
 
   const days = buildDays(stats.orders);

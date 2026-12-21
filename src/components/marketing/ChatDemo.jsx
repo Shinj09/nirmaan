@@ -56,7 +56,7 @@ export default function ChatDemo() {
       <div className="mx-auto w-full max-w-xs rounded-[2rem] border-8 border-slate-700 bg-slate-50 shadow-2xl overflow-hidden">
         <div className="bg-amber-600 text-white px-4 py-3">
           <p className="font-semibold text-sm">Sample Cafe</p>
-          <p className="text-[11px] opacity-90">Sample conversation (not a live chat)</p>
+          <p className="text-xs opacity-90">Sample conversation (not a live chat)</p>
         </div>
         <div ref={boxRef} className="h-80 overflow-y-auto p-3 space-y-2 text-sm" aria-live="polite">
           {messages.slice(0, shown).map((m, i) =>

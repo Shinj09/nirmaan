@@ -92,7 +92,7 @@ export default function LandingAssistant() {
             <div className="flex items-center justify-between bg-forest-900 px-5 py-4 text-white">
               <div>
                 <p className="font-semibold">Ask NIRMAAN</p>
-                <p className="text-[11px] text-sage-200">AI assistant. It can make mistakes.</p>
+                <p className="text-xs text-sage-200">AI assistant. It can make mistakes.</p>
               </div>
               <button onClick={() => setOpen(false)} aria-label="Close assistant" className="rounded-lg p-1.5 hover:bg-forest-800">
                 <X className="h-5 w-5" />

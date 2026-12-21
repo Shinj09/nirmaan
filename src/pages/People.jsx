@@ -197,7 +197,7 @@ export default function People() {
         <div className="glass inline-flex rounded-xl p-1 text-sm" role="tablist">
           {[["staff", words.staff], ["students", words.student]].map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => { setTab(id); setEditing(null); setClassFilter(""); }}
-              className={"rounded-lg px-4 py-1.5 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>
+              className={"min-h-11 rounded-lg px-4 py-2 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>
               {label}
             </button>
           ))}
@@ -257,7 +257,7 @@ export default function People() {
                       <Phone className="h-4 w-4" />
                     </a>
                   )}
-                  <button type="button" onClick={() => setEditing(p)} className="rounded-full px-3 py-1.5 text-xs font-semibold text-forest-800 hover:bg-sage-100">Edit</button>
+                  <button type="button" onClick={() => setEditing(p)} className="min-h-11 rounded-full px-4 py-2 text-sm font-semibold text-forest-800 hover:bg-sage-100">Edit</button>
                 </li>
               ))}
             </ul>

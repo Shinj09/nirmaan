@@ -52,7 +52,7 @@ export default function Marks() {
         <div className="glass inline-flex rounded-xl p-1 text-sm" role="tablist">
           {[["enter", "Enter marks"], ["report", "Report cards"]].map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => setTab(id)}
-              className={"rounded-lg px-4 py-1.5 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>{label}</button>
+              className={"min-h-11 rounded-lg px-4 py-2 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>{label}</button>
           ))}
         </div>
       </header>
@@ -108,7 +108,7 @@ function EnterMarks({ cls, school, business, userId, isAdmin }) {
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Subject">
         {subjects.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={s.id === subjectId} onClick={() => { setSubjectId(s.id); setOpenId(null); }}
-            className={"rounded-full px-4 py-1.5 text-sm " + (s.id === subjectId ? "bg-forest-900 text-white" : "bg-white/70 text-slate-700 ring-1 ring-sage-200 hover:bg-white")}>{s.name}</button>
+            className={"min-h-11 rounded-full px-4 py-2 text-sm " + (s.id === subjectId ? "bg-forest-900 text-white" : "bg-white/70 text-slate-700 ring-1 ring-sage-200 hover:bg-white")}>{s.name}</button>
         ))}
       </div>
       {message && <p className="text-sm text-red-600" role="alert">{message}</p>}
@@ -254,7 +254,7 @@ function MarksGrid({ assessment, students, business, userId, isAdmin, onBack, on
             <p className="text-xs text-slate-500">{kindName(assessment.kind)}{assessment.term ? " · " + assessment.term : ""} · {assessment.held_on} · full marks {full}</p>
           </div>
           {(isAdmin || assessment.created_by === userId) && (
-            <button type="button" onClick={remove} aria-label="Delete this" className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+            <button type="button" onClick={remove} aria-label="Delete this" className="grid h-11 w-11 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
           )}
         </div>
         <p className="mt-2 text-xs text-slate-600">{students.filter((s) => checked[s.id].score !== undefined || checked[s.id].absent).length} of {students.length} marked{avg !== null ? ` · class average ${avg} (${gradeFor((avg / full) * 100).grade})` : ""}</p>
@@ -275,7 +275,7 @@ function MarksGrid({ assessment, students, business, userId, isAdmin, onBack, on
                 <span className="w-9 text-center text-xs font-bold text-slate-600">{c.absent ? "Abs" : g?.grade ?? ""}</span>
                 <input aria-label={"Marks for " + s.full_name} inputMode="decimal" value={draft[s.id] ?? ""} maxLength={7}
                   onChange={(e) => setDraft((d) => ({ ...d, [s.id]: e.target.value }))}
-                  className={"w-20 rounded-lg border bg-white px-2 py-1.5 text-right text-sm " + (c.error ? "border-red-400" : "border-sage-300")} />
+                  className={"min-h-11 w-20 rounded-lg border bg-white px-2 py-2 text-right text-sm " + (c.error ? "border-red-400" : "border-sage-300")} />
                 <span className="w-10 text-xs text-slate-500">/ {full}</span>
               </li>
             );
@@ -337,7 +337,7 @@ function ReportCards({ cls, school, business }) {
         </select>
         <span className="text-slate-600">Count:</span>
         {KINDS.map((k) => (
-          <label key={k.id} className="inline-flex items-center gap-1.5">
+          <label key={k.id} className="inline-flex min-h-11 items-center gap-2">
             <input type="checkbox" checked={kinds.includes(k.id)} onChange={() => toggle(k.id)} /> {k.name}
           </label>
         ))}
@@ -419,7 +419,7 @@ function ReportCardSheet({ card, cls, business, term, kinds, onClose }) {
         <p className="mt-3 text-sm"><b>GPA: {card.gpa?.toFixed(2) ?? "–"}</b>{card.rank ? ` · Rank ${card.rank}` : ""}</p>
         {card.notGraded.length > 0 && <p className="mt-1 text-sm text-red-600">Not graded (below 35%) in: {card.notGraded.join(", ")}</p>}
         {card.missing > 0 && <p className="mt-1 text-xs text-slate-500">{card.missing} subject{card.missing > 1 ? "s have" : " has"} no marks yet.</p>}
-        <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-4 text-xs leading-relaxed text-slate-500">
           {GRADE_SCALE.map((g) => (g.grade === "NG" ? "NG below 35%" : `${g.grade} ${g.min}%+ (${g.point.toFixed(1)})`)).join(" · ")}
         </p>
         <div className="mt-8 hidden grid-cols-2 gap-8 text-center text-xs text-slate-500 print:grid">

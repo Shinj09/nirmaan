@@ -231,7 +231,7 @@ export default function AssistantPanel({ business, role, side = "right", onClose
         <AiOrb className="h-7 w-7" busy={busy} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-tight">NIRMAAN Assistant</p>
-          <p className="truncate text-[11px] text-slate-500">{business.name} · asks before changing anything</p>
+          <p className="truncate text-xs text-slate-500">{business.name} · asks before changing anything</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close assistant" className="rounded-full p-1.5 text-slate-500 hover:bg-black/5 hover:text-slate-900">
           <X className="h-4 w-4" />

@@ -42,7 +42,7 @@ export default function SiteThemePicker({ theme, onChange, compact = false }) {
               </span>
               <span className="block px-3 py-2">
                 <span className="block text-sm font-semibold">{t.name}</span>
-                {!compact && <span className="block text-[11px] leading-tight text-slate-500">{t.for}</span>}
+                {!compact && <span className="block text-xs leading-tight text-slate-500">{t.for}</span>}
               </span>
               {selected && (
                 <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-white text-forest-900 shadow">

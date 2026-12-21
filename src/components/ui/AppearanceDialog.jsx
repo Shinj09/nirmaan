@@ -88,7 +88,7 @@ export default function AppearanceDialog({ open, onClose }) {
                         <span className="flex-1" style={{ backgroundColor: t.swatch[1] }} />
                       </span>
                       <span className="mt-2 block text-sm font-semibold">{t.name}</span>
-                      <span className="block text-[11px] leading-tight text-slate-500">{t.hint}</span>
+                      <span className="block text-xs leading-tight text-slate-500">{t.hint}</span>
                       {selected && (
                         <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-white text-forest-900 shadow">
                           <Check className="h-3.5 w-3.5" />

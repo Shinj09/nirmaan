@@ -71,9 +71,18 @@ export default function AccountCard() {
 
       <form onSubmit={changePassword} className="mt-6 space-y-3 border-t border-sage-200 pt-5">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="h-4 w-4" /> Change password</h3>
-        <input className={input} type={type} autoComplete="current-password" placeholder="Current password" value={pw.current} onChange={set("current")} required />
-        <input className={input} type={type} autoComplete="new-password" placeholder="New password (8+ characters, with a number)" value={pw.next} onChange={set("next")} required />
-        <input className={input} type={type} autoComplete="new-password" placeholder="New password again" value={pw.again} onChange={set("again")} required />
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">Current password</span>
+          <input className={input} type={type} autoComplete="current-password" placeholder="Current password" value={pw.current} onChange={set("current")} required />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">New password</span>
+          <input className={input} type={type} autoComplete="new-password" placeholder="New password (8+ characters, with a number)" value={pw.next} onChange={set("next")} required />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">New password again</span>
+          <input className={input} type={type} autoComplete="new-password" placeholder="New password again" value={pw.again} onChange={set("again")} required />
+        </label>
         <div className="flex flex-wrap items-center gap-3">
           <button disabled={busy} className="rounded-xl bg-forest-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-forest-800 disabled:opacity-50">
             {busy ? "Changing..." : "Change password"}

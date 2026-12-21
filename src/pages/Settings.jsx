@@ -135,13 +135,28 @@ export default function Settings() {
         <Card>
           <h2 className="font-semibold">Business profile</h2>
           <form onSubmit={handleSave} className="mt-4 space-y-4">
-            <input className={input} placeholder="Business name" value={form.name} onChange={(e) => update("name", e.target.value)} required />
-            <select className={input} value={form.business_type} onChange={(e) => update("business_type", e.target.value)}>
-              {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-            <textarea className={input} rows={4} placeholder="Describe your business (what you sell, who you serve)" value={form.description} onChange={(e) => update("description", e.target.value)} />
-            <input className={input} placeholder="Location (for example Butwal, Rupandehi)" value={form.location} onChange={(e) => update("location", e.target.value)} />
-            <input className={input} placeholder="Phone (for example 98XXXXXXXX)" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">Business name</span>
+              <input className={input} placeholder="For example Himalayan Momo House" value={form.name} onChange={(e) => update("name", e.target.value)} required />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">Business type</span>
+              <select className={input} value={form.business_type} onChange={(e) => update("business_type", e.target.value)}>
+                {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">About your business</span>
+              <textarea className={input} rows={4} placeholder="Describe your business (what you sell, who you serve)" value={form.description} onChange={(e) => update("description", e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">Location</span>
+              <input className={input} placeholder="Location (for example Butwal, Rupandehi)" value={form.location} onChange={(e) => update("location", e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">Phone</span>
+              <input className={input} placeholder="Phone (for example 98XXXXXXXX)" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
+            </label>
             {message && (
               <p className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</p>
             )}

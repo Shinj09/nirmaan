@@ -321,7 +321,7 @@ export default function Home() {
           <Stagger onView className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {ROADMAP.map((r) => (
               <Item key={r.title} className="space-y-2 rounded-3xl border border-dashed border-sage-300 bg-white p-6">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Planned</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Planned</span>
                 <h3 className="font-semibold">{r.title}</h3>
                 <p className="text-sm text-slate-600">{r.text}</p>
               </Item>
