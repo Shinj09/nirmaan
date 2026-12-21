@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { AnimatePresence, motion } from "motion/react";
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode,
-  Settings, LogOut, Menu as MenuIcon, X, SwatchBook, Inbox,
+  Settings, LogOut, Menu as MenuIcon, X, SwatchBook, Inbox, GraduationCap, Briefcase, Package, LayoutGrid,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 import { supabase } from "../../lib/supabase.js";
@@ -18,10 +18,12 @@ function navFor(business) {
     { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
     ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
     { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
-    { to: "/menu", label: info.itemsNav, icon: UtensilsCrossed },
+    { to: "/menu", label: info.itemsNav, icon: ITEM_ICON[industryFromType(business?.business_type)] },
     ...NAV_TOOLS,
   ];
 }
+
+const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap, consultancy: Briefcase, general: LayoutGrid };
 
 const NAV_TOOLS = [
   { to: "/editor", label: "Website editor", icon: Palette },

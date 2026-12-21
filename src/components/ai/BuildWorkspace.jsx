@@ -127,6 +127,7 @@ function Composer({ value, onChange, onSend, onPhotos, onAttach, attached = [], 
         onSend(value);
       }}
       data-busy={busy}
+      style={/** @type {any} */ ({ "--edge-r": large ? "1.75rem" : "1rem" })}
       className={"ai-edge glass text-left shadow-xl shadow-forest-900/10 " + (large ? "rounded-[1.75rem] p-3" : "rounded-2xl p-2")}
     >
       <textarea
