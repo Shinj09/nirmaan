@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase.js";
 import { isSchool, localDay } from "../lib/people.js";
 import { GRADE_SCALE, KINDS, TERMS, classLabel, cleanAssessment, gradeFor, readScore, reportCard, teachingOf, withRanks } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
+import { formatBoth, formatBS } from "../lib/bsDate.js";
 
 // Homework, tests and exams with their marks, and report cards.
 // Everyone on the team can see marks. Adding homework/tests/exams and entering marks is for owners and
@@ -165,7 +166,7 @@ function EnterMarks({ cls, school, business, userId, isAdmin, canEdit, mine, lin
                   <button type="button" onClick={() => setOpenId(a.id)} className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-white/40">
                     <span className={"rounded-full px-2.5 py-0.5 text-xs font-semibold " + KIND_STYLE[a.kind]}>{kindName(a.kind)}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{a.title}</span>
-                    <span className="w-full text-xs text-slate-500 sm:w-auto">{a.term ? a.term + " · " : ""}{a.held_on} · out of {Number(a.full_marks)}</span>
+                    <span className="w-full text-xs text-slate-500 sm:w-auto">{a.term ? a.term + " · " : ""}{formatBoth(a.held_on)} · out of {Number(a.full_marks)}</span>
                   </button>
                 </li>
               ))}
@@ -207,6 +208,7 @@ function NewAssessment({ subjectId, business, onCancel, onSaved }) {
       </label>
       <label className="text-xs font-medium text-slate-600 sm:col-span-2">Date
         <input type="date" value={form.held_on} onChange={set("held_on")} className={field + " mt-1 block w-full"} />
+        {formatBS(form.held_on) && <span className="mt-1 block font-normal text-slate-500">{formatBS(form.held_on)} BS</span>}
       </label>
       <label className="text-xs font-medium text-slate-600 sm:col-span-2">Full marks
         <input inputMode="decimal" value={form.full_marks} onChange={set("full_marks")} className={field + " mt-1 block w-full"} />
@@ -281,7 +283,7 @@ function MarksGrid({ assessment, students, business, userId, isAdmin, editable, 
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold">{assessment.title}</h2>
-            <p className="text-xs text-slate-500">{kindName(assessment.kind)}{assessment.term ? " · " + assessment.term : ""} · {assessment.held_on} · full marks {full}</p>
+            <p className="text-xs text-slate-500">{kindName(assessment.kind)}{assessment.term ? " · " + assessment.term : ""} · {formatBoth(assessment.held_on)} · full marks {full}</p>
           </div>
           {editable && (
             <button type="button" onClick={remove} aria-label="Delete this" className="grid h-11 w-11 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
