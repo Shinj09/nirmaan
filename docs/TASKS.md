@@ -31,3 +31,32 @@ These files are not type-checked yet (about 54 warnings in total). Fix one, then
 ## Never do
 
 - Never run `supabase test db --remote`: it installs and removes an extension on the PRODUCTION database.
+
+## AI builder v2 (branch `feat/ai-builder-v2`)
+
+Stage 1, built and tested (92 tests), NOT yet deployed or tried with the real AI:
+- [x] Photos to products: product photos and printed price lists are read by Gemini vision; owner reviews every row; a product photo becomes its picture; prices are never invented
+- [x] Inspiration from a website link (Google reads the page) or screenshots: style only (colours, mood, section order), never words, logos, photos or prices
+- [x] Builder knows the owner's products and the inspiration, so it asks fewer questions
+- [x] Pro design pass in plain code: unreadable colours fixed automatically, section order from inspiration, design checklist (headline length, contact method, SEO text, photos)
+- [x] No database change needed (photo reads share the existing 10/day "menu_import" allowance)
+- [ ] Deploy `ai-builder` to the Tokyo project, then try each feature with real photos and a real website
+- [ ] Optional env var `GEMINI_VISION_MODEL` if the default model reads photos poorly
+
+Stage 2: shop-style storefront (Daraz / Ozone / cosmetics look). Needs a database migration, so ask first:
+- [ ] Product columns: sale price (compare-at), brand, badge (New/Sale), several photos, stock status
+- [ ] New website blocks: product grid with category filter and search, category tiles, promo banner, trust strip (delivery, returns), FAQ, announcement bar
+- [ ] Renderer, editor fields and schema tests for each new block
+- [ ] Product photos with automatic background tidy and consistent sizing
+
+Stage 3: smarter and cheaper AI
+- [ ] Strict JSON schema output for the chat answer (fewer retries), one-shot "build from everything I have"
+- [ ] Section-by-section rewrite ("make this headline shorter") so small changes do not rebuild the whole site
+- [ ] Bulk edit by chat ("raise all lipstick prices by 10%") with a preview and confirmation
+
+Stage 4: design quality
+- [ ] AI design critique of a screenshot of the finished page
+- [ ] Mobile preview checks, image alt-text suggestions, Nepali/English side-by-side
+
+Known limits: Gemini cannot read many shop sites (Daraz hides content from tools), so screenshots are the reliable path.
+MenuTab (typed menu) still has its own copy of the review table; share it with the photo tab when Stage 2 touches products.

@@ -4,7 +4,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { Send, RotateCcw, Sparkles, UtensilsCrossed, Check, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { validateSite } from "../templates/schema.js";
+import { polishSite } from "../templates/designPolish.js";
+import { callBuilder } from "../lib/aiBuilderApi.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
+import InspirationPanel from "../components/ai/InspirationPanel.jsx";
+import DesignChecks from "../components/ai/DesignChecks.jsx";
+import PhotoImportTab from "../components/ai/PhotoImportTab.jsx";
 
 const clip = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const hex = (v, d) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -110,21 +115,6 @@ const GREETING = {
   },
 };
 
-async function callBuilder(body) {
-  const { data, error } = await supabase.functions.invoke("ai-builder", { body });
-  if (error) {
-    let msg = "Could not reach the AI. Please try again.";
-    try {
-      const j = await error.context.json();
-      if (j?.error) msg = j.error;
-    } catch {
-      /* keep the default message */
-    }
-    return { error: msg };
-  }
-  return { data };
-}
-
 function Dots() {
   return (
     <span className="inline-flex gap-1" aria-label="The AI is thinking">
@@ -140,7 +130,7 @@ function Dots() {
   );
 }
 
-function BuildTab({ business, existing, setExisting, products, language }) {
+function BuildTab({ business, existing, setExisting, products, language, inspiration, setInspiration }) {
   const [messages, setMessages] = useState([GREETING[language]]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -148,6 +138,7 @@ function BuildTab({ business, existing, setExisting, products, language }) {
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [polishNotes, setPolishNotes] = useState([]);
   const boxRef = useRef(null);
 
   // Before the owner has answered anything, the greeting follows the language choice.
@@ -172,6 +163,8 @@ function BuildTab({ business, existing, setExisting, products, language }) {
       mode: "chat",
       language,
       messages: next.map(({ role, text: t }) => ({ role, text: t })),
+      inspiration: inspiration || undefined,
+      products: products.slice(0, 20).map((p) => ({ name: p.name, category: p.category })),
     });
     setBusy(false);
     if (res.error) return setError(res.error);
@@ -179,9 +172,12 @@ function BuildTab({ business, existing, setExisting, products, language }) {
     const { action, message, quickReplies, site } = res.data;
     let reply = { role: "assistant", text: message, quickReplies: quickReplies || [] };
     if (action === "build") {
-      const result = validateSite(assemble(site, business, existing));
+      // The AI proposes; plain code then fixes unreadable colours and applies the inspiration's section order.
+      const { site: polished, notes } = polishSite(assemble(site, business, existing), inspiration);
+      const result = validateSite(polished);
       if (result.ok) {
         setDraft(result.data);
+        setPolishNotes(notes);
         setSaved(false);
       } else {
         reply = { role: "assistant", text: "I built something, but it did not pass our safety checks. Please ask me to try again.", quickReplies: ["Try again"] };
@@ -216,6 +212,9 @@ function BuildTab({ business, existing, setExisting, products, language }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-5">
+      <div className="lg:col-span-5">
+        <InspirationPanel business={business} brief={inspiration} setBrief={setInspiration} />
+      </div>
       <div className="flex flex-col rounded-3xl border border-sage-200 bg-white shadow-sm lg:col-span-2">
         <div className="flex items-center justify-between border-b px-5 py-3">
           <p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-amber-600" /> Website builder</p>
@@ -298,6 +297,7 @@ function BuildTab({ business, existing, setExisting, products, language }) {
               )}
             </div>
             <p className="text-xs text-slate-500">Nothing is saved until you click &quot;Use this website&quot;. Keep chatting to change the draft.</p>
+            <DesignChecks site={draft} notes={polishNotes} />
             <div className="max-h-[34rem] overflow-y-auto rounded-3xl border border-sage-200 bg-white" style={{ transform: "translateZ(0)" }}>
               <SiteRenderer site={draft} products={products} />
             </div>
@@ -473,6 +473,7 @@ export default function AiBuilder() {
   const [language, setLanguage] = useState("en");
   const [existing, setExisting] = useState(null);
   const [products, setProducts] = useState([]);
+  const [inspiration, setInspiration] = useState(null); // kept here so it survives switching tabs
 
   useEffect(() => {
     if (!business) return;
@@ -513,7 +514,7 @@ export default function AiBuilder() {
       </div>
 
       <div className="inline-flex rounded-full border border-sage-200 bg-white p-1 text-sm" role="tablist">
-        {[["build", "Build my website"], ["menu", "Import my menu"]].map(([key, label]) => (
+        {[["build", "Build my website"], ["photos", "Import from photos"], ["menu", "Import typed menu"]].map(([key, label]) => (
           <button
             key={key}
             role="tab"
@@ -526,11 +527,19 @@ export default function AiBuilder() {
         ))}
       </div>
 
-      {tab === "build" ? (
-        <BuildTab business={business} existing={existing} setExisting={setExisting} products={products} language={language} />
-      ) : (
-        <MenuTab business={business} />
+      {tab === "build" && (
+        <BuildTab
+          business={business}
+          existing={existing}
+          setExisting={setExisting}
+          products={products}
+          language={language}
+          inspiration={inspiration}
+          setInspiration={setInspiration}
+        />
       )}
+      {tab === "photos" && <PhotoImportTab business={business} />}
+      {tab === "menu" && <MenuTab business={business} />}
     </div>
   );
 }
