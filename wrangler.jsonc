@@ -4,5 +4,7 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Lets Cloudflare publish a test link for each pull request branch.
+  "previews": {}
 }
