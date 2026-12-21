@@ -95,7 +95,7 @@ function PersonForm({ business, kind, person, classes, onSaved, onClose }) {
               <label className="text-sm">Class teacher of (optional)<input className={input} list="classes" value={form.class_name} maxLength={40} onChange={(e) => set("class_name", e.target.value)} /></label>
             )}
             <label className="text-sm">Photo (optional)
-              <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-xs"
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-sage-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-900 hover:file:bg-sage-200"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   const problem = f ? validateImageFile(f) : "";

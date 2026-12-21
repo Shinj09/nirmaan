@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ExternalLink, Globe } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { validateSite } from "../templates/schema.js";
@@ -151,6 +152,7 @@ export default function Editor() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState([]);
   const [tab, setTab] = useState("edit");
@@ -243,13 +245,14 @@ export default function Editor() {
     });
   }
 
+  /** Saves the website. Returns true when it is saved (or there was nothing to save). */
   async function handleSave() {
     setMessage("");
     setErrors([]);
     const result = validateSite(config);
     if (!result.ok) {
       setErrors(result.errors.map(friendly));
-      return;
+      return false;
     }
     setSaving(true);
     const { error } = await supabase
@@ -257,7 +260,10 @@ export default function Editor() {
       .update({ config: result.data, updated_at: new Date().toISOString() })
       .eq("id", website.id);
     setSaving(false);
-    if (error) return setMessage("Error: " + error.message);
+    if (error) {
+      setMessage("Error: " + error.message);
+      return false;
+    }
 
     // Delete photo files that are no longer used anywhere on the website.
     const before = collectImageUrls(saved ? JSON.parse(saved) : null);
@@ -269,6 +275,24 @@ export default function Editor() {
     setConfig(result.data);
     setSaved(JSON.stringify(result.data));
     setMessage(website.is_published ? "Saved. Your live website is updated." : "Saved.");
+    return true;
+  }
+
+  // Saves any changes first, so visitors never see an older version than the editor shows.
+  async function handlePublish() {
+    if (dirty && !(await handleSave())) return;
+    setPublishing(true);
+    const now = new Date().toISOString();
+    const { data, error } = await supabase
+      .from("websites")
+      .update({ is_published: true, published_at: now, updated_at: now })
+      .eq("id", website.id)
+      .select("id, is_published")
+      .single();
+    setPublishing(false);
+    if (error) return setMessage("Error: " + error.message);
+    setWebsite(data);
+    setMessage("Published! Visitors can now open your website.");
   }
 
   if (loading) return <p className="p-6">Loading...</p>;
@@ -295,12 +319,33 @@ export default function Editor() {
             <span className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</span>
           )}
           <button
+            type="button"
             onClick={handleSave}
-            disabled={saving || !dirty}
-            className="bg-slate-900 text-white rounded-md px-4 py-2 text-sm disabled:opacity-40"
+            disabled={saving || publishing || !dirty}
+            className="min-h-11 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? "Saving..." : "Save"}
+            {saving ? "Saving..." : dirty ? "Save" : "Saved"}
           </button>
+          {website.is_published ? (
+            <a
+              href={"/s/" + business.slug}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-green-100 px-4 py-2 text-sm font-semibold text-green-800 hover:underline"
+            >
+              <Globe className="h-4 w-4" aria-hidden="true" /> Live <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">(opens your website in a new tab)</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={saving || publishing}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-forest-900 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800 disabled:opacity-50"
+            >
+              <Globe className="h-4 w-4" aria-hidden="true" /> {publishing ? "Publishing..." : dirty ? "Save and publish" : "Publish"}
+            </button>
+          )}
         </div>
       </header>
 
@@ -319,8 +364,9 @@ export default function Editor() {
       <div className="grid lg:grid-cols-2 gap-6 p-4">
         <div className={(tab === "edit" ? "block" : "hidden") + " lg:block space-y-5"}>
           {website.is_published && (
-            <p className="text-sm bg-blue-50 border border-blue-200 rounded-md p-3">
-              Your website is published. When you click Save, the live website changes right away.
+            <p className="text-sm bg-blue-100 text-blue-800 rounded-md p-3">
+              Your website is published. When you click Save, the live website changes right away. To take it offline, use{" "}
+              <Link to="/settings" className="font-semibold underline">Settings</Link>.
             </p>
           )}
           {errors.length > 0 && (
@@ -390,7 +436,7 @@ export default function Editor() {
                     <button type="button" disabled={config.sections.length <= 1} onClick={() => removeSection(i)} className="underline text-red-600 disabled:opacity-30">Remove</button>
                   </div>
                 </div>
-                <SectionFields s={s} i={i} setSection={setSection} businessId={business.id} />
+                <SectionFields s={s} i={i} setSection={setSection} businessId={business.id} hasEnquiry={config.sections.some((x) => x.type === "enquiry")} />
               </div>
             ))}
             <div className="flex flex-wrap gap-2">

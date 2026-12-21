@@ -1,4 +1,5 @@
 import ImageField from "./ImageField.jsx";
+import LinkPicker from "./LinkPicker.jsx";
 import { ENQUIRY_TEXT } from "../../templates/industries.js";
 
 // Editor fields for the Industry-pack sections. One list editor serves every repeating section,
@@ -125,7 +126,7 @@ const LISTS = {
 
 export const INDUSTRY_SECTION_TYPES = [...Object.keys(LISTS), "cta", "enquiry"];
 
-export default function IndustryFields({ s, set, businessId }) {
+export default function IndustryFields({ s, set, businessId, hasEnquiry = false }) {
   const heading =
     s.type === "stats" ? (
       <Text label="Heading (optional)" max={120} value={s.heading} onChange={(v) => set("heading", v)} />
@@ -139,9 +140,7 @@ export default function IndustryFields({ s, set, businessId }) {
         {heading}
         <Text label="Text" max={240} rows={2} value={s.text} onChange={(v) => set("text", v)} />
         <Text label="Button text" max={40} value={s.buttonText} onChange={(v) => set("buttonText", v)} />
-        <Field label="Button link" hint="#enquire jumps to your form, #contact to contact, or use https://, tel: or mailto:.">
-          <input className={inputCls} value={s.buttonLink} onChange={(e) => set("buttonLink", e.target.value)} />
-        </Field>
+        <LinkPicker value={s.buttonLink} onChange={(v) => set("buttonLink", v)} hasEnquiry={hasEnquiry} />
       </>
     );
   }
