@@ -223,36 +223,64 @@ body {
     --ai-angle: 360deg;
   }
 }
+/* Like the Siri bar: the light lives AROUND the box, never inside it. Two masked layers:
+   a thin neon line on the edge, and a soft blurred glow outside it. The mask cuts out the
+   middle after the blur, so no colour ever shows through the glass. */
 .ai-edge {
+  --edge-r: 1rem;
   position: relative;
   isolation: isolate;
 }
-.ai-edge::before {
+.ai-edge::before,
+.ai-edge::after {
   content: "";
   position: absolute;
-  inset: -2px;
   z-index: -1;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--ai-angle),
-    oklch(0.86 0.04 var(--brand-h)),
-    #ffffff 25%,
-    oklch(0.78 0.06 var(--brand-h)) 50%,
-    #ffffff 75%,
-    oklch(0.86 0.04 var(--brand-h))
-  );
+  pointer-events: none;
+  background: conic-gradient(from var(--ai-angle), #5ac8fa, #7d7aff, #c86bfa, #ff6b9a, #ffb35c, #5ac8fa);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.45s ease;
+}
+.ai-edge::before {
+  inset: -1.5px;
+  padding: 1.5px;
+  border-radius: calc(var(--edge-r) + 1.5px);
+}
+.ai-edge::after {
+  inset: -22px;
+  padding: 22px;
+  border-radius: calc(var(--edge-r) + 22px);
+  filter: blur(14px);
 }
 .ai-edge:focus-within::before {
-  opacity: 0.6;
+  opacity: 0.55;
+}
+.ai-edge:focus-within::after {
+  opacity: 0.25;
+}
+.ai-edge[data-busy="true"]::before,
+.ai-edge[data-busy="true"]::after {
+  animation: ai-spin 3s linear infinite;
 }
 .ai-edge[data-busy="true"]::before {
-  opacity: 1;
-  animation: ai-spin 3.2s linear infinite;
+  opacity: 0.95;
 }
-.ai-edge[data-busy="true"] {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6), 0 0 28px oklch(0.85 0.05 var(--brand-h) / 0.55);
+.ai-edge[data-busy="true"]::after {
+  opacity: 0.85;
+  animation: ai-spin 3s linear infinite, ai-glow 1.8s ease-in-out infinite alternate;
+}
+@keyframes ai-glow {
+  from { filter: blur(12px); }
+  to { filter: blur(20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-edge[data-busy="true"]::before,
+  .ai-edge[data-busy="true"]::after {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -263,4 +291,59 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* ---------- The floating AI button: dark glass bead, neon ring, soft white spark ---------- */
+.fab-orb {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+.fab-orb > span {
+  position: absolute;
+  border-radius: 9999px;
+}
+.fab-halo {
+  inset: -30%;
+  background: conic-gradient(from var(--ai-angle), #5ac8fa, #7d7aff, #c86bfa, #ff6b9a, #ffb35c, #5ac8fa);
+  filter: blur(14px);
+  opacity: 0.25;
+  transition: opacity 0.4s ease;
+  animation: ai-spin 6s linear infinite;
+}
+.fab-ring {
+  inset: 0;
+  background: conic-gradient(from var(--ai-angle), #5ac8fa, #7d7aff, #c86bfa, #ff6b9a, #ffb35c, #5ac8fa);
+  animation: ai-spin 6s linear infinite;
+  box-shadow: 0 6px 16px rgb(15 15 30 / 0.35);
+}
+.fab-core {
+  inset: 3px;
+  background:
+    radial-gradient(circle at 50% 120%, rgb(125 122 255 / 0.55), transparent 60%),
+    radial-gradient(circle at 30% 25%, #3a3a4a, #101018 70%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.25);
+}
+.fab-spark {
+  inset: 34%;
+  background: radial-gradient(circle, #ffffff 0%, rgb(255 255 255 / 0.85) 35%, rgb(200 210 255 / 0) 72%);
+  animation: fab-breathe 3.2s ease-in-out infinite;
+}
+.fab-orb[data-awake="true"] .fab-halo {
+  opacity: 0.6;
+}
+.fab-orb[data-drag="true"] .fab-halo {
+  opacity: 0.9;
+}
+.fab-orb[data-drag="true"] .fab-halo,
+.fab-orb[data-drag="true"] .fab-ring {
+  animation-duration: 1.6s;
+}
+@keyframes fab-breathe {
+  0%, 100% { transform: scale(0.85); opacity: 0.85; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab-halo, .fab-ring, .fab-spark { animation: none; }
 }

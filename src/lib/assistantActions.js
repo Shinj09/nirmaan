@@ -1,0 +1,70 @@
+// What the assistant may suggest, checked in the app before any confirm card is shown.
+// The AI only proposes; the person confirms; the database still checks their role when saving.
+
+export const PAGE_PATHS = {
+  dashboard: "/dashboard",
+  orders: "/orders",
+  enquiries: "/enquiries",
+  items: "/menu",
+  editor: "/editor",
+  ai: "/ai",
+  settings: "/settings",
+  share: "/share",
+};
+const ADMIN_PAGES = new Set(["items", "editor", "ai", "share"]);
+
+const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+function price(v) {
+  // "Rs. 1,850" and "1850" both mean 1850; words like "ask" are not a price.
+  const s = typeof v === "string" ? v.replace(/rs\.?|npr|[,\s]/gi, "") : "";
+  const n = typeof v === "string" ? (/^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN) : v;
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 10_000_000 ? Math.round(n * 100) / 100 : null;
+}
+
+/**
+ * @param {any} action what the server sent
+ * @param {{ role: string|null, products: {id: string}[], hasPhoto: boolean }} ctx
+ * @returns {null | {type: "add_item", name: string, price: number, category: string, description: string, usePhoto: boolean}
+ *   | {type: "edit_item", itemId: string, changes: Record<string, any>} | {type: "open", page: string, path: string}}
+ */
+export function cleanAction(action, { role, products, hasPhoto }) {
+  if (!action || typeof action !== "object") return null;
+  const admin = role === "owner" || role === "admin";
+
+  if (action.type === "open") {
+    const path = PAGE_PATHS[action.page];
+    if (!path || (!admin && ADMIN_PAGES.has(action.page))) return null;
+    return { type: "open", page: action.page, path };
+  }
+  if (!admin) return null;
+
+  if (action.type === "add_item") {
+    const name = text(action.name, 100);
+    const p = price(action.price);
+    if (!name || p === null) return null;
+    return {
+      type: "add_item",
+      name,
+      price: p,
+      category: text(action.category, 60),
+      description: text(action.description, 300),
+      usePhoto: hasPhoto && action.usePhoto !== false,
+    };
+  }
+
+  if (action.type === "edit_item") {
+    if (!products.some((p) => p.id === action.itemId)) return null;
+    const c = action.changes && typeof action.changes === "object" ? action.changes : {};
+    /** @type {Record<string, any>} */
+    const changes = {};
+    if (text(c.name, 100)) changes.name = text(c.name, 100);
+    if (c.price !== undefined && price(c.price) !== null) changes.price = price(c.price);
+    if (typeof c.category === "string") changes.category = text(c.category, 60);
+    if (typeof c.description === "string") changes.description = text(c.description, 300);
+    if (typeof c.available === "boolean") changes.is_available = c.available;
+    if (Object.keys(changes).length === 0) return null;
+    return { type: "edit_item", itemId: action.itemId, changes };
+  }
+  return null;
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { itemWords } from "../templates/industries.js";
 import { uploadBusinessImage, deleteBusinessImage, validateImageFile } from "../utils/imageUpload.js";
 
 const EMPTY = { name: "", price: "", category: "", description: "" };
@@ -65,6 +66,15 @@ export default function Menu() {
     }
     load();
   }, [user.id]);
+
+  // The assistant can add or change items while this page is open: show its changes at once.
+  useEffect(() => {
+    if (!business) return;
+    const refresh = () => loadProducts(business.id);
+    window.addEventListener("nirmaan:items-changed", refresh);
+    return () => window.removeEventListener("nirmaan:items-changed", refresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [business?.id]);
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -200,12 +210,13 @@ export default function Menu() {
 
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
   const shownImage = filePreview || (removeImage ? "" : currentImage);
+  const words = itemWords(business.business_type);
 
   return (
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-xl mx-auto space-y-6">
         <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">Menu</h1>
+          <h1 className="text-2xl font-bold">{words.heading}</h1>
           <Link to="/dashboard" className="text-sm underline">&larr; Back to dashboard</Link>
         </header>
         <p className="text-sm text-slate-600">
@@ -213,20 +224,20 @@ export default function Menu() {
         </p>
 
         <form onSubmit={handleSubmit} className="bg-white border rounded-xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold">{editingId ? "Edit item" : "Add an item"}</h2>
-          <input className="w-full border rounded-md px-3 py-2" placeholder="Item name (e.g. Chicken Momo)"
+          <h2 className="text-lg font-semibold">{editingId ? "Edit " + words.noun : "Add a " + words.noun}</h2>
+          <input className="w-full border rounded-md px-3 py-2" placeholder={"Name (e.g. " + words.name + ")"}
             value={form.name} onChange={(e) => update("name", e.target.value)} maxLength={100} required />
           <input className="w-full border rounded-md px-3 py-2" type="number" min="0" step="any"
-            placeholder="Price in Rs. (e.g. 180)"
+            placeholder={"Price in Rs. (e.g. " + words.price.replace(/[^\d,]/g, "") + ")"}
             value={form.price} onChange={(e) => update("price", e.target.value)} required />
           <input className="w-full border rounded-md px-3 py-2" list="category-list"
-            placeholder="Category (e.g. Snacks, Drinks)"
+            placeholder={"Category (e.g. " + words.category + ")"}
             value={form.category} onChange={(e) => update("category", e.target.value)} maxLength={60} />
           <datalist id="category-list">
             {categories.map((c) => <option key={c} value={c} />)}
           </datalist>
           <textarea className="w-full border rounded-md px-3 py-2" rows={2}
-            placeholder="Short description (optional)"
+            placeholder={words.description}
             value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={300} />
 
           <div className="space-y-2">
@@ -257,7 +268,7 @@ export default function Menu() {
           )}
           <div className="flex gap-3">
             <button disabled={busy} className="bg-slate-900 text-white rounded-md px-4 py-2 disabled:opacity-50">
-              {busy ? "Saving..." : editingId ? "Save changes" : "Add item"}
+              {busy ? "Saving..." : editingId ? "Save changes" : "Add " + words.noun}
             </button>
             {editingId && (
               <button type="button" onClick={cancelEdit} className="border rounded-md px-4 py-2">Cancel</button>
@@ -266,7 +277,7 @@ export default function Menu() {
         </form>
 
         <section className="bg-white border rounded-xl p-6 space-y-3">
-          <h2 className="text-lg font-semibold">Your items ({products.length})</h2>
+          <h2 className="text-lg font-semibold">Your list ({products.length})</h2>
           {products.length === 0 && <p className="text-sm text-slate-600">No items yet. Add your first one above.</p>}
           {products.map((p) => (
             <div key={p.id} className="border rounded-lg p-3 flex items-start justify-between gap-3">

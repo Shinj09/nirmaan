@@ -3,25 +3,37 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { AnimatePresence, motion } from "motion/react";
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode,
-  Settings, LogOut, Menu as MenuIcon, X, SwatchBook, Inbox,
+  Settings, LogOut, Menu as MenuIcon, X, SwatchBook, Inbox, GraduationCap, Briefcase, Package, LayoutGrid,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import { takePendingInvite } from "../../lib/team.js";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
+import AssistantPanel from "../assistant/AssistantPanel.jsx";
 
 // Schools and consultancies take enquiries, not orders, and call their list "Programmes" or "Services".
-function navFor(business) {
+// Staff handle orders and enquiries only, so the website and product tools are hidden from them.
+function navFor(business, role) {
   const info = industryInfo(industryFromType(business?.business_type));
+  if (role === "staff") {
+    return [
+      { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
+      ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
+      { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
+    ];
+  }
   return [
     { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
     ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
     { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
-    { to: "/menu", label: info.itemsNav, icon: UtensilsCrossed },
+    { to: "/menu", label: info.itemsNav, icon: ITEM_ICON[industryFromType(business?.business_type)] },
     ...NAV_TOOLS,
   ];
 }
+
+const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap, consultancy: Briefcase, general: LayoutGrid };
 
 const NAV_TOOLS = [
   { to: "/editor", label: "Website editor", icon: Palette },
@@ -67,7 +79,7 @@ function SideLink({ item, pillId, badges, onNavigate }) {
   );
 }
 
-function SidebarBody({ pillId, business, email, badges, onNavigate, onLogout, onAppearance }) {
+function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogout, onAppearance }) {
   const initials = (business?.name || email || "N").trim().slice(0, 2).toUpperCase();
   return (
     <div className="glass-dark flex h-full flex-col border-r text-sage-100">
@@ -80,7 +92,7 @@ function SidebarBody({ pillId, business, email, badges, onNavigate, onLogout, on
       </div>
 
       <nav className="space-y-1 px-4" aria-label="Main">
-        {navFor(business).map((item) => (
+        {navFor(business, role).map((item) => (
           <SideLink key={item.to} item={item} pillId={pillId} badges={badges} onNavigate={onNavigate} />
         ))}
       </nav>
@@ -126,21 +138,31 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const [business, setBusiness] = useState(null);
+  const [role, setRole] = useState(null);
   const [ready, setReady] = useState(false);
   const [newOrders, setNewOrders] = useState(0);
   const [newEnquiries, setNewEnquiries] = useState(0);
   const [open, setOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [assistantSide, setAssistantSide] = useState(/** @type {null | "left" | "right"} */ (null));
 
   const loadBusiness = useCallback(async () => {
     const { data } = await supabase
       .from("memberships")
-      .select("businesses(*)")
+      .select("role, businesses(*)")
       .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
       .limit(1);
     setBusiness(data && data.length > 0 ? data[0].businesses : null);
+    setRole(data && data.length > 0 ? data[0].role : null);
     setReady(true);
   }, [user.id]);
+
+  // Opened an invite link before logging in: finish joining now.
+  useEffect(() => {
+    const code = takePendingInvite();
+    if (code) navigate("/join/" + code, { replace: true });
+  }, [navigate]);
 
   useEffect(() => {
     loadBusiness();
@@ -183,7 +205,7 @@ export default function AppShell() {
   useEffect(() => {
     document.title = (waiting > 0 ? "(" + waiting + ") " : "") + "NIRMAAN";
   }, [waiting]);
-  const sidebarProps = { business, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
+  const sidebarProps = { business, role, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
 
   return (
     <div className="app-aurora min-h-screen text-slate-900">
@@ -244,12 +266,21 @@ export default function AppShell() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Outlet context={{ business, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries }} />
+            <Outlet context={{ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries }} />
           </motion.div>
         </div>
       </div>
 
-      <FloatingAiButton label="Open the AI builder" onOpen={() => navigate("/ai")} hidden={location.pathname === "/ai"} />
+      <FloatingAiButton
+        label={assistantSide ? "Close the assistant" : "Open the assistant"}
+        onOpen={(side) => setAssistantSide((open) => (open ? null : side))}
+        hidden={location.pathname === "/ai"}
+      />
+      <AnimatePresence>
+        {assistantSide && business && location.pathname !== "/ai" && (
+          <AssistantPanel key="assistant" business={business} role={role} side={assistantSide} onClose={() => setAssistantSide(null)} />
+        )}
+      </AnimatePresence>
       <AppearanceDialog open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
     </div>
   );

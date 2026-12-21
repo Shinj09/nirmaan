@@ -1,6 +1,7 @@
 import { BUSINESS_TYPES } from "../templates/industries.js";
 import { useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
+import { cleanCode } from "../lib/team.js";
 import { motion } from "motion/react";
 import {
   ShoppingBag, Banknote, BellRing, UtensilsCrossed, Check, ArrowUpRight,
@@ -119,7 +120,44 @@ function CreateBusiness({ onCreated, userId }) {
           </motion.button>
         </form>
       </Card>
+      <JoinWithCode />
     </div>
+  );
+}
+
+// For someone who was told a code (by phone or SMS) instead of getting the link.
+function JoinWithCode() {
+  const navigate = useNavigate();
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const code = cleanCode(text);
+        if (!code) return setError("Codes have 10 letters and numbers, like ABCDE-FGHJK.");
+        navigate("/join/" + code);
+      }}
+      className="mt-4 rounded-3xl border border-sage-200 bg-white/70 p-5"
+    >
+      <p className="text-sm font-semibold">Joining someone else's business?</p>
+      <p className="mt-1 text-xs text-slate-600">Type the invite code the owner gave you.</p>
+      <div className="mt-3 flex gap-2">
+        <input
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError("");
+          }}
+          placeholder="ABCDE-FGHJK"
+          aria-label="Invite code"
+          maxLength={14}
+          className="min-w-0 flex-1 rounded-xl border border-sage-300 bg-cream px-4 py-2.5 font-mono text-sm uppercase outline-none focus:border-forest-700"
+        />
+        <button className="rounded-xl border border-sage-300 px-5 py-2.5 text-sm font-semibold hover:bg-sage-100">Join</button>
+      </div>
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+    </form>
   );
 }
 

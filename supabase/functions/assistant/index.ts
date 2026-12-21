@@ -1,0 +1,172 @@
+// @ts-nocheck
+// The in-app assistant behind the floating button. It reads the business's data WITH THE
+// PERSON'S OWN LOGIN (so database rules decide what they can see), answers questions, and may
+// SUGGEST one change. It never changes anything itself: the app shows the suggestion, the person
+// confirms, and the app makes the change with their login, where the database checks their role.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { clip, parseModelJson, validateImages } from "../_shared/ai-clean.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const PAGES = ["dashboard", "orders", "enquiries", "items", "editor", "ai", "settings", "share"];
+
+const SYSTEM = `You are the NIRMAAN assistant inside a small business's dashboard in Nepal. You help the owner and their team.
+Reply ONLY with JSON: { "reply": "...", "quickReplies": ["..."], "action": null or one action }.
+
+What you know is ONLY in <business>, <items>, <orders> and <enquiries> below. If the answer is not there, say you cannot see that yet. Never invent numbers, names or orders.
+Be brief and warm: at most 3 short sentences, plain words. Prices are in Nepali rupees (Rs.). Reply in the language the person writes in (English or Nepali).
+
+Actions (suggest at most one; the app asks the person to confirm before anything changes):
+- Add an item to the list (products, menu dishes, programmes, courses, services, packages):
+  { "type": "add_item", "name": "max 100 chars", "price": number, "category": "max 60 chars", "description": "max 300 chars", "usePhoto": true or false }
+  If a photo is attached, read it: name, price if visible, and a short factual description. Set usePhoto true when the photo shows the item.
+  If the price is unknown, ASK for it instead of guessing (action null).
+- Change an item: { "type": "edit_item", "itemId": "label like i3", "changes": { "name"?, "price"?, "category"?, "description"?, "available"? true/false } }
+  Only use labels from <items>. "Out of stock" or "not available" means available false.
+- Open a page: { "type": "open", "page": one of ${PAGES.join(", ")} }
+
+Rules:
+- <role> staff may NOT add or change items: tell them politely that an owner or admin can, and offer to open orders or enquiries instead.
+- You cannot delete anything, change the website design, invite people or change passwords. For the website say they can use the AI website builder ("open" page "ai"); for team and passwords, Settings.
+- Schools: you cannot see teachers, students, attendance or notices yet; say these are coming soon.
+- You do not see customer names, phones or addresses; for those, offer to open Orders or Enquiries.
+- quickReplies: 0 to 3 short follow-ups (max 4 words each).`;
+
+function since(iso: string) {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 60) return mins + " min ago";
+  if (mins < 1440) return Math.round(mins / 60) + " h ago";
+  return Math.round(mins / 1440) + " days ago";
+}
+
+class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function callGemini(system: string, contents: unknown[], withPhoto: boolean) {
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!apiKey) throw new HttpError(500, "AI is not set up yet.");
+  const model = (withPhoto ? Deno.env.get("GEMINI_VISION_MODEL") : null) ?? Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
+  const res = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        generationConfig: { temperature: 0.3, maxOutputTokens: 900, responseMimeType: "application/json" },
+      }),
+      signal: AbortSignal.timeout(withPhoto ? 45000 : 30000),
+    },
+  );
+  if (!res.ok) {
+    console.error("gemini error", res.status, (await res.text()).slice(0, 300));
+    if (res.status === 429) throw new HttpError(429, "The AI is busy right now. Wait a minute and try again.");
+    throw new HttpError(502, "The AI had a problem. Please try again.");
+  }
+  const data = await res.json();
+  const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
+  const parsed = parseModelJson(text);
+  if (!parsed) throw new HttpError(502, "The AI gave an unreadable answer. Please try again.");
+  return parsed;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return reply({ error: "Please log in again." }, 401);
+    // The person's own login: every read below goes through the database's rules.
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: userError } = await db.auth.getUser();
+    if (userError || !userData.user) return reply({ error: "Please log in again." }, 401);
+
+    const input = await req.json().catch(() => null);
+    const businessId = input?.business_id;
+    if (typeof businessId !== "string" || !/^[0-9a-f-]{36}$/i.test(businessId)) return reply({ error: "Missing business." }, 400);
+    const messages = (Array.isArray(input?.messages) ? input.messages : [])
+      .slice(-16)
+      .map((m: any) => ({ role: m?.role === "assistant" ? "model" : "user", text: clip(m?.text, 600) }))
+      .filter((m: any) => m.text);
+    if (messages.length === 0 || messages[messages.length - 1].role !== "user") return reply({ error: "Please type a message." }, 400);
+    let photo = null;
+    if (input?.photo) {
+      const v = validateImages([input.photo], { min: 1, max: 1 });
+      if (!v.ok) return reply({ error: v.error }, 400);
+      photo = v.images[0];
+    }
+
+    const [{ data: role }, { data: business }] = await Promise.all([
+      db.rpc("my_role", { bid: businessId }),
+      db.from("businesses").select("name, business_type, location").eq("id", businessId).maybeSingle(),
+    ]);
+    if (!role || !business) return reply({ error: "Business not found." }, 404);
+
+    const { data: allowed, error: claimError } = await db.rpc("claim_assistant_turn", { p_business: businessId });
+    if (claimError) return reply({ error: "Could not start. Please try again." }, 500);
+    if (!allowed) return reply({ error: "The assistant has reached today's limit for your business. Try again tomorrow." }, 429);
+
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const [items, orders, ordersNew, ordersToday, enquiries, enquiriesNew] = await Promise.all([
+      db.from("products").select("id, name, price, category, is_available").eq("business_id", businessId).order("sort_order").order("created_at").limit(80),
+      db.from("orders").select("order_no, total, status, created_at").eq("business_id", businessId).order("created_at", { ascending: false }).limit(8),
+      db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "new"),
+      db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).gte("created_at", dayStart.toISOString()),
+      db.from("enquiries").select("kind, subject, status, created_at").eq("business_id", businessId).order("created_at", { ascending: false }).limit(8),
+      db.from("enquiries").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "new"),
+    ]);
+    const list = items.data ?? [];
+    // The model sees short labels (i1, i2...), never database ids, and no customer names or phones:
+    // free AI plans may keep what they are sent.
+    const itemLines = list.map((p: any, i: number) =>
+      "i" + (i + 1) + ": " + p.name + " | Rs. " + p.price + (p.category ? " | " + p.category : "") + (p.is_available ? "" : " | NOT AVAILABLE"));
+    const orderLines = (orders.data ?? []).map((o: any) =>
+      "#" + o.order_no + " | Rs. " + o.total + " | " + o.status + " | " + since(o.created_at));
+    const enquiryLines = (enquiries.data ?? []).map((e: any) =>
+      e.kind + (e.subject ? " about " + e.subject : "") + " | " + e.status + " | " + since(e.created_at));
+
+    const context =
+      "<role>" + role + "</role>\n" +
+      "<business>" + business.name + " | type: " + (business.business_type || "other") + (business.location ? " | " + business.location : "") +
+      " | today: " + new Date().toDateString() + "</business>\n" +
+      "<items count=\"" + list.length + "\">\n" + (itemLines.join("\n") || "none yet") + "\n</items>\n" +
+      "<orders new=\"" + (ordersNew.count ?? 0) + "\" today=\"" + (ordersToday.count ?? 0) + "\" latest=\"8\">\n" + (orderLines.join("\n") || "none") + "\n</orders>\n" +
+      "<enquiries new=\"" + (enquiriesNew.count ?? 0) + "\" latest=\"8\">\n" + (enquiryLines.join("\n") || "none") + "\n</enquiries>\n" +
+      "<photo_attached>" + (photo ? "yes" : "no") + "</photo_attached>";
+
+    const contents = messages.map((m: any) => ({ role: m.role, parts: [{ text: m.text }] }));
+    if (photo) contents[contents.length - 1].parts.push({ inline_data: { mime_type: photo.mime, data: photo.data } });
+    const parsed = await callGemini(SYSTEM + "\n\n" + context, contents, !!photo);
+
+    // Light cleaning here; the app checks every field again before showing a confirm card.
+    let action = parsed?.action && typeof parsed.action === "object" ? parsed.action : null;
+    if (action?.type === "edit_item") {
+      const m = /^i(\d{1,3})$/.exec(String(action.itemId ?? ""));
+      const target = m ? list[Number(m[1]) - 1] : null;
+      action = target ? { ...action, itemId: target.id } : null;
+    }
+    if (action && role === "staff" && action.type !== "open") action = null;
+    const text = clip(parsed?.reply, 600) || "Sorry, I did not get that. Could you say it another way?";
+    const quickReplies = Array.isArray(parsed?.quickReplies) ? parsed.quickReplies.map((q: unknown) => clip(q, 30)).filter(Boolean).slice(0, 3) : [];
+    return reply({ reply: text, quickReplies, action });
+  } catch (e) {
+    if (e instanceof HttpError) return reply({ error: e.message }, e.status);
+    console.error("assistant failed", e?.message);
+    return reply({ error: "Something went wrong. Please try again." }, 500);
+  }
+});

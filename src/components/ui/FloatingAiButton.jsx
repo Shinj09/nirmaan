@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import AiOrb from "./AiOrb.jsx";
 
 const STORE = "nirmaan.orb-position";
 const EDGE = 12; // px from the screen edge when it settles
@@ -110,7 +109,7 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
           justDragged.current = false;
           return;
         }
-        onOpen();
+        onOpen(spot?.side ?? "right");
       }}
       aria-label={label}
       title={label}
@@ -118,12 +117,18 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
       className={
         "fixed z-30 h-[var(--orb)] w-[var(--orb)] touch-none select-none rounded-full [--orb:3.5rem] " +
         "[transition:left_.35s_cubic-bezier(.22,1,.36,1),top_.35s_cubic-bezier(.22,1,.36,1),opacity_.25s,transform_.25s_cubic-bezier(.22,1,.36,1)] " +
-        (awake ? "scale-[1.15] opacity-100 drop-shadow-[0_6px_18px_rgb(180_90_255/0.4)] " : "opacity-70 ") +
+        (awake ? "scale-[1.12] opacity-100 " : "opacity-85 ") +
         (drag ? "scale-[1.25] cursor-grabbing " : "") +
         (hidden ? "pointer-events-none opacity-0" : "")
       }
     >
-      <AiOrb className="h-full w-full" busy={drag !== null} still={!awake} />
+      {/* A dark glass bead with a slowly turning ring of light, a little like AssistiveTouch. */}
+      <span className="fab-orb" data-awake={awake} data-drag={drag !== null} aria-hidden="true">
+        <span className="fab-halo" />
+        <span className="fab-ring" />
+        <span className="fab-core" />
+        <span className="fab-spark" />
+      </span>
     </button>
   );
 }
