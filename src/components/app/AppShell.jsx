@@ -3,24 +3,35 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { AnimatePresence, motion } from "motion/react";
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode,
-  Settings, LogOut, Menu as MenuIcon, X, SwatchBook,
+  Settings, LogOut, Menu as MenuIcon, X, SwatchBook, Inbox,
 } from "lucide-react";
+import { industryFromType, industryInfo } from "../../templates/industries.js";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 
-const NAV = [
-  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { to: "/orders", label: "Orders", icon: ShoppingBag, badge: true },
-  { to: "/menu", label: "Menu", icon: UtensilsCrossed },
+// Schools and consultancies take enquiries, not orders, and call their list "Programmes" or "Services".
+function navFor(business) {
+  const info = industryInfo(industryFromType(business?.business_type));
+  return [
+    { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
+    ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
+    { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
+    { to: "/menu", label: info.itemsNav, icon: UtensilsCrossed },
+    ...NAV_TOOLS,
+  ];
+}
+
+const NAV_TOOLS = [
   { to: "/editor", label: "Website editor", icon: Palette },
   { to: "/ai", label: "AI builder", icon: Sparkles },
   { to: "/share", label: "Share and QR", icon: QrCode },
 ];
 const NAV_ACCOUNT = [{ to: "/settings", label: "Settings", icon: Settings }];
 
-function SideLink({ item, pillId, newOrders, onNavigate }) {
+function SideLink({ item, pillId, badges, onNavigate }) {
+  const count = item.badge ? badges[item.badge] || 0 : 0;
   const Icon = item.icon;
   return (
     <NavLink
@@ -45,9 +56,9 @@ function SideLink({ item, pillId, newOrders, onNavigate }) {
             <Icon className="h-[18px] w-[18px]" />
             {item.label}
           </span>
-          {item.badge && newOrders > 0 && (
+          {count > 0 && (
             <span className="relative ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-semibold text-white">
-              {newOrders}
+              {count}
             </span>
           )}
         </>
@@ -56,7 +67,7 @@ function SideLink({ item, pillId, newOrders, onNavigate }) {
   );
 }
 
-function SidebarBody({ pillId, business, email, newOrders, onNavigate, onLogout, onAppearance }) {
+function SidebarBody({ pillId, business, email, badges, onNavigate, onLogout, onAppearance }) {
   const initials = (business?.name || email || "N").trim().slice(0, 2).toUpperCase();
   return (
     <div className="glass-dark flex h-full flex-col border-r text-sage-100">
@@ -69,15 +80,15 @@ function SidebarBody({ pillId, business, email, newOrders, onNavigate, onLogout,
       </div>
 
       <nav className="space-y-1 px-4" aria-label="Main">
-        {NAV.map((item) => (
-          <SideLink key={item.to} item={item} pillId={pillId} newOrders={newOrders} onNavigate={onNavigate} />
+        {navFor(business).map((item) => (
+          <SideLink key={item.to} item={item} pillId={pillId} badges={badges} onNavigate={onNavigate} />
         ))}
       </nav>
 
       <p className="mt-7 px-6 text-[11px] font-semibold uppercase tracking-widest text-sage-300/70">Account</p>
       <nav className="mt-2 space-y-1 px-4" aria-label="Account">
         {NAV_ACCOUNT.map((item) => (
-          <SideLink key={item.to} item={item} pillId={pillId} newOrders={newOrders} onNavigate={onNavigate} />
+          <SideLink key={item.to} item={item} pillId={pillId} badges={badges} onNavigate={onNavigate} />
         ))}
         <button
           onClick={onAppearance}
@@ -117,6 +128,7 @@ export default function AppShell() {
   const [business, setBusiness] = useState(null);
   const [ready, setReady] = useState(false);
   const [newOrders, setNewOrders] = useState(0);
+  const [newEnquiries, setNewEnquiries] = useState(0);
   const [open, setOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
 
@@ -134,17 +146,18 @@ export default function AppShell() {
     loadBusiness();
   }, [loadBusiness]);
 
-  // The red number on "Orders": checked on every page change and every 30 seconds.
+  // The red numbers on "Orders" and "Enquiries": checked on every page change and every 30 seconds.
   useEffect(() => {
     if (!business) return;
     let cancelled = false;
+    const countOf = (table) =>
+      supabase.from(table).select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "new");
     async function countNew() {
-      const { count } = await supabase
-        .from("orders")
-        .select("id", { count: "exact", head: true })
-        .eq("business_id", business.id)
-        .eq("status", "new");
-      if (!cancelled) setNewOrders(count || 0);
+      const [orders, enquiries] = await Promise.all([countOf("orders"), countOf("enquiries")]);
+      if (cancelled) return;
+      setNewOrders(orders.count || 0);
+      // Before the enquiries migration is applied the table is missing: show no number.
+      setNewEnquiries(enquiries.error ? 0 : enquiries.count || 0);
     }
     countNew();
     const timer = setInterval(countNew, 30000);
@@ -163,7 +176,8 @@ export default function AppShell() {
     navigate("/login");
   }
 
-  const sidebarProps = { business, email: user.email, newOrders, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
+  const badges = { orders: newOrders, enquiries: newEnquiries };
+  const sidebarProps = { business, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
 
   return (
     <div className="app-aurora min-h-screen text-slate-900">
@@ -178,8 +192,8 @@ export default function AppShell() {
         <span className="font-bold tracking-wide">NIRMAAN</span>
         <Link to="/orders" aria-label="Orders" className="relative rounded-lg p-1.5 hover:bg-forest-800">
           <ShoppingBag className="h-6 w-6" />
-          {newOrders > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-500 px-1.5 text-[10px] font-semibold">{newOrders}</span>
+          {newOrders + newEnquiries > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-500 px-1.5 text-[10px] font-semibold">{newOrders + newEnquiries}</span>
           )}
         </Link>
       </header>
@@ -224,7 +238,7 @@ export default function AppShell() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Outlet context={{ business, ready, refreshBusiness: loadBusiness, newOrders }} />
+            <Outlet context={{ business, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries }} />
           </motion.div>
         </div>
       </div>

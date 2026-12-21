@@ -1,7 +1,9 @@
 import { Fragment, useState } from "react";
 import { Mail, MessageCircle, Minus, Phone, Plus, ShoppingBag } from "lucide-react";
 import CartCheckout from "./CartCheckout.jsx";
-import { readableOn } from "../../utils/color.js";
+import { buttonLook, digits, EMAIL_RE, safeImage } from "./siteLook.js";
+import { Cta, Enquiry, Faq, Notices, Services, Stats, Steps, Team, Testimonials } from "./IndustrySections.jsx";
+import { industryInfo } from "../../templates/industries.js";
 import { SOCIAL_SITES, isSocialUrl } from "../../templates/social.js";
 
 const FONTS = {
@@ -10,23 +12,11 @@ const FONTS = {
   friendly: '"Trebuchet MS", "Segoe UI", ui-rounded, sans-serif',
 };
 
-// Keep only digits (and a leading +) so phone links cannot carry anything unexpected.
-const digits = (s) => (s || "").replace(/[^0-9+]/g, "");
 
 function formatPrice(p) {
   return "Rs. " + Number(p).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
-const RADIUS = { pill: "rounded-full", rounded: "rounded-xl", square: "rounded-none" };
-
-// How the site's buttons look: shape and colour come from the theme, text colour is picked for contrast.
-function buttonLook(theme) {
-  const bg = theme.buttonColor === "primary" ? theme.primaryColor : theme.accentColor;
-  return {
-    className: (RADIUS[theme.buttonStyle] || RADIUS.pill) + " font-semibold shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl",
-    style: { backgroundColor: bg, color: readableOn(bg) },
-  };
-}
 
 // Brand marks are not in the icon set, so they are drawn here (simplified, single colour).
 function SocialIcon({ kind, className = "w-5 h-5" }) {
@@ -82,11 +72,6 @@ function SocialRow({ contact, theme, size = "md" }) {
   );
 }
 
-// Only images stored in our own Supabase Storage are ever drawn.
-const STORAGE_PREFIX = (import.meta.env.VITE_SUPABASE_URL || "") + "/storage/v1/object/public/";
-function safeImage(url) {
-  return typeof url === "string" && url.startsWith(STORAGE_PREFIX) ? url : "";
-}
 
 function Hero({ section, theme }) {
   const img = safeImage(section.imageUrl);
@@ -225,7 +210,7 @@ function ItemList({ section, theme }) {
 }
 
 // Menu built from the products table. Shows Add buttons when ordering is enabled.
-function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
+function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove, heading }) {
   const groups = [];
   for (const p of products) {
     const key = p.category || "";
@@ -239,7 +224,7 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
   return (
     <section id="menu" className="px-6 py-16 bg-slate-50">
       <div className="max-w-4xl mx-auto space-y-10">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">Our Menu</h2>
+        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{heading}</h2>
         {groups.map((g) => (
           <div key={g.key} className="space-y-4">
             {g.key && <h3 className="text-xl font-semibold">{g.key}</h3>}
@@ -306,7 +291,7 @@ function Contact({ section, theme, contact }) {
               <Phone className="w-4 h-4" /> {contact.phone}
             </a>
           )}
-          {contact.email && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(contact.email) && (
+          {contact.email && EMAIL_RE.test(contact.email) && (
             <a className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium hover:bg-slate-50" href={"mailto:" + contact.email}>
               <Mail className="w-4 h-4" /> {contact.email}
             </a>
@@ -326,14 +311,50 @@ const SECTION_COMPONENTS = {
   gallery: Gallery,
   hours: Hours,
   contact: Contact,
+  services: Services,
+  steps: Steps,
+  team: Team,
+  testimonials: Testimonials,
+  faq: Faq,
+  stats: Stats,
+  notices: Notices,
+  cta: Cta,
+  enquiry: Enquiry,
 };
+
+// Header links, in page order, for the sections that have an anchor. At most six, so the bar stays tidy.
+function navLinks(sections, info, hasProducts) {
+  const out = [];
+  const add = (href, label) => {
+    if (!out.some((l) => l.href === href)) out.push({ href, label });
+  };
+  for (const s of sections) {
+    if (s.type === "about") add("#about", "About");
+    else if (s.type === "services" && s.items.length) add("#services", info.itemsNav);
+    else if (s.type === "itemList") add("#menu", info.itemsNav);
+    else if (s.type === "team" && s.members.length) add("#team", "Team");
+    else if (s.type === "notices" && s.items.length) add("#notices", "Notices");
+    else if (s.type === "gallery" && s.images.some((im) => safeImage(im.url))) add("#gallery", "Gallery");
+    else if (s.type === "faq" && s.items.length) add("#faq", "FAQ");
+    else if (s.type === "hours" && s.rows.length) add("#hours", "Hours");
+    else if (s.type === "enquiry") add("#enquire", s.kind === "admission" ? "Admissions" : s.kind === "consultation" ? "Book" : "Enquire");
+  }
+  if (hasProducts) add("#menu", info.itemsNav);
+  // The form is the main action for schools and consultancies, so it always gets a place.
+  const form = out.find((l) => l.href === "#enquire");
+  const rest = out.filter((l) => l !== form).slice(0, form ? 4 : 5);
+  return [...rest, ...(form ? [form] : []), { href: "#contact", label: "Contact" }];
+}
 
 // IMPORTANT: pass in data that already passed validateSite().
 // Pass onPlaceOrder to turn on the cart and checkout (public site only).
-/** @param {{ site: any, products?: any[], onPlaceOrder?: Function, animated?: boolean }} props */
-export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
+// Pass onEnquire to make the enquiry form send (public site only).
+/** @param {{ site: any, products?: any[], onPlaceOrder?: Function, onEnquire?: Function, animated?: boolean }} props */
+export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnquire }) {
   const { brand, theme, sections, contact } = site;
-  const ordering = typeof onPlaceOrder === "function" && products.length > 0;
+  const info = industryInfo(site.industry);
+  // Schools and consultancies take enquiries, not orders, so they never show a cart.
+  const ordering = info.ordering && typeof onPlaceOrder === "function" && products.length > 0;
   const logo = safeImage(brand.logoUrl);
 
   const [cart, setCart] = useState({});
@@ -358,9 +379,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
   const itemCount = lines.reduce((sum, l) => sum + l.qty, 0);
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 
-  const hasMenu = products.length > 0 || sections.some((s) => s.type === "itemList");
-  const hasGallery = sections.some((s) => s.type === "gallery" && s.images.some((im) => safeImage(im.url)));
-  const hasHours = sections.some((s) => s.type === "hours" && s.rows.length > 0);
+  const links = navLinks(sections, info, products.length > 0);
   const firstContact = sections.findIndex((s) => s.type === "contact");
   const menuAt = firstContact === -1 ? sections.length : firstContact;
 
@@ -372,6 +391,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
       cart={cart}
       onAdd={addOne}
       onRemove={removeOne}
+      heading={info.itemsHeading}
     />
   );
 
@@ -388,11 +408,16 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
             </div>
           </div>
           <nav className="text-sm flex flex-wrap justify-end gap-x-4 gap-y-1">
-            <a href="#about">About</a>
-            {hasMenu && <a href="#menu">Menu</a>}
-            {hasGallery && <a href="#gallery">Gallery</a>}
-            {hasHours && <a href="#hours">Hours</a>}
-            <a href="#contact">Contact</a>
+            {/* On phones only the form and Contact stay, so the business name is not squeezed. */}
+            {links.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                className={l.href === "#enquire" || l.href === "#contact" || links.length <= 3 ? "" : "hidden @2xl:inline"}
+              >
+                {l.label}
+              </a>
+            ))}
           </nav>
         </header>
 
@@ -402,7 +427,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
           return (
             <Fragment key={i}>
               {i === menuAt && products.length > 0 && menu}
-              <Component section={section} theme={theme} contact={contact} />
+              <Component section={section} theme={theme} contact={contact} brandName={brand.name} onEnquire={onEnquire} />
             </Fragment>
           );
         })}

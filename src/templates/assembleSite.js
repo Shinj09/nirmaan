@@ -5,6 +5,7 @@
 // and checked again by validateSite() afterwards.
 import { normalizeSocial, SOCIAL_SITES } from "./social.js";
 import { themeFromPreset } from "./siteThemes.js";
+import { industryFromType, industryInfo, INDUSTRY_IDS } from "./industries.js";
 
 const clip = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const hex = (v, d) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -35,6 +36,40 @@ function cleanHours(h) {
   return { type: "hours", heading: clip(h.heading, 120) || "Opening hours", rows };
 }
 
+// A list of { a, b, c } objects from the AI, each field cut to size; rows without `need` are dropped.
+function cleanItems(list, shape, need, max) {
+  return (Array.isArray(list) ? list : [])
+    .map((it) => Object.fromEntries(Object.entries(shape).map(([k, n]) => [k, clip(it?.[k], n)])))
+    .filter((it) => need.every((k) => it[k]))
+    .slice(0, max);
+}
+
+function cleanServices(v) {
+  const items = cleanItems(v?.items, { title: 100, description: 300, price: 40 }, ["title"], 12);
+  if (!items.length) return null;
+  return { type: "services", heading: clip(v.heading, 120) || "Our services", intro: clip(v.intro, 300), items };
+}
+
+function cleanSteps(v) {
+  const items = cleanItems(v?.items, { title: 80, text: 240 }, ["title"], 6);
+  if (items.length < 2) return null;
+  return { type: "steps", heading: clip(v.heading, 120) || "How it works", items };
+}
+
+function cleanFaq(v) {
+  const items = cleanItems(v?.items, { question: 160, answer: 800 }, ["question", "answer"], 15);
+  if (!items.length) return null;
+  return { type: "faq", heading: clip(v.heading, 120) || "Frequently asked questions", items };
+}
+
+// Which kind of website this is. The business profile decides; a website that was set by hand
+// in the editor keeps its choice when the profile only says "other".
+function pickIndustry(business, existing) {
+  const fromProfile = industryFromType(business.business_type);
+  if (fromProfile === "general" && INDUSTRY_IDS.includes(existing?.industry)) return existing.industry;
+  return fromProfile;
+}
+
 // A link the AI passes on is kept only if it is a real link to that site; otherwise the saved one stays.
 function cleanLinks(s, existing) {
   const out = {};
@@ -57,6 +92,11 @@ export function assemble(site, business, existing, preset = "") {
   const old = Array.isArray(existing?.sections) ? existing.sections : [];
   const oldHero = old.find((x) => x.type === "hero");
   const keep = (type) => old.filter((x) => x.type === type).slice(0, 5);
+  const industry = pickIndustry(business, existing);
+  const info = industryInfo(industry);
+  // Schools and consultancies send visitors to the enquiry form; shops and restaurants to WhatsApp.
+  const toForm = !info.ordering;
+  const buttonLink = toForm ? "#enquire" : wa ? "https://wa.me/" + wa : "#contact";
 
   /** @type {any[]} */
   const sections = [
@@ -64,16 +104,21 @@ export function assemble(site, business, existing, preset = "") {
       type: "hero",
       heading: clip(s.hero?.heading, 120) || "Welcome to " + name,
       subheading: clip(s.hero?.subheading, 300),
-      buttonText: clip(s.hero?.buttonText, 40) || (wa ? "Order on WhatsApp" : "Contact us"),
-      buttonLink: wa ? "https://wa.me/" + wa : "#contact",
+      buttonText: clip(s.hero?.buttonText, 40) || (toForm ? info.mainAction : wa ? "Order on WhatsApp" : "Contact us"),
+      buttonLink,
       imageUrl: oldHero?.imageUrl || "",
     },
+    // Numbers, people, reviews and notices are only ever written by the owner, never by the AI.
+    ...keep("stats"),
     {
       type: "about",
       heading: clip(s.about?.heading, 120) || "About Us",
       body: clip(s.about?.body, 2000) || clip(business.description, 2000) || "Welcome to " + name + ".",
     },
   ];
+  const services = cleanServices(s.services);
+  if (services) sections.push(services);
+  else sections.push(...keep("services"));
   const highlights = cleanHighlights(s.highlights);
   if (highlights) sections.push(highlights);
   else sections.push(...keep("highlights"));
@@ -85,12 +130,33 @@ export function assemble(site, business, existing, preset = "") {
       if (heading && body) sections.push({ type: "about", heading, body });
     }
   }
-  sections.push(...keep("gallery"), ...keep("itemList"));
+  const steps = cleanSteps(s.steps);
+  if (steps) sections.push(steps);
+  else sections.push(...keep("steps"));
+  sections.push(...keep("team"), ...keep("testimonials"), ...keep("gallery"), ...keep("itemList"), ...keep("notices"));
   const hours = cleanHours(s.hours);
   if (hours) sections.push(hours);
   else sections.push(...keep("hours"));
+  const faq = cleanFaq(s.faq);
+  if (faq) sections.push(faq);
+  else sections.push(...keep("faq"));
+  sections.push(...keep("cta"));
 
-  const body = sections.slice(0, 19);
+  // The form is kept as the owner set it up; schools and consultancies always get one.
+  const forms = keep("enquiry");
+  if (forms.length) sections.push(...forms);
+  else if (toForm) {
+    sections.push({
+      type: "enquiry",
+      heading: info.enquiryKind === "admission" ? "Admission enquiry" : "Book a consultation",
+      note: "Leave your details and we will call you back.",
+      kind: info.enquiryKind,
+      subjectOptions: [],
+      askPreferredTime: true,
+    });
+  }
+
+  const body = sections.slice(0, 23);
   body.push({ type: "contact", heading: "Visit Us", note: clip(s.contactNote, 300) });
 
   const fontOk = ["modern", "classic", "friendly"].includes(s.theme?.fontStyle);
@@ -107,6 +173,7 @@ export function assemble(site, business, existing, preset = "") {
   const links = cleanLinks(s, existing);
 
   return {
+    industry,
     brand: { name, logoUrl: existing?.brand?.logoUrl || "", tagline: clip(s.tagline, 160) },
     theme,
     seo: { title: clip(s.seo?.title, 70) || name, description: clip(s.seo?.description, 160) },

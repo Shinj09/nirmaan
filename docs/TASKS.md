@@ -56,6 +56,18 @@ UI v2, built and tested (120 tests), NOT deployed; the new AI prompt is NOT on T
 - [ ] Dark mode; many pages still use plain white cards
 - [ ] The dashboard theme also tints some grey text on the public site, but only on the owner's own device
 
+Industry packs (schools and consultancies), built and tested (155 unit + 83 database tests), NOT deployed:
+- [x] Website "industry" (restaurant, shop, school, consultancy, other) from the business type; schools and consultancies get no cart, their main button opens the enquiry form
+- [x] New website sections: services/programmes with prices, steps, team/teachers, reviews, FAQ, key numbers, notices/events, call to action, enquiry form
+- [x] Enquiry form with spam traps (hidden field, too-fast send) and an Enquiries inbox in the dashboard (call, WhatsApp, mark contacted, close)
+- [x] Migration 0009_enquiries.sql: visitors can only send through submit_enquiry() (published sites only, 3 per phone per hour, 60 per business per hour); members read and change only the status
+- [x] AI builder asks school and consultancy questions, writes services, steps and FAQ, never invents reviews, numbers, results or staff names
+- [x] Design checks suggest real reviews, team and FAQ for schools and consultancies
+- [ ] Push migration 0009 to Tokyo (needs founder approval) and deploy the updated ai-builder
+- [ ] Enquiry email or WhatsApp alert to the owner (today the dashboard shows a red number)
+- [ ] Data retention: decide how long enquiries are kept, and add delete/export for the owner
+- [ ] Online booking calendar for consultancies (time slots)
+
 Stage 2: shop-style storefront (Daraz / Ozone / cosmetics look). Needs a database migration, so ask first:
 - [ ] Product columns: sale price (compare-at), brand, badge (New/Sale), several photos, stock status
 - [ ] New website blocks: product grid with category filter and search, category tiles, promo banner, trust strip (delivery, returns), FAQ, announcement bar

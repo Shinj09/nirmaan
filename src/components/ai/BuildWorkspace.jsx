@@ -9,6 +9,7 @@ import { polishSite, auditSite } from "../../templates/designPolish.js";
 import { assemble } from "../../templates/assembleSite.js";
 import { SITE_THEMES } from "../../templates/siteThemes.js";
 import { SOCIAL_SITES } from "../../templates/social.js";
+import { industryFromType, industryInfo } from "../../templates/industries.js";
 import SiteRenderer from "../builder/SiteRenderer.jsx";
 import SiteThemePicker from "../editor/SiteThemePicker.jsx";
 import AiOrb from "../ui/AiOrb.jsx";
@@ -29,6 +30,40 @@ const GREETING = {
     quickReplies: ["अर्डर लिने", "सामान देखाउने", "फोन र भ्रमण बढाउने", "व्यावसायिक देखिने"],
   },
 };
+// Schools and consultancies get their own opening question, chips and example.
+const FORM_GREETING = {
+  school: {
+    en: {
+      text: "Tell me about your school, or answer a few quick questions and I will build your website. What should it help parents and students do most?",
+      quickReplies: ["Get admission enquiries", "Show our programmes", "Share notices", "Build trust"],
+      example: "For example: a secondary school in Butwal with +2 Science and Management, hostel and bus service…",
+    },
+    ne: {
+      text: "आफ्नो विद्यालयबारे भन्नुहोस्, वा केही छोटा प्रश्नको जवाफ दिनुहोस्, म वेबसाइट बनाइदिन्छु। वेबसाइटले अभिभावक र विद्यार्थीलाई मुख्य रूपमा के गर्न मद्दत गरोस्?",
+      quickReplies: ["भर्ना सोधपुछ लिने", "कार्यक्रमहरू देखाउने", "सूचना दिने", "विश्वास बढाउने"],
+      example: "उदाहरण: बुटवलको माध्यमिक विद्यालय, +२ विज्ञान र व्यवस्थापन, होस्टल र बस सेवा…",
+    },
+  },
+  consultancy: {
+    en: {
+      text: "Tell me about your consultancy, or answer a few quick questions and I will build your website. What should it help clients do most?",
+      quickReplies: ["Get consultation bookings", "Explain our services", "Build trust", "Show who we help"],
+      example: "For example: an education consultancy in Putalisadak for Australia, Japan and IELTS classes…",
+    },
+    ne: {
+      text: "आफ्नो कन्सल्टेन्सीबारे भन्नुहोस्, वा केही छोटा प्रश्नको जवाफ दिनुहोस्, म वेबसाइट बनाइदिन्छु। वेबसाइटले ग्राहकलाई मुख्य रूपमा के गर्न मद्दत गरोस्?",
+      quickReplies: ["परामर्श बुकिङ लिने", "सेवाहरू बुझाउने", "विश्वास बढाउने", "कसलाई सेवा दिन्छौं देखाउने"],
+      example: "उदाहरण: पुतलीसडकको शैक्षिक कन्सल्टेन्सी, अस्ट्रेलिया, जापान र IELTS कक्षा…",
+    },
+  },
+};
+
+function greetingFor(language, industry) {
+  const special = FORM_GREETING[industry]?.[language];
+  if (special) return { role: "assistant", text: special.text, quickReplies: special.quickReplies };
+  return GREETING[language];
+}
+
 // Quick replies that open the photo reader instead of being sent as text (the AI offers these).
 const PHOTO_CHIPS = new Set(["Add product photos", "उत्पादनको फोटो थप्नुहोस्"]);
 const DEVICES = [
@@ -81,6 +116,7 @@ function Composer({ value, onChange, onSend, onPhotos, busy, large = false, plac
         className={"block w-full resize-none bg-transparent px-2 py-1 outline-none placeholder:text-slate-400 disabled:opacity-60 " + (large ? "text-base" : "text-sm")}
       />
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
+        {onPhotos ? (
         <button
           type="button"
           onClick={onPhotos}
@@ -88,6 +124,9 @@ function Composer({ value, onChange, onSend, onPhotos, busy, large = false, plac
         >
           <Camera className="h-4 w-4" /> Add product photos
         </button>
+        ) : (
+          <span />
+        )}
         <motion.button
           whileTap={{ scale: 0.9 }}
           disabled={busy || !value.trim()}
@@ -174,7 +213,11 @@ function Skeleton() {
 }
 
 export default function BuildWorkspace({ business, existing, setExisting, products, reloadProducts, language, inspiration, setInspiration }) {
-  const [messages, setMessages] = useState([GREETING[language]]);
+  const industry = industryFromType(business.business_type);
+  // Schools and consultancies take enquiries; they have no product photos to read.
+  const sells = industryInfo(industry).ordering;
+  const openPhotos = sells ? () => setPhotosOpen(true) : undefined;
+  const [messages, setMessages] = useState(() => [greetingFor(language, industry)]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -190,8 +233,8 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
   const started = messages.length > 1 || draft !== null;
 
   useEffect(() => {
-    setMessages((m) => (m.length === 1 ? [GREETING[language]] : m));
-  }, [language]);
+    setMessages((m) => (m.length === 1 ? [greetingFor(language, industry)] : m));
+  }, [language, industry]);
   useEffect(() => {
     if (boxRef.current) boxRef.current.scrollTop = boxRef.current.scrollHeight;
   }, [messages, busy]);
@@ -284,7 +327,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
 
   function startOver() {
     if ((messages.length > 1 || draft) && !window.confirm("Start again? The draft will be cleared.")) return;
-    setMessages([GREETING[language]]);
+    setMessages([greetingFor(language, industry)]);
     setDraft(null);
     setSaved(false);
     setError("");
@@ -312,7 +355,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
             What should we build for{" "}
             <span className="bg-gradient-to-r from-forest-700 via-amber-600 to-forest-600 bg-clip-text text-transparent">{business.name}</span>?
           </h1>
-          <p className="mx-auto max-w-xl text-balance text-slate-600">{GREETING[language].text}</p>
+          <p className="mx-auto max-w-xl text-balance text-slate-600">{greetingFor(language, industry).text}</p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, ...spring }} className="space-y-4">
@@ -321,11 +364,11 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
             value={input}
             onChange={setInput}
             onSend={send}
-            onPhotos={() => setPhotosOpen(true)}
+            onPhotos={openPhotos}
             busy={busy}
-            placeholder="For example: a cosmetics shop in Kathmandu with Korean skincare, delivery inside the valley…"
+            placeholder={FORM_GREETING[industry]?.[language]?.example || "For example: a cosmetics shop in Kathmandu with Korean skincare, delivery inside the valley…"}
           />
-          <div className="flex justify-center"><Chips items={GREETING[language].quickReplies} onPick={pickChip} /></div>
+          <div className="flex justify-center"><Chips items={greetingFor(language, industry).quickReplies} onPick={pickChip} /></div>
           {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
         </motion.div>
 
@@ -390,7 +433,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
         <div className="space-y-2 p-3">
           <Chips items={chips} onPick={pickChip} />
           {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-          <Composer value={input} onChange={setInput} onSend={send} onPhotos={() => setPhotosOpen(true)} busy={busy} placeholder="Ask for a change, or answer the question" />
+          <Composer value={input} onChange={setInput} onSend={send} onPhotos={openPhotos} busy={busy} placeholder="Ask for a change, or answer the question" />
         </div>
       </section>
 

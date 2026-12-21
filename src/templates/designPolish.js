@@ -68,6 +68,9 @@ export function auditSite(site) {
     if (hero.buttonText && hero.buttonLink === "#contact" && !site.sections.some((s) => s.type === "contact")) {
       add("dead-button", "fix", "The main button points to a contact section that does not exist.");
     }
+    if (hero.buttonText && hero.buttonLink === "#enquire" && !site.sections.some((s) => s.type === "enquiry")) {
+      add("dead-form-button", "fix", "The main button points to an enquiry form that does not exist. Add an enquiry form in the editor.");
+    }
     if (!hero.buttonText) add("no-cta", "tip", "Add a clear button to the banner, for example \"Call now\" or \"Order on WhatsApp\".");
     if (!hero.imageUrl) add("no-hero-photo", "tip", "Add a real banner photo in the editor. Real photos build trust faster than colours alone.");
   }
@@ -81,6 +84,19 @@ export function auditSite(site) {
   if (!site.sections.some((s) => s.type === "gallery")) {
     add("no-gallery", "tip", "Add a photo gallery in the editor. People like to see the place and the products before they visit.");
   }
-  if (site.sections.length > 12) add("too-long", "tip", "The page has many sections. A shorter page is easier to use on a phone.");
+  // Schools and consultancies are chosen on trust: real people and real words from families or clients.
+  if (site.industry === "school" || site.industry === "consultancy") {
+    const who = site.industry === "school" ? "parents or students" : "clients";
+    if (!site.sections.some((s) => s.type === "testimonials" && s.items.length)) {
+      add("no-reviews", "tip", "Add 2 or 3 real reviews from " + who + " in the editor. They build trust faster than anything you write yourself.");
+    }
+    if (!site.sections.some((s) => s.type === "team" && s.members.length)) {
+      add("no-team", "tip", "Add your " + (site.industry === "school" ? "principal and teachers" : "experts") + " with photos. People want to know who they will deal with.");
+    }
+    if (!site.sections.some((s) => s.type === "faq" && s.items.length)) {
+      add("no-faq", "tip", "Add the questions people ask you most often (fees, documents, timing). It saves you phone calls.");
+    }
+  }
+  if (site.sections.length > 14) add("too-long", "tip", "The page has many sections. A shorter page is easier to use on a phone.");
   return issues;
 }

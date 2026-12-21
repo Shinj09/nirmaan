@@ -1,3 +1,4 @@
+import { BUSINESS_TYPES } from "../templates/industries.js";
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
@@ -5,11 +6,7 @@ import { supabase } from "../lib/supabase.js";
 import { buildSiteFromProfile } from "../templates/buildSiteFromProfile.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
 
-const TYPES = [
-  "restaurant", "cafe", "hotel", "travel agency", "retail shop", "ecommerce",
-  "clothing brand", "beauty salon", "real estate", "professional services",
-  "portfolio", "education", "other",
-];
+const TYPES = BUSINESS_TYPES;
 
 const input = "w-full rounded-xl border border-sage-300 bg-cream px-4 py-2.5 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
 

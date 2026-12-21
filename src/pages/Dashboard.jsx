@@ -1,3 +1,4 @@
+import { BUSINESS_TYPES } from "../templates/industries.js";
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
@@ -9,11 +10,7 @@ import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { Stagger, Item, HoverCard, CountUp } from "../components/ui/motion.jsx";
 
-const TYPES = [
-  "restaurant", "cafe", "hotel", "travel agency", "retail shop", "ecommerce",
-  "clothing brand", "beauty salon", "real estate", "professional services",
-  "portfolio", "education", "other",
-];
+const TYPES = BUSINESS_TYPES;
 
 function makeSlug(name) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "business";

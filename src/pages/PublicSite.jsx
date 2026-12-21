@@ -38,6 +38,23 @@ export default function PublicSite() {
     return { ok: true, orderNo: data.order_no, total: data.total };
   }
 
+  // Enquiries are written only by the submit_enquiry database function, which checks every field.
+  async function sendEnquiry({ kind, name, phone, email, subject, message, preferredTime }) {
+    const { error } = await supabase.rpc("submit_enquiry", {
+      p_slug: slug,
+      p_kind: kind,
+      p_name: name,
+      p_phone: phone,
+      p_email: email,
+      p_subject: subject,
+      p_message: message,
+      p_preferred_time: preferredTime,
+    });
+    // Only messages written for visitors are shown; anything else becomes a plain sentence.
+    if (error) return { error: /^[A-Z][^<>]{3,120}\.$/.test(error.message) ? error.message : "Sorry, your message could not be sent. Please call us." };
+    return { ok: true };
+  }
+
   if (state.status === "loading") return <p className="p-6">Loading...</p>;
   if (state.status === "notfound") {
     return (
@@ -46,5 +63,5 @@ export default function PublicSite() {
       </main>
     );
   }
-  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} animated />;
+  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} animated />;
 }
