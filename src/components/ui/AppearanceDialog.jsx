@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, X } from "lucide-react";
-import { APP_THEMES } from "../../lib/appearance.js";
+import { APP_THEMES, MODES } from "../../lib/appearance.js";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 import Button from "./Button.jsx";
 
@@ -48,7 +49,24 @@ export default function AppearanceDialog({ open, onClose }) {
             </div>
 
             <fieldset>
-              <legend className="mb-3 text-sm font-medium">Theme</legend>
+              <legend className="mb-3 text-sm font-medium">Light or dark</legend>
+              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-sage-100 p-1" role="radiogroup" aria-label="Light or dark">
+                {MODES.map((m) => {
+                  const Icon = m.id === "light" ? Sun : m.id === "dark" ? Moon : Monitor;
+                  const on = (appearance.mode ?? "light") === m.id;
+                  return (
+                    <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => update({ mode: m.id })}
+                      className={"flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-medium transition " + (on ? "bg-white font-semibold shadow-sm ring-1 ring-forest-700/40" : "text-slate-600 hover:text-slate-900")}>
+                      <Icon className="h-4 w-4" /> {m.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-xs text-slate-500">Auto follows your phone or computer. Your public website does not change.</p>
+            </fieldset>
+
+            <fieldset>
+              <legend className="mb-3 text-sm font-medium">Colours</legend>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {APP_THEMES.map((t) => {
                   const selected = appearance.theme === t.id;

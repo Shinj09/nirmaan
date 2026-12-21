@@ -13,6 +13,12 @@ export function AppearanceProvider({ children }) {
 
   useEffect(() => {
     applyAppearance(appearance);
+    if (appearance.mode !== "auto" || !window.matchMedia) return;
+    // Auto: follow the device when it switches between light and dark (for example at sunset).
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyAppearance(appearance);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
   }, [appearance]);
 
   const value = useMemo(

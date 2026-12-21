@@ -411,7 +411,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnqu
   );
 
   return (
-    <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="text-slate-900">
+    <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="light-zone text-slate-900">
       {/* Everything inside this wrapper responds to the width of the frame it sits in. */}
       <div className="@container">
         <header className="sticky top-0 z-30 px-6 py-4 bg-white/85 backdrop-blur-md border-b flex items-center justify-between gap-4">

@@ -54,21 +54,21 @@
   --color-amber-800: oklch(0.451 calc(0.084 * var(--accent-c)) var(--accent-h));
   --color-amber-900: oklch(0.351 calc(0.063 * var(--accent-c)) var(--accent-h));
 
-  --color-cream: oklch(0.965 0.01 var(--paper-h));
-  --color-sage-100: oklch(0.946 0.009 var(--neutral-h));
-  --color-sage-200: oklch(0.91 0.013 var(--neutral-h));
-  --color-sage-300: oklch(0.848 0.019 var(--neutral-h));
+  --color-cream: oklch(var(--l-cream, 0.965) 0.01 var(--paper-h));
+  --color-sage-100: oklch(var(--l-sage-100, 0.946) 0.009 var(--neutral-h));
+  --color-sage-200: oklch(var(--l-sage-200, 0.91) 0.013 var(--neutral-h));
+  --color-sage-300: oklch(var(--l-sage-300, 0.848) 0.019 var(--neutral-h));
 
-  --color-slate-50: oklch(0.97 0.008 var(--paper-h));
-  --color-slate-100: oklch(0.942 0.012 var(--paper-h));
-  --color-slate-200: oklch(0.915 0.011 var(--neutral-h));
-  --color-slate-300: oklch(0.857 0.015 var(--neutral-h));
-  --color-slate-400: oklch(0.591 0.023 var(--neutral-h));
-  --color-slate-500: oklch(0.505 0.029 var(--neutral-h));
-  --color-slate-600: oklch(0.477 0.027 var(--neutral-h));
-  --color-slate-700: oklch(0.398 0.026 var(--neutral-h));
-  --color-slate-800: oklch(0.304 0.025 var(--neutral-h));
-  --color-slate-900: oklch(0.321 calc(0.048 * var(--brand-c)) var(--brand-h));
+  --color-slate-50: oklch(var(--l-slate-50, 0.97) 0.008 var(--paper-h));
+  --color-slate-100: oklch(var(--l-slate-100, 0.942) 0.012 var(--paper-h));
+  --color-slate-200: oklch(var(--l-slate-200, 0.915) 0.011 var(--neutral-h));
+  --color-slate-300: oklch(var(--l-slate-300, 0.857) 0.015 var(--neutral-h));
+  --color-slate-400: oklch(var(--l-slate-400, 0.591) 0.023 var(--neutral-h));
+  --color-slate-500: oklch(var(--l-slate-500, 0.505) 0.029 var(--neutral-h));
+  --color-slate-600: oklch(var(--l-slate-600, 0.477) 0.027 var(--neutral-h));
+  --color-slate-700: oklch(var(--l-slate-700, 0.398) 0.026 var(--neutral-h));
+  --color-slate-800: oklch(var(--l-slate-800, 0.304) 0.025 var(--neutral-h));
+  --color-slate-900: oklch(var(--l-slate-900, 0.321) calc(0.048 * var(--brand-c)) var(--brand-h));
 }
 
 @theme {
@@ -122,16 +122,90 @@ body {
 [style*="#25D366" i] {
   background-color: #0f7a43 !important;
 }
+/*
+ * DARK MODE (Appearance > Light / Dark / Auto). Only the dashboard (.app-shell) goes dark.
+ * The neutral colours flip their lightness; the brand colour stays, but text in it gets lighter.
+ * .light-zone keeps the light look: the sidebar is already dark, and a website preview must look
+ * exactly like the real website.
+ */
+:root[data-mode="dark"]:has(.app-shell) { background: oklch(0.17 0.01 var(--paper-h)); }
+:root[data-mode="dark"] .app-shell {
+  color-scheme: dark;
+  --l-cream: 0.17; --l-slate-50: 0.21; --l-slate-100: 0.25;
+  --l-sage-100: 0.27; --l-sage-200: 0.32; --l-sage-300: 0.38;
+  --l-slate-200: 0.32; --l-slate-300: 0.4; --l-slate-400: 0.6; --l-slate-500: 0.68;
+  --l-slate-600: 0.74; --l-slate-700: 0.81; --l-slate-800: 0.88; --l-slate-900: 0.94;
+  --glass-base: oklch(0.24 0.012 var(--neutral-h));
+  --glass-alpha: 78%;
+  --glass-border: rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -20px rgb(0 0 0 / 0.6);
+  --dark-surface: oklch(0.255 0.012 var(--neutral-h));
+}
+:root[data-mode="dark"][data-glass="off"] .app-shell { --glass-alpha: 100%; }
+:root[data-mode="dark"] .app-shell .light-zone {
+  color-scheme: light;
+  --l-cream: initial; --l-slate-50: initial; --l-slate-100: initial;
+  --l-sage-100: initial; --l-sage-200: initial; --l-sage-300: initial;
+  --l-slate-200: initial; --l-slate-300: initial; --l-slate-400: initial; --l-slate-500: initial;
+  --l-slate-600: initial; --l-slate-700: initial; --l-slate-800: initial; --l-slate-900: initial;
+  --glass-base: white;
+}
+:root[data-mode="dark"] .app-shell.app-aurora {
+  background-image:
+    radial-gradient(42rem 28rem at 8% -6%, color-mix(in oklab, var(--color-amber-700) 22%, transparent), transparent 70%),
+    radial-gradient(38rem 30rem at 100% 0%, color-mix(in oklab, var(--color-forest-600) 28%, transparent), transparent 70%);
+}
+/* Plain CSS (borders, the page background) reads --color-* tokens, which are worked out once on
+   <html>. Work them out again inside the dashboard so they pick up the dark lightness numbers. */
+:root[data-mode="dark"] .app-shell,
+:root[data-mode="dark"] .app-shell .light-zone {
+  --color-cream: oklch(var(--l-cream, 0.965) 0.01 var(--paper-h));
+  --color-sage-100: oklch(var(--l-sage-100, 0.946) 0.009 var(--neutral-h));
+  --color-sage-200: oklch(var(--l-sage-200, 0.91) 0.013 var(--neutral-h));
+  --color-sage-300: oklch(var(--l-sage-300, 0.848) 0.019 var(--neutral-h));
+  --color-slate-50: oklch(var(--l-slate-50, 0.97) 0.008 var(--paper-h));
+  --color-slate-100: oklch(var(--l-slate-100, 0.942) 0.012 var(--paper-h));
+  --color-slate-200: oklch(var(--l-slate-200, 0.915) 0.011 var(--neutral-h));
+  --color-slate-300: oklch(var(--l-slate-300, 0.857) 0.015 var(--neutral-h));
+  --color-slate-400: oklch(var(--l-slate-400, 0.591) 0.023 var(--neutral-h));
+  --color-slate-500: oklch(var(--l-slate-500, 0.505) 0.029 var(--neutral-h));
+  --color-slate-600: oklch(var(--l-slate-600, 0.477) 0.027 var(--neutral-h));
+  --color-slate-700: oklch(var(--l-slate-700, 0.398) 0.026 var(--neutral-h));
+  --color-slate-800: oklch(var(--l-slate-800, 0.304) 0.025 var(--neutral-h));
+  --color-slate-900: oklch(var(--l-slate-900, 0.321) calc(0.048 * var(--brand-c)) var(--brand-h));
+}
+/* White cards and inputs become dark grey cards. */
+:root[data-mode="dark"] .app-shell [class*="bg-white"]:not(.light-zone, .light-zone *) {
+  background-color: color-mix(in oklab, var(--dark-surface) 92%, transparent);
+}
+/* Brand-coloured text (headings, links) would be too dark: use a light tint of the brand. */
+:root[data-mode="dark"] .app-shell :is(.text-forest-950, .text-forest-900, .text-forest-800, .text-forest-700, .text-forest-600):not(.light-zone, .light-zone *, [class*="bg-amber"]) {
+  color: oklch(0.86 calc(0.06 * var(--brand-c)) var(--brand-h));
+}
+/* Main buttons stay in the brand colour, a little brighter so they stand out from the dark page. */
+:root[data-mode="dark"] .app-shell :is(.bg-forest-900, .bg-forest-950):not(.light-zone, .light-zone *) {
+  background-color: oklch(0.47 calc(0.08 * var(--brand-c)) var(--brand-h));
+}
+:root[data-mode="dark"] .app-shell .bg-slate-900:not(.light-zone, .light-zone *) { background-color: oklch(0.36 0.02 var(--neutral-h)); }
+/* Soft coloured chips (New, Paid ...) and error boxes: darker fills so they do not glare. */
+:root[data-mode="dark"] .app-shell :is(.bg-amber-50, .bg-amber-100, .bg-green-50, .bg-green-100, .bg-red-50, .bg-red-100, .bg-blue-100):not(.light-zone, .light-zone *) {
+  background-color: color-mix(in oklab, currentColor 16%, var(--dark-surface));
+}
+:root[data-mode="dark"] .app-shell :is(.text-amber-700, .text-amber-800, .text-amber-900):not(.light-zone, .light-zone *) { color: var(--color-amber-300); }
+:root[data-mode="dark"] .app-shell :is(.text-green-600, .text-green-700, .text-green-800):not(.light-zone, .light-zone *) { color: oklch(0.82 0.13 150); }
+:root[data-mode="dark"] .app-shell :is(.text-red-600, .text-red-700):not(.light-zone, .light-zone *) { color: oklch(0.76 0.15 25); }
+:root[data-mode="dark"] .app-shell :is(.text-blue-700, .text-blue-800):not(.light-zone, .light-zone *) { color: oklch(0.8 0.1 250); }
+
 /* ---------- Glass (frosted, see-through surfaces) ---------- */
 /* Glass only looks like glass when there is colour behind it: see .app-aurora below. */
 @utility glass {
-  background-color: color-mix(in oklab, white var(--glass-alpha), transparent);
+  background-color: color-mix(in oklab, var(--glass-base, white) var(--glass-alpha), transparent);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-border);
 }
 @utility glass-card {
-  background-color: color-mix(in oklab, white var(--glass-alpha), transparent);
+  background-color: color-mix(in oklab, var(--glass-base, white) var(--glass-alpha), transparent);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-border);

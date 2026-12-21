@@ -15,7 +15,22 @@ export const APP_THEMES = [
   { id: "graphite", name: "Graphite", hint: "Minimal charcoal and green", swatch: ["#262b33", "#5bb57a"] },
 ];
 
-export const DEFAULT_APPEARANCE = { theme: "himalaya", glass: true };
+export const DEFAULT_APPEARANCE = { theme: "himalaya", glass: true, mode: "light" };
+
+// Light or dark dashboard. "auto" follows the phone or computer's own setting.
+export const MODES = [
+  { id: "light", name: "Light" },
+  { id: "dark", name: "Dark" },
+  { id: "auto", name: "Auto" },
+];
+const MODE_IDS = new Set(MODES.map((m) => m.id));
+
+/** "light" or "dark", after working out "auto". */
+export function resolveMode(mode, prefersDark = globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false) {
+  if (mode === "dark") return "dark";
+  if (mode === "auto") return prefersDark ? "dark" : "light";
+  return "light";
+}
 
 const THEME_IDS = new Set(APP_THEMES.map((t) => t.id));
 
@@ -26,6 +41,7 @@ export function loadAppearance(storage = globalThis.localStorage) {
     return {
       theme: THEME_IDS.has(raw.theme) ? raw.theme : DEFAULT_APPEARANCE.theme,
       glass: typeof raw.glass === "boolean" ? raw.glass : DEFAULT_APPEARANCE.glass,
+      mode: MODE_IDS.has(raw.mode) ? raw.mode : DEFAULT_APPEARANCE.mode,
     };
   } catch {
     return { ...DEFAULT_APPEARANCE };
@@ -45,6 +61,7 @@ export function applyAppearance(appearance, root = document.documentElement) {
   if (appearance.theme === DEFAULT_APPEARANCE.theme) delete root.dataset.theme;
   else root.dataset.theme = appearance.theme;
   root.dataset.glass = appearance.glass ? "on" : "off";
+  root.dataset.mode = resolveMode(appearance.mode);
   const theme = APP_THEMES.find((t) => t.id === appearance.theme) || APP_THEMES[0];
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.swatch[0]);
 }

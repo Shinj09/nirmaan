@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyAppearance, DEFAULT_APPEARANCE, loadAppearance, saveAppearance, STORAGE_KEY } from "../../src/lib/appearance.js";
+import { applyAppearance, DEFAULT_APPEARANCE, loadAppearance, resolveMode, saveAppearance, STORAGE_KEY } from "../../src/lib/appearance.js";
 
 /** @returns {any} */
 const fakeStorage = (value) => {
@@ -16,8 +16,8 @@ describe("dashboard appearance", () => {
 
   it("saves and loads a choice", () => {
     const s = fakeStorage(undefined);
-    saveAppearance({ theme: "rose", glass: false }, s);
-    expect(loadAppearance(s)).toEqual({ theme: "rose", glass: false });
+    saveAppearance({ theme: "rose", glass: false, mode: "dark" }, s);
+    expect(loadAppearance(s)).toEqual({ theme: "rose", glass: false, mode: "dark" });
   });
 
   it("puts the theme on the page, and removes it for the default", () => {
@@ -28,5 +28,15 @@ describe("dashboard appearance", () => {
     applyAppearance(DEFAULT_APPEARANCE, root);
     expect(root.dataset.theme).toBeUndefined();
     expect(root.dataset.glass).toBe("on");
+    expect(root.dataset.mode).toBe("light");
+  });
+
+  it("works out light, dark and auto", () => {
+    expect(resolveMode("dark", false)).toBe("dark");
+    expect(resolveMode("light", true)).toBe("light");
+    expect(resolveMode("auto", true)).toBe("dark");
+    expect(resolveMode("auto", false)).toBe("light");
+    expect(resolveMode("<script>", true)).toBe("light");
+    expect(loadAppearance(fakeStorage(JSON.stringify({ mode: "sepia" }))).mode).toBe("light");
   });
 });
