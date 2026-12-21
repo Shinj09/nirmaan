@@ -32,6 +32,8 @@ describe("assistant suggestions", () => {
     expect(cleanAction({ type: "add_item", name: "Tea", price: 50 }, staff)).toBeNull();
     expect(cleanAction({ type: "edit_item", itemId: products[0].id, changes: { price: 1 } }, staff)).toBeNull();
     expect(cleanAction({ type: "open", page: "editor" }, staff)).toBeNull();
+    expect(cleanAction({ type: "open", page: "people" }, staff)).toBeNull();
+    expect(cleanAction({ type: "open", page: "attendance" }, staff)).toEqual({ type: "open", page: "attendance", path: "/attendance" });
     expect(cleanAction({ type: "open", page: "orders" }, staff)).toEqual({ type: "open", page: "orders", path: "/orders" });
   });
 

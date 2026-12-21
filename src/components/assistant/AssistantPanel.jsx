@@ -6,18 +6,20 @@ import { supabase } from "../../lib/supabase.js";
 import { callAssistant } from "../../lib/assistantApi.js";
 import { cleanAction } from "../../lib/assistantActions.js";
 import { itemWords } from "../../templates/industries.js";
+import { isSchool } from "../../lib/people.js";
 import { prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
 import AiOrb from "../ui/AiOrb.jsx";
 
 const rs = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const field = "w-full rounded-lg border border-sage-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-forest-700";
 
-function greeting(role, noun) {
+function greeting(role, noun, school) {
+  const who = school ? "Who is absent today?" : "Who is in today?";
   return role === "staff"
-    ? { text: "Hi! Ask me about today's orders and enquiries.", chips: ["New orders today?", "Any new enquiries?"] }
+    ? { text: "Hi! Ask me about today's attendance, orders and enquiries.", chips: [who, "Any new enquiries?"] }
     : {
-        text: "Hi! Send me a photo and I will add it as a " + noun + ". I can also change prices, mark things sold out, or tell you about today's orders and enquiries.",
-        chips: ["Add from a photo", "New orders today?", "Mark something sold out"],
+        text: "Hi! Send me a photo and I will add it as a " + noun + ". I can also change prices, mark things sold out, and tell you who is in today and about new orders and enquiries.",
+        chips: ["Add from a photo", who, school ? "Any new enquiries?" : "New orders today?"],
       };
 }
 
@@ -28,7 +30,7 @@ function ActionCard({ msg, products, onConfirm, onCancel }) {
   if (a.type === "open") {
     return (
       <button type="button" onClick={() => onConfirm(msg, null)} className="mt-2 rounded-full bg-forest-900 px-4 py-1.5 text-xs font-semibold text-white">
-        Open {a.page === "items" ? "your list" : a.page}
+        Open {a.page === "items" ? "your list" : a.page === "ai" ? "the AI builder" : a.page}
       </button>
     );
   }
@@ -87,7 +89,7 @@ function ActionCard({ msg, products, onConfirm, onCancel }) {
 export default function AssistantPanel({ business, role, side = "right", onClose }) {
   const navigate = useNavigate();
   const noun = itemWords(business.business_type).noun;
-  const hello = greeting(role, noun);
+  const hello = greeting(role, noun, isSchool(business.business_type));
   const [messages, setMessages] = useState(/** @type {any[]} */ ([{ id: 0, role: "assistant", text: hello.text, chips: hello.chips }]));
   const [input, setInput] = useState("");
   const [photo, setPhoto] = useState(null);

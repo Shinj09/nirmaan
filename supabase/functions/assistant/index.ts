@@ -14,12 +14,12 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const PAGES = ["dashboard", "orders", "enquiries", "items", "editor", "ai", "settings", "share"];
+const PAGES = ["dashboard", "orders", "enquiries", "items", "people", "attendance", "editor", "ai", "settings", "share"];
 
 const SYSTEM = `You are the NIRMAAN assistant inside a small business's dashboard in Nepal. You help the owner and their team.
 Reply ONLY with JSON: { "reply": "...", "quickReplies": ["..."], "action": null or one action }.
 
-What you know is ONLY in <business>, <items>, <orders> and <enquiries> below. If the answer is not there, say you cannot see that yet. Never invent numbers, names or orders.
+What you know is ONLY in <business>, <items>, <orders>, <enquiries>, <staff_today> and <students_today> below. If the answer is not there, say you cannot see that yet. Never invent numbers, names or orders.
 Be brief and warm: at most 3 short sentences, plain words. Prices are in Nepali rupees (Rs.). Reply in the language the person writes in (English or Nepali).
 
 Actions (suggest at most one; the app asks the person to confirm before anything changes):
@@ -34,7 +34,10 @@ Actions (suggest at most one; the app asks the person to confirm before anything
 Rules:
 - <role> staff may NOT add or change items: tell them politely that an owner or admin can, and offer to open orders or enquiries instead.
 - You cannot delete anything, change the website design, invite people or change passwords. For the website say they can use the AI website builder ("open" page "ai"); for team and passwords, Settings.
-- Schools: you cannot see teachers, students, attendance or notices yet; say these are coming soon.
+- <staff_today> lists each employee or teacher with today's attendance ("not marked" means nobody has marked them yet; never call that absent).
+- <students_today> has only COUNTS per class. You never see student names: for names, offer to open "attendance".
+- To add or edit people, or mark attendance, offer to open "people" or "attendance"; you cannot do these yourself yet.
+- Schedules, notices and fees are not in the app yet; say they are coming soon.
 - You do not see customer names, phones or addresses; for those, offer to open Orders or Enquiries.
 - quickReplies: 0 to 3 short follow-ups (max 4 words each).`;
 
@@ -122,14 +125,34 @@ Deno.serve(async (req: Request) => {
 
     const dayStart = new Date();
     dayStart.setHours(0, 0, 0, 0);
-    const [items, orders, ordersNew, ordersToday, enquiries, enquiriesNew] = await Promise.all([
+    // "Today" in Nepal (UTC+5:45), the same calendar day the Attendance page uses there.
+    const nepalDay = new Date(Date.now() + 345 * 60000).toISOString().slice(0, 10);
+    const [items, orders, ordersNew, ordersToday, enquiries, enquiriesNew, people, marks] = await Promise.all([
       db.from("products").select("id, name, price, category, is_available").eq("business_id", businessId).order("sort_order").order("created_at").limit(80),
       db.from("orders").select("order_no, total, status, created_at").eq("business_id", businessId).order("created_at", { ascending: false }).limit(8),
       db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "new"),
       db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).gte("created_at", dayStart.toISOString()),
       db.from("enquiries").select("kind, subject, status, created_at").eq("business_id", businessId).order("created_at", { ascending: false }).limit(8),
       db.from("enquiries").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "new"),
+      db.from("people").select("id, kind, full_name, position, class_name").eq("business_id", businessId).eq("active", true).limit(3000),
+      db.from("attendance").select("person_id, status").eq("business_id", businessId).eq("day", nepalDay).limit(5000),
     ]);
+    const statusOf = new Map((marks.data ?? []).map((m: any) => [m.person_id, m.status]));
+    const everyone = people.data ?? [];
+    // Staff names and positions are sent so a principal can ask "which teacher is absent?".
+    // Students are children: only per-class counts leave our servers, never their names.
+    const staffLines = everyone.filter((p: any) => p.kind === "staff").slice(0, 120).map((p: any) =>
+      p.full_name + (p.position ? " | " + p.position : "") + (p.class_name ? " | class teacher " + p.class_name : "") + " | " + (statusOf.get(p.id) ?? "not marked"));
+    const perClass = new Map<string, Record<string, number>>();
+    for (const p of everyone.filter((x: any) => x.kind === "student")) {
+      const c = perClass.get(p.class_name) ?? { total: 0, present: 0, absent: 0, late: 0, leave: 0, not_marked: 0 };
+      c.total += 1;
+      const s = statusOf.get(p.id) ?? "not_marked";
+      c[s] = (c[s] ?? 0) + 1;
+      perClass.set(p.class_name, c);
+    }
+    const classLines = [...perClass.entries()].slice(0, 40).map(([cls, c]) =>
+      cls + ": " + c.total + " students | present " + c.present + " | absent " + c.absent + " | late " + c.late + " | leave " + c.leave + " | not marked " + c.not_marked);
     const list = items.data ?? [];
     // The model sees short labels (i1, i2...), never database ids, and no customer names or phones:
     // free AI plans may keep what they are sent.
@@ -147,6 +170,8 @@ Deno.serve(async (req: Request) => {
       "<items count=\"" + list.length + "\">\n" + (itemLines.join("\n") || "none yet") + "\n</items>\n" +
       "<orders new=\"" + (ordersNew.count ?? 0) + "\" today=\"" + (ordersToday.count ?? 0) + "\" latest=\"8\">\n" + (orderLines.join("\n") || "none") + "\n</orders>\n" +
       "<enquiries new=\"" + (enquiriesNew.count ?? 0) + "\" latest=\"8\">\n" + (enquiryLines.join("\n") || "none") + "\n</enquiries>\n" +
+      "<staff_today day=\"" + nepalDay + "\">\n" + (staffLines.join("\n") || "none added") + "\n</staff_today>\n" +
+      "<students_today>\n" + (classLines.join("\n") || "none added") + "\n</students_today>\n" +
       "<photo_attached>" + (photo ? "yes" : "no") + "</photo_attached>";
 
     const contents = messages.map((m: any) => ({ role: m.role, parts: [{ text: m.text }] }));
