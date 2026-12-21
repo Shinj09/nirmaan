@@ -6,6 +6,7 @@ import { supabase } from "../lib/supabase.js";
 import { SCHOOL_CLASSES, byRoll, classOrder, cleanPerson, isSchool, peopleWords, positionsFor } from "../lib/people.js";
 import { uploadBusinessImage, validateImageFile } from "../utils/imageUpload.js";
 import { Badge } from "../components/ui/Card.jsx";
+import GuardianAccess from "../components/school/GuardianAccess.jsx";
 
 // Employees for every business; schools also keep students by class. Owners and admins edit here.
 // Students do not log in, and we keep no date of birth or student photos.
@@ -129,6 +130,7 @@ function PersonForm({ business, kind, person, classes, team = [], linkedBy = new
             </span>
           </label>
         )}
+        {school && kind === "student" && person?.active && <GuardianAccess person={person} />}
         <label className="text-sm">Joined on (optional)<input type="date" className={input} value={form.joined_on} onChange={(e) => set("joined_on", e.target.value)} /></label>
         <label className="text-sm sm:col-span-2">Notes (optional)<textarea className={input} rows={2} maxLength={300} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></label>
         {person && (
