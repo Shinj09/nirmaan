@@ -1,4 +1,5 @@
 import { validateSite } from "./schema.js";
+import { industryFromType, industryInfo } from "./industries.js";
 
 const THEMES = {
   restaurant: { primaryColor: "#9a3412", accentColor: "#f59e0b", fontStyle: "friendly" },
@@ -20,6 +21,35 @@ function whatsappNumber(phone) {
   return "";
 }
 
+function starterForForm(industry) {
+  const school = industry === "school";
+  return [
+    {
+      type: "steps",
+      heading: school ? "How admission works" : "How we work",
+      items: school
+        ? [
+            { title: "Send an enquiry", text: "Fill in the form below or call us." },
+            { title: "Visit us", text: "Meet our team and see the school." },
+            { title: "Complete admission", text: "We guide you through the documents." },
+          ]
+        : [
+            { title: "Tell us what you need", text: "Fill in the form below or call us." },
+            { title: "Get a clear plan", text: "We explain the options and the cost." },
+            { title: "We get it done", text: "We keep you updated at every step." },
+          ],
+    },
+    {
+      type: "enquiry",
+      heading: school ? "Admission enquiry" : "Book a consultation",
+      note: "Leave your details and we will call you back.",
+      kind: school ? "admission" : "consultation",
+      subjectOptions: [],
+      askPreferredTime: true,
+    },
+  ];
+}
+
 // Builds a first website from the business profile. No AI yet: simple rules.
 export function buildSiteFromProfile(business) {
   const name = clean(business.name, 80) || "My Business";
@@ -27,8 +57,12 @@ export function buildSiteFromProfile(business) {
   const phone = clean(business.phone, 30);
   const wa = whatsappNumber(phone);
   const theme = THEMES[business.business_type] || THEMES.default;
+  const industry = industryFromType(business.business_type);
+  const info = industryInfo(industry);
+  const toForm = !info.ordering;
 
   const config = {
+    industry,
     brand: { name, tagline: clean(location, 160) },
     theme,
     seo: {
@@ -46,14 +80,17 @@ export function buildSiteFromProfile(business) {
         type: "hero",
         heading: clean("Welcome to " + name, 120),
         subheading: location ? "Find us in " + location : "",
-        buttonText: wa ? "Order on WhatsApp" : "Contact us",
-        buttonLink: wa ? "https://wa.me/" + wa : "#contact",
+        buttonText: toForm ? info.mainAction : wa ? "Order on WhatsApp" : "Contact us",
+        buttonLink: toForm ? "#enquire" : wa ? "https://wa.me/" + wa : "#contact",
       },
       {
         type: "about",
         heading: "About Us",
         body: clean(business.description, 2000) || "Welcome to " + name + ".",
       },
+      // Schools and consultancies start with their process and a form. The steps are general on
+      // purpose (no entrance tests or fees are assumed); the owner edits them.
+      ...(toForm ? starterForForm(industry) : []),
       {
         type: "contact",
         heading: "Visit Us",

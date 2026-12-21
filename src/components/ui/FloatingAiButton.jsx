@@ -1,0 +1,129 @@
+import { useEffect, useRef, useState } from "react";
+import AiOrb from "./AiOrb.jsx";
+
+const STORE = "nirmaan.orb-position";
+const EDGE = 12; // px from the screen edge when it settles
+const DRAG_START = 8; // px of movement before a press counts as a drag
+const NAP_AFTER = 2500; // ms after letting go before it fades again
+
+function readSpot() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) ?? "null");
+    return s && (s.side === "left" || s.side === "right") && s.y >= 0 && s.y <= 1 ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+// The AI button (as in Shift AI), like iPhone's AssistiveTouch: drag it anywhere, let go and it
+// settles against the nearest side and stays there next time. At rest it is small, half
+// see-through and still. A tap (not a drag) opens the AI; Enter and Space work as on any button.
+export default function FloatingAiButton({ label, onOpen, hidden = false }) {
+  const press = useRef(null);
+  const justDragged = useRef(false);
+  const napTimer = useRef(undefined);
+  const [spot, setSpot] = useState(readSpot);
+  const [drag, setDrag] = useState(null);
+  const [awake, setAwake] = useState(false);
+  const [, rerender] = useState(0);
+
+  function wake() {
+    window.clearTimeout(napTimer.current);
+    setAwake(true);
+  }
+  function napSoon() {
+    window.clearTimeout(napTimer.current);
+    napTimer.current = window.setTimeout(() => setAwake(false), NAP_AFTER);
+  }
+  useEffect(() => () => window.clearTimeout(napTimer.current), []);
+  useEffect(() => {
+    const onResize = () => rerender((n) => n + 1);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  function onPointerDown(e) {
+    if (e.button !== 0) return;
+    wake();
+    const r = e.currentTarget.getBoundingClientRect();
+    press.current = { px: e.clientX, py: e.clientY, ox: r.left, oy: r.top, moved: false };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  }
+  function onPointerMove(e) {
+    const p = press.current;
+    if (!p) return;
+    const dx = e.clientX - p.px;
+    const dy = e.clientY - p.py;
+    if (!p.moved && Math.hypot(dx, dy) < DRAG_START) return;
+    p.moved = true;
+    const size = e.currentTarget.offsetWidth;
+    setDrag({
+      x: Math.min(Math.max(p.ox + dx, 0), window.innerWidth - size),
+      y: Math.min(Math.max(p.oy + dy, EDGE), window.innerHeight - size - EDGE),
+    });
+  }
+  function onPointerUp(e) {
+    const p = press.current;
+    press.current = null;
+    napSoon();
+    if (!p?.moved || !drag) return;
+    const size = e.currentTarget.offsetWidth;
+    const next = {
+      side: drag.x + size / 2 < window.innerWidth / 2 ? "left" : "right",
+      y: Math.min(Math.max(drag.y / window.innerHeight, 0), 1),
+    };
+    justDragged.current = true;
+    setSpot(next);
+    setDrag(null);
+    try {
+      localStorage.setItem(STORE, JSON.stringify(next));
+    } catch {
+      // Private browsing: it still works, it just is not remembered.
+    }
+  }
+
+  const rest = spot
+    ? {
+        left: spot.side === "left" ? EDGE : "calc(100% - var(--orb) - " + EDGE + "px)",
+        top: "clamp(" + EDGE + "px, " + spot.y * 100 + "%, calc(100% - var(--orb) - 1.5rem))",
+      }
+    : { left: "calc(100% - var(--orb) - " + EDGE + "px)", top: "calc(100% - var(--orb) - 1.5rem)" };
+  const style = drag ? { left: drag.x, top: drag.y, transition: "none" } : rest;
+
+  return (
+    <button
+      type="button"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        press.current = null;
+        setDrag(null);
+        napSoon();
+      }}
+      onPointerEnter={(e) => e.pointerType === "mouse" && wake()}
+      onPointerLeave={(e) => e.pointerType === "mouse" && !press.current && napSoon()}
+      onFocus={wake}
+      onBlur={napSoon}
+      onClick={() => {
+        if (justDragged.current) {
+          justDragged.current = false;
+          return;
+        }
+        onOpen();
+      }}
+      aria-label={label}
+      title={label}
+      style={style}
+      className={
+        "fixed z-30 h-[var(--orb)] w-[var(--orb)] touch-none select-none rounded-full [--orb:3.5rem] " +
+        "[transition:left_.35s_cubic-bezier(.22,1,.36,1),top_.35s_cubic-bezier(.22,1,.36,1),opacity_.25s,transform_.25s_cubic-bezier(.22,1,.36,1)] " +
+        (awake ? "scale-[1.15] opacity-100 drop-shadow-[0_6px_18px_rgb(180_90_255/0.4)] " : "opacity-70 ") +
+        (drag ? "scale-[1.25] cursor-grabbing " : "") +
+        (hidden ? "pointer-events-none opacity-0" : "")
+      }
+    >
+      <AiOrb className="h-full w-full" busy={drag !== null} still={!awake} />
+    </button>
+  );
+}

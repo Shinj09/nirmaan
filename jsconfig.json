@@ -9,6 +9,7 @@
     "strict": false,
     "noEmit": true,
     "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
     "types": ["vite/client", "vitest/globals"]
   },
   // Type checking is switched on folder by folder. These pass today.
@@ -23,6 +24,7 @@
     "src/components/common",
     "src/components/marketing",
     "src/components/assistant",
+    "src/components/ai",
     "tests"
   ]
 }

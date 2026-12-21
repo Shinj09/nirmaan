@@ -1,4 +1,5 @@
 import ImageField from "./ImageField.jsx";
+import IndustryFields, { INDUSTRY_SECTION_TYPES } from "./IndustryFields.jsx";
 
 const inputCls = "w-full border rounded-md px-3 py-2 text-sm";
 
@@ -22,6 +23,8 @@ function HeadingField({ s, set }) {
 
 export default function SectionFields({ s, i, setSection, businessId }) {
   const set = (field, value) => setSection(i, field, value);
+
+  if (INDUSTRY_SECTION_TYPES.includes(s.type)) return <IndustryFields s={s} set={set} businessId={businessId} />;
 
   if (s.type === "hero") {
     return (

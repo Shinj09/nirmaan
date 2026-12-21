@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f3b37" />
     <title>NIRMAAN</title>
+    <script>
+      // Apply the saved dashboard theme before anything is drawn (see src/lib/appearance.js).
+      try {
+        var a = JSON.parse(localStorage.getItem("nirmaan.appearance") || "{}");
+        if (/^(ocean|rose|saffron|aurora|graphite)$/.test(a.theme)) document.documentElement.dataset.theme = a.theme;
+        if (a.glass === false) document.documentElement.dataset.glass = "off";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

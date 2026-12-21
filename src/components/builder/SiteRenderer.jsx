@@ -1,6 +1,10 @@
 import { Fragment, useState } from "react";
-import { MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Mail, MessageCircle, Minus, Phone, Plus, ShoppingBag } from "lucide-react";
 import CartCheckout from "./CartCheckout.jsx";
+import { buttonLook, digits, EMAIL_RE, safeImage } from "./siteLook.js";
+import { Cta, Enquiry, Faq, Notices, Services, Stats, Steps, Team, Testimonials } from "./IndustrySections.jsx";
+import { industryInfo } from "../../templates/industries.js";
+import { SOCIAL_SITES, isSocialUrl } from "../../templates/social.js";
 
 const FONTS = {
   modern: 'system-ui, "Segoe UI", Arial, sans-serif',
@@ -8,41 +12,92 @@ const FONTS = {
   friendly: '"Trebuchet MS", "Segoe UI", ui-rounded, sans-serif',
 };
 
-// Keep only digits (and a leading +) so phone links cannot carry anything unexpected.
-const digits = (s) => (s || "").replace(/[^0-9+]/g, "");
 
 function formatPrice(p) {
   return "Rs. " + Number(p).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
-// Only images stored in our own Supabase Storage are ever drawn.
-const STORAGE_PREFIX = (import.meta.env.VITE_SUPABASE_URL || "") + "/storage/v1/object/public/";
-function safeImage(url) {
-  return typeof url === "string" && url.startsWith(STORAGE_PREFIX) ? url : "";
+
+// Brand marks are not in the icon set, so they are drawn here (simplified, single colour).
+function SocialIcon({ kind, className = "w-5 h-5" }) {
+  if (kind === "facebook")
+    return (
+      <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+        <path d="M14 8h3V4h-3c-2.8 0-4 1.7-4 4.3V11H7v4h3v9h4v-9h3l1-4h-4V8.6c0-.4.3-.6.6-.6z" />
+      </svg>
+    );
+  if (kind === "instagram")
+    return (
+      <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M16 3c.3 2.4 1.9 4 4.5 4.2v3.6c-1.6.1-3.1-.4-4.5-1.3v6.3A6 6 0 1 1 10 9.9v3.7a2.4 2.4 0 1 0 2.4 2.3V3z" />
+    </svg>
+  );
 }
+
+// Only links that pass the same check as the schema are drawn.
+function socialLinks(contact) {
+  return Object.keys(SOCIAL_SITES)
+    .filter((k) => isSocialUrl(k, contact[k]))
+    .map((k) => ({ kind: k, url: contact[k], label: SOCIAL_SITES[k].label }));
+}
+
+function SocialRow({ contact, theme, size = "md" }) {
+  const links = socialLinks(contact);
+  if (!links.length) return null;
+  const box = size === "sm" ? "h-9 w-9" : "h-11 w-11";
+  return (
+    <div className="flex justify-center gap-3">
+      {links.map((l) => (
+        <a
+          key={l.kind}
+          href={l.url}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          aria-label={l.label}
+          title={l.label}
+          style={{ color: theme.primaryColor }}
+          className={box + " grid place-items-center rounded-full border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"}
+        >
+          <SocialIcon kind={l.kind} />
+        </a>
+      ))}
+    </div>
+  );
+}
+
 
 function Hero({ section, theme }) {
   const img = safeImage(section.imageUrl);
+  const btn = buttonLook(theme);
   return (
     <section
       style={{ backgroundColor: theme.primaryColor }}
-      className="relative overflow-hidden text-white px-6 py-20 @2xl:py-28 text-center"
+      className="relative overflow-hidden text-white px-6 py-20 @2xl:py-32 text-center"
     >
-      {img && (
+      {img ? (
         <>
           <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-black/55" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/55 to-black/70" />
         </>
+      ) : (
+        // A soft glow in the button colour, so a hero without a photo still has depth.
+        <div
+          className="absolute inset-0 opacity-40"
+          style={{ background: "radial-gradient(60% 80% at 80% 0%, " + theme.accentColor + "55, transparent 70%)" }}
+        />
       )}
-      <div className="relative max-w-3xl mx-auto space-y-5">
-        <h1 className="text-4xl @2xl:text-5xl font-bold">{section.heading}</h1>
-        {section.subheading && <p className="text-lg opacity-90">{section.subheading}</p>}
+      <div className="relative max-w-3xl mx-auto space-y-6">
+        <h1 className="text-4xl @2xl:text-6xl font-bold tracking-tight leading-[1.08] text-balance">{section.heading}</h1>
+        {section.subheading && <p className="text-lg @2xl:text-xl opacity-90 text-balance">{section.subheading}</p>}
         {section.buttonText && (
-          <a
-            href={section.buttonLink}
-            style={{ backgroundColor: theme.accentColor }}
-            className="inline-block rounded-full px-6 py-3 font-semibold text-black"
-          >
+          <a href={section.buttonLink} style={btn.style} className={"inline-block px-7 py-3.5 " + btn.className}>
             {section.buttonText}
           </a>
         )}
@@ -155,7 +210,7 @@ function ItemList({ section, theme }) {
 }
 
 // Menu built from the products table. Shows Add buttons when ordering is enabled.
-function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
+function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove, heading }) {
   const groups = [];
   for (const p of products) {
     const key = p.category || "";
@@ -169,7 +224,7 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
   return (
     <section id="menu" className="px-6 py-16 bg-slate-50">
       <div className="max-w-4xl mx-auto space-y-10">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">Our Menu</h2>
+        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{heading}</h2>
         {groups.map((g) => (
           <div key={g.key} className="space-y-4">
             {g.key && <h3 className="text-xl font-semibold">{g.key}</h3>}
@@ -177,7 +232,7 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
               {g.items.map((p) => {
                 const img = safeImage(p.image_url);
                 return (
-                  <div key={p.id} className="bg-white border rounded-xl overflow-hidden flex flex-col">
+                  <div key={p.id} className="bg-white border rounded-2xl overflow-hidden flex flex-col transition hover:-translate-y-0.5 hover:shadow-lg">
                     {img && <img src={img} alt={p.name} loading="lazy" className="w-full h-40 object-cover" />}
                     <div className="p-5 flex justify-between gap-4 flex-1">
                       <div>
@@ -202,8 +257,8 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove }) {
                           ) : (
                             <button
                               onClick={() => onAdd(p.id)}
-                              style={{ backgroundColor: theme.primaryColor }}
-                              className="text-white text-sm rounded-full px-4 py-1"
+                              style={buttonLook(theme).style}
+                              className={"text-sm px-4 py-1.5 " + buttonLook(theme).className}
                             >
                               Add
                             </button>
@@ -229,13 +284,20 @@ function Contact({ section, theme, contact }) {
         {section.note && <p className="text-slate-700">{section.note}</p>}
         <div className="space-y-1 text-slate-800">
           {contact.address && <p>{contact.address}</p>}
+        </div>
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
           {contact.phone && (
-            <p><a className="underline" href={"tel:" + digits(contact.phone)}>{contact.phone}</a></p>
+            <a className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium hover:bg-slate-50" href={"tel:" + digits(contact.phone)}>
+              <Phone className="w-4 h-4" /> {contact.phone}
+            </a>
           )}
-          {contact.email && contact.email.includes("@") && (
-            <p><a className="underline" href={"mailto:" + contact.email}>{contact.email}</a></p>
+          {contact.email && EMAIL_RE.test(contact.email) && (
+            <a className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium hover:bg-slate-50" href={"mailto:" + contact.email}>
+              <Mail className="w-4 h-4" /> {contact.email}
+            </a>
           )}
         </div>
+        <SocialRow contact={contact} theme={theme} />
       </div>
     </section>
   );
@@ -249,13 +311,50 @@ const SECTION_COMPONENTS = {
   gallery: Gallery,
   hours: Hours,
   contact: Contact,
+  services: Services,
+  steps: Steps,
+  team: Team,
+  testimonials: Testimonials,
+  faq: Faq,
+  stats: Stats,
+  notices: Notices,
+  cta: Cta,
+  enquiry: Enquiry,
 };
+
+// Header links, in page order, for the sections that have an anchor. At most six, so the bar stays tidy.
+function navLinks(sections, info, hasProducts) {
+  const out = [];
+  const add = (href, label) => {
+    if (!out.some((l) => l.href === href)) out.push({ href, label });
+  };
+  for (const s of sections) {
+    if (s.type === "about") add("#about", "About");
+    else if (s.type === "services" && s.items.length) add("#services", info.itemsNav);
+    else if (s.type === "itemList") add("#menu", info.itemsNav);
+    else if (s.type === "team" && s.members.length) add("#team", "Team");
+    else if (s.type === "notices" && s.items.length) add("#notices", "Notices");
+    else if (s.type === "gallery" && s.images.some((im) => safeImage(im.url))) add("#gallery", "Gallery");
+    else if (s.type === "faq" && s.items.length) add("#faq", "FAQ");
+    else if (s.type === "hours" && s.rows.length) add("#hours", "Hours");
+    else if (s.type === "enquiry") add("#enquire", s.kind === "admission" ? "Admissions" : s.kind === "consultation" ? "Book" : "Enquire");
+  }
+  if (hasProducts) add("#menu", info.itemsNav);
+  // The form is the main action for schools and consultancies, so it always gets a place.
+  const form = out.find((l) => l.href === "#enquire");
+  const rest = out.filter((l) => l !== form).slice(0, form ? 4 : 5);
+  return [...rest, ...(form ? [form] : []), { href: "#contact", label: "Contact" }];
+}
 
 // IMPORTANT: pass in data that already passed validateSite().
 // Pass onPlaceOrder to turn on the cart and checkout (public site only).
-export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
+// Pass onEnquire to make the enquiry form send (public site only).
+/** @param {{ site: any, products?: any[], onPlaceOrder?: Function, onEnquire?: Function, animated?: boolean }} props */
+export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnquire }) {
   const { brand, theme, sections, contact } = site;
-  const ordering = typeof onPlaceOrder === "function" && products.length > 0;
+  const info = industryInfo(site.industry);
+  // Schools and consultancies take enquiries, not orders, so they never show a cart.
+  const ordering = info.ordering && typeof onPlaceOrder === "function" && products.length > 0;
   const logo = safeImage(brand.logoUrl);
 
   const [cart, setCart] = useState({});
@@ -280,9 +379,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
   const itemCount = lines.reduce((sum, l) => sum + l.qty, 0);
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 
-  const hasMenu = products.length > 0 || sections.some((s) => s.type === "itemList");
-  const hasGallery = sections.some((s) => s.type === "gallery" && s.images.some((im) => safeImage(im.url)));
-  const hasHours = sections.some((s) => s.type === "hours" && s.rows.length > 0);
+  const links = navLinks(sections, info, products.length > 0);
   const firstContact = sections.findIndex((s) => s.type === "contact");
   const menuAt = firstContact === -1 ? sections.length : firstContact;
 
@@ -294,6 +391,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
       cart={cart}
       onAdd={addOne}
       onRemove={removeOne}
+      heading={info.itemsHeading}
     />
   );
 
@@ -301,7 +399,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
     <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="text-slate-900">
       {/* Everything inside this wrapper responds to the width of the frame it sits in. */}
       <div className="@container">
-        <header className="px-6 py-4 bg-white border-b flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 px-6 py-4 bg-white/85 backdrop-blur-md border-b flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {logo && <img src={logo} alt={brand.name} className="h-10 w-10 rounded-md object-contain" />}
             <div>
@@ -310,11 +408,16 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
             </div>
           </div>
           <nav className="text-sm flex flex-wrap justify-end gap-x-4 gap-y-1">
-            <a href="#about">About</a>
-            {hasMenu && <a href="#menu">Menu</a>}
-            {hasGallery && <a href="#gallery">Gallery</a>}
-            {hasHours && <a href="#hours">Hours</a>}
-            <a href="#contact">Contact</a>
+            {/* On phones only the form and Contact stay, so the business name is not squeezed. */}
+            {links.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                className={l.href === "#enquire" || l.href === "#contact" || links.length <= 3 ? "" : "hidden @2xl:inline"}
+              >
+                {l.label}
+              </a>
+            ))}
           </nav>
         </header>
 
@@ -324,14 +427,15 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder }) {
           return (
             <Fragment key={i}>
               {i === menuAt && products.length > 0 && menu}
-              <Component section={section} theme={theme} contact={contact} />
+              <Component section={section} theme={theme} contact={contact} brandName={brand.name} onEnquire={onEnquire} />
             </Fragment>
           );
         })}
         {menuAt === sections.length && products.length > 0 && menu}
 
-        <footer className="px-6 py-6 pb-24 text-center text-sm text-slate-500 bg-slate-100">
-          &copy; {new Date().getFullYear()} {brand.name}. Built with NIRMAAN.
+        <footer className="px-6 py-8 pb-24 space-y-4 text-center text-sm text-slate-500 bg-slate-100">
+          <SocialRow contact={contact} theme={theme} size="sm" />
+          <p>&copy; {new Date().getFullYear()} {brand.name}. Built with NIRMAAN.</p>
         </footer>
       </div>
 

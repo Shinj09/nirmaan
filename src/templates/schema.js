@@ -1,8 +1,13 @@
 import { z } from "zod";
+import { isSocialUrl } from "./social.js";
+import { ENQUIRY_KINDS, INDUSTRY_IDS } from "./industries.js";
 
 // Links must start with one of these. This blocks dangerous links like "javascript:...".
 const safeLink = z.string().regex(/^(#|\/|https:\/\/|tel:|mailto:)/, "Unsafe or invalid link");
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a colour like #b45309");
+// Social links must point to the real site (empty means "none"). See social.js.
+const social = (kind) =>
+  z.string().max(200).default("").refine((v) => v === "" || isSocialUrl(kind, v), "Not a valid " + kind + " link");
 // Image links must be https (an empty value means "no image").
 const imageUrl = z.string().max(500).regex(/^(https:\/\/.+)?$/, "Image must be an https link");
 
@@ -80,7 +85,89 @@ const contact = z.object({
   note: z.string().max(300).default(""),
 });
 
+// ---------- Sections added for schools, consultancies and every business (Industry packs) ----------
+const text = (max) => z.string().max(max).default("");
+const heading = z.string().min(1).max(120);
+
+// Services or programmes, each with an optional price ("From Rs. 5,000", "Rs. 2,500 / month").
+const services = z.object({
+  type: z.literal("services"),
+  heading,
+  intro: text(300),
+  items: z
+    .array(z.object({ title: z.string().min(1).max(100), description: text(300), price: text(40) }))
+    .max(12),
+});
+
+// Numbered steps: "How we work", "Admission process".
+const steps = z.object({
+  type: z.literal("steps"),
+  heading,
+  items: z.array(z.object({ title: z.string().min(1).max(80), text: text(240) })).max(6),
+});
+
+// Teachers, experts or staff.
+const team = z.object({
+  type: z.literal("team"),
+  heading,
+  members: z
+    .array(z.object({ name: z.string().min(1).max(80), role: text(80), bio: text(240), photoUrl: imageUrl.default("") }))
+    .max(24),
+});
+
+const testimonials = z.object({
+  type: z.literal("testimonials"),
+  heading,
+  items: z.array(z.object({ quote: z.string().min(1).max(400), name: z.string().min(1).max(80), role: text(80) })).max(9),
+});
+
+const faq = z.object({
+  type: z.literal("faq"),
+  heading,
+  items: z.array(z.object({ question: z.string().min(1).max(160), answer: z.string().min(1).max(800) })).max(15),
+});
+
+// Key numbers: "1,200 students", "15 years".
+const stats = z.object({
+  type: z.literal("stats"),
+  heading: text(120),
+  items: z.array(z.object({ value: z.string().min(1).max(20), label: z.string().min(1).max(60) })).max(4),
+});
+
+// Notices and events (school notice board, upcoming seminars).
+const notices = z.object({
+  type: z.literal("notices"),
+  heading,
+  items: z.array(z.object({ date: text(30), title: z.string().min(1).max(120), text: text(400) })).max(10),
+});
+
+// A strong band with one button, placed between sections.
+const cta = z.object({
+  type: z.literal("cta"),
+  heading,
+  text: text(240),
+  buttonText: text(40),
+  buttonLink: safeLink.default("#enquire"),
+});
+
+// The enquiry / admission / consultation form. Messages go to the Enquiries inbox.
+const enquiry = z.object({
+  type: z.literal("enquiry"),
+  heading,
+  note: text(300),
+  kind: z.enum(ENQUIRY_KINDS).default("enquiry"),
+  subjectOptions: z.array(z.string().min(1).max(60)).max(12).default([]),
+  askPreferredTime: z.boolean().default(false),
+});
+
+export const SECTION_TYPES = [
+  "hero", "about", "itemList", "highlights", "gallery", "hours", "contact",
+  "services", "steps", "team", "testimonials", "faq", "stats", "notices", "cta", "enquiry",
+];
+
 export const siteSchema = z.object({
+  // Added with Industry packs. Older sites were all restaurants and shops, so they keep the cart.
+  industry: z.enum(INDUSTRY_IDS).default("food"),
   brand: z.object({
     name: z.string().min(1).max(80),
     logoUrl: imageUrl.default(""),
@@ -90,6 +177,10 @@ export const siteSchema = z.object({
     primaryColor: hexColor,
     accentColor: hexColor,
     fontStyle: z.enum(["modern", "classic", "friendly"]),
+    // Added in v2. Defaults keep older websites valid and looking the same.
+    buttonStyle: z.enum(["pill", "rounded", "square"]).default("pill"),
+    buttonColor: z.enum(["accent", "primary"]).default("accent"),
+    preset: z.string().max(30).default(""),
   }),
   seo: z.object({
     title: z.string().max(70),
@@ -100,11 +191,17 @@ export const siteSchema = z.object({
     whatsapp: z.string().max(30).default(""),
     email: z.string().max(100).default(""),
     address: z.string().max(200).default(""),
+    facebook: social("facebook"),
+    instagram: social("instagram"),
+    tiktok: social("tiktok"),
   }),
   sections: z
-    .array(z.discriminatedUnion("type", [hero, about, itemList, highlights, gallery, hours, contact]))
+    .array(z.discriminatedUnion("type", [
+        hero, about, itemList, highlights, gallery, hours, contact,
+        services, steps, team, testimonials, faq, stats, notices, cta, enquiry,
+      ]))
     .min(1)
-    .max(20),
+    .max(24),
 });
 
 // Returns { ok: true, data } or { ok: false, errors: [...] }

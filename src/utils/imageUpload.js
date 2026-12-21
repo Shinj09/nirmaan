@@ -62,6 +62,22 @@ async function prepareImage(file, maxSize) {
   return blob;
 }
 
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(new Error("Could not read this image."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+// A small copy of a photo for the AI to look at (smaller is faster and cheaper).
+// It is sent to the AI only: it is not stored anywhere.
+export async function prepareImageForAi(file, maxSize = 1024) {
+  const blob = await prepareImage(file, maxSize);
+  return { mime: blob.type, data: await blobToBase64(blob) };
+}
+
 export async function uploadBusinessImage(businessId, file, maxSize = 1200) {
   const blob = await prepareImage(file, maxSize);
   const ext = blob.type === "image/webp" ? "webp" : "jpg";

@@ -6,43 +6,73 @@
 @import "@fontsource/poppins/600.css";
 @import "@fontsource/poppins/700.css";
 
+/*
+ * THEMES. Every colour class in the app (bg-forest-900, text-amber-600, bg-cream ...) is worked out
+ * from five numbers, so a theme only changes those numbers and every page follows at once.
+ * Colours are in OKLCH: the first number is lightness, which stays the same in every theme,
+ * so text that is readable in one theme is readable in all of them.
+ *   --brand-h   hue of the main colour (sidebar, main buttons)     --brand-c  its strength (1 = normal)
+ *   --accent-h  hue of the highlight colour (gold by default)      --accent-c its strength
+ *   --paper-h   tint of the page background   --neutral-h  tint of greys, borders and muted text
+ * The default numbers reproduce the original forest green and gold. Themes live in src/lib/appearance.js.
+ */
+:root {
+  --brand-h: 186;
+  --brand-c: 1;
+  --accent-h: 82;
+  --accent-c: 1;
+  --paper-h: 90;
+  --neutral-h: 160;
+  --glass-alpha: 68%;
+  --glass-blur: 18px;
+  --glass-border: rgb(255 255 255 / 0.65);
+  --glass-shadow: 0 1px 2px rgb(20 30 30 / 0.05), 0 18px 40px -20px rgb(20 40 40 / 0.28);
+}
+:root[data-theme="ocean"] { --brand-h: 255; --brand-c: 1.35; --accent-h: 215; --accent-c: 1; --paper-h: 240; --neutral-h: 245; }
+:root[data-theme="rose"] { --brand-h: 355; --brand-c: 1.45; --accent-h: 18; --accent-c: 0.95; --paper-h: 30; --neutral-h: 350; }
+:root[data-theme="saffron"] { --brand-h: 32; --brand-c: 1.35; --accent-h: 62; --accent-c: 1.15; --paper-h: 75; --neutral-h: 55; }
+:root[data-theme="aurora"] { --brand-h: 292; --brand-c: 1.6; --accent-h: 335; --accent-c: 1.1; --paper-h: 300; --neutral-h: 290; }
+:root[data-theme="graphite"] { --brand-h: 260; --brand-c: 0.3; --accent-h: 150; --accent-c: 1; --paper-h: 250; --neutral-h: 250; }
+/* Glass switched off: the same surfaces, solid. */
+:root[data-glass="off"] { --glass-alpha: 100%; --glass-blur: 0px; }
+
+@theme inline {
+  --color-forest-950: oklch(0.25 calc(0.035 * var(--brand-c)) var(--brand-h));
+  --color-forest-900: oklch(0.321 calc(0.048 * var(--brand-c)) var(--brand-h));
+  --color-forest-800: oklch(0.373 calc(0.055 * var(--brand-c)) var(--brand-h));
+  --color-forest-700: oklch(0.439 calc(0.066 * var(--brand-c)) var(--brand-h));
+  --color-forest-600: oklch(0.515 calc(0.077 * var(--brand-c)) var(--brand-h));
+
+  --color-amber-50: oklch(0.973 calc(0.019 * var(--accent-c)) var(--accent-h));
+  --color-amber-100: oklch(0.953 calc(0.032 * var(--accent-c)) var(--accent-h));
+  --color-amber-200: oklch(0.906 calc(0.064 * var(--accent-c)) var(--accent-h));
+  --color-amber-300: oklch(0.828 calc(0.11 * var(--accent-c)) var(--accent-h));
+  --color-amber-400: oklch(0.774 calc(0.128 * var(--accent-c)) var(--accent-h));
+  --color-amber-500: oklch(0.704 calc(0.132 * var(--accent-c)) var(--accent-h));
+  --color-amber-600: oklch(0.637 calc(0.123 * var(--accent-c)) var(--accent-h));
+  --color-amber-700: oklch(0.54 calc(0.103 * var(--accent-c)) var(--accent-h));
+  --color-amber-800: oklch(0.451 calc(0.084 * var(--accent-c)) var(--accent-h));
+  --color-amber-900: oklch(0.351 calc(0.063 * var(--accent-c)) var(--accent-h));
+
+  --color-cream: oklch(0.965 0.01 var(--paper-h));
+  --color-sage-100: oklch(0.946 0.009 var(--neutral-h));
+  --color-sage-200: oklch(0.91 0.013 var(--neutral-h));
+  --color-sage-300: oklch(0.848 0.019 var(--neutral-h));
+
+  --color-slate-50: oklch(0.97 0.008 var(--paper-h));
+  --color-slate-100: oklch(0.942 0.012 var(--paper-h));
+  --color-slate-200: oklch(0.915 0.011 var(--neutral-h));
+  --color-slate-300: oklch(0.857 0.015 var(--neutral-h));
+  --color-slate-400: oklch(0.591 0.023 var(--neutral-h));
+  --color-slate-500: oklch(0.505 0.029 var(--neutral-h));
+  --color-slate-600: oklch(0.477 0.027 var(--neutral-h));
+  --color-slate-700: oklch(0.398 0.026 var(--neutral-h));
+  --color-slate-800: oklch(0.304 0.025 var(--neutral-h));
+  --color-slate-900: oklch(0.321 calc(0.048 * var(--brand-c)) var(--brand-h));
+}
+
 @theme {
   --font-sans: "Poppins", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
-
-  /* NIRMAAN brand colours */
-  --color-forest-950: #0a2724;
-  --color-forest-900: #0f3b37;
-  --color-forest-800: #154a45;
-  --color-forest-700: #1c5e57;
-  --color-forest-600: #26766d;
-  --color-cream: #f6f3ec;
-  --color-sage-100: #e9efea;
-  --color-sage-200: #dbe4de;
-  --color-sage-300: #c4d1c8;
-
-  /* Gold replaces the old amber everywhere in the app */
-  --color-amber-50: #fbf6e8;
-  --color-amber-100: #f8efd8;
-  --color-amber-200: #f0dfb0;
-  --color-amber-300: #e6c26f;
-  --color-amber-400: #dcae4a;
-  --color-amber-500: #c9962b;
-  --color-amber-600: #b3811f;
-  --color-amber-700: #8f6618;
-  --color-amber-800: #6f4f14;
-  --color-amber-900: #4d360e;
-
-  /* Soft green-grey neutrals replace the old cold greys, so every existing page picks up the new look */
-  --color-slate-50: #f7f5ef;
-  --color-slate-100: #eeece3;
-  --color-slate-200: #dfe5de;
-  --color-slate-300: #c9d3cb;
-  --color-slate-400: #728279;
-  --color-slate-500: #566a60;
-  --color-slate-600: #4f6259;
-  --color-slate-700: #3a4c44;
-  --color-slate-800: #22332d;
-  --color-slate-900: #0f3b37;
 
   /* Rounder corners */
   --radius-lg: 0.875rem;
@@ -91,4 +121,86 @@ body {
 [style*="37, 211, 102"],
 [style*="#25D366" i] {
   background-color: #0f7a43 !important;
+}
+/* ---------- Glass (frosted, see-through surfaces) ---------- */
+/* Glass only looks like glass when there is colour behind it: see .app-aurora below. */
+@utility glass {
+  background-color: color-mix(in oklab, white var(--glass-alpha), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-border);
+}
+@utility glass-card {
+  background-color: color-mix(in oklab, white var(--glass-alpha), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--glass-shadow);
+}
+/* Dark glass, for surfaces on the brand colour (sidebar). */
+@utility glass-dark {
+  background-color: color-mix(in oklab, var(--color-forest-950) 78%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-color: rgb(255 255 255 / 0.08);
+}
+
+/* Soft light in the theme's colours behind the app. It never moves, so it costs nothing to draw. */
+.app-aurora {
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(42rem 28rem at 8% -6%, color-mix(in oklab, var(--color-amber-300) 38%, transparent), transparent 70%),
+    radial-gradient(38rem 30rem at 100% 0%, color-mix(in oklab, var(--color-forest-600) 22%, transparent), transparent 70%),
+    radial-gradient(40rem 26rem at 60% 110%, color-mix(in oklab, oklch(0.8 0.08 calc(var(--accent-h) + 40)) 30%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+
+/* ---------- AI orb (src/components/ui/AiOrb.jsx) ---------- */
+@keyframes ai-ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* A slowly turning rainbow edge, used around the AI prompt box while the AI is thinking. */
+@property --ai-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes ai-spin {
+  to {
+    --ai-angle: 360deg;
+  }
+}
+.ai-edge {
+  position: relative;
+  isolation: isolate;
+}
+.ai-edge::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from var(--ai-angle), #ff5fd2, #8b7bff, #5ee7ff, #ffb86b, #ff5fd2);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.ai-edge:focus-within::before {
+  opacity: 0.55;
+}
+.ai-edge[data-busy="true"]::before {
+  opacity: 0.9;
+  animation: ai-spin 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

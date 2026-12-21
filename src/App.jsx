@@ -13,6 +13,7 @@ import AiBuilder from "./pages/AiBuilder.jsx";
 import Editor from "./pages/Editor.jsx";
 import Menu from "./pages/Menu.jsx";
 import Orders from "./pages/Orders.jsx";
+import Enquiries from "./pages/Enquiries.jsx";
 import Preview from "./pages/Preview.jsx";
 import Share from "./pages/Share.jsx";
 import LandingAssistant from "./components/assistant/LandingAssistant.jsx";
@@ -31,6 +32,7 @@ export default function App() {
         <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/enquiries" element={<Enquiries />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/editor" element={<Editor />} />
           <Route path="/ai" element={<AiBuilder />} />

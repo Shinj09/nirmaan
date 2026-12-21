@@ -6,7 +6,10 @@ import { validateSite } from "../templates/schema.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 import LogoUploader from "../components/editor/LogoUploader.jsx";
 import SectionFields from "../components/editor/SectionFields.jsx";
+import SiteThemePicker from "../components/editor/SiteThemePicker.jsx";
+import SocialFields from "../components/editor/SocialFields.jsx";
 import { deleteBusinessImage } from "../utils/imageUpload.js";
+import { INDUSTRIES, INDUSTRY_IDS } from "../templates/industries.js";
 
 const SECTION_LABEL = {
   hero: "Top banner",
@@ -16,6 +19,15 @@ const SECTION_LABEL = {
   gallery: "Photo gallery",
   hours: "Opening hours",
   contact: "Contact section",
+  services: "Services or programmes",
+  steps: "Steps (process)",
+  team: "Team or teachers",
+  testimonials: "Reviews",
+  faq: "Questions and answers",
+  stats: "Key numbers",
+  notices: "Notices and events",
+  cta: "Call to action",
+  enquiry: "Enquiry form",
 };
 
 // Sections the owner can add. Starter text is neutral on purpose, so nothing untrue gets published by accident.
@@ -39,6 +51,42 @@ const NEW_SECTIONS = [
   {
     label: "+ Photo gallery",
     make: () => ({ type: "gallery", heading: "Gallery", images: [] }),
+  },
+  {
+    label: "+ Enquiry form",
+    make: () => ({ type: "enquiry", heading: "Send us a message", note: "We usually reply within one day.", kind: "enquiry", subjectOptions: [], askPreferredTime: false }),
+  },
+  {
+    label: "+ Services",
+    make: () => ({ type: "services", heading: "Our services", intro: "", items: [{ title: "First service", description: "Describe it.", price: "" }] }),
+  },
+  {
+    label: "+ Steps",
+    make: () => ({ type: "steps", heading: "How it works", items: [{ title: "First step", text: "" }, { title: "Second step", text: "" }, { title: "Third step", text: "" }] }),
+  },
+  {
+    label: "+ Team",
+    make: () => ({ type: "team", heading: "Our team", members: [{ name: "Name", role: "Role", bio: "", photoUrl: "" }] }),
+  },
+  {
+    label: "+ Reviews",
+    make: () => ({ type: "testimonials", heading: "What people say", items: [{ quote: "Write a real customer's words here.", name: "Customer name", role: "" }] }),
+  },
+  {
+    label: "+ Questions",
+    make: () => ({ type: "faq", heading: "Frequently asked questions", items: [{ question: "Your first question?", answer: "Write the answer." }] }),
+  },
+  {
+    label: "+ Key numbers",
+    make: () => ({ type: "stats", heading: "", items: [{ value: "10+", label: "Years of experience" }] }),
+  },
+  {
+    label: "+ Notices",
+    make: () => ({ type: "notices", heading: "Notices and events", items: [{ date: "", title: "First notice", text: "" }] }),
+  },
+  {
+    label: "+ Call to action",
+    make: () => ({ type: "cta", heading: "Ready to get started?", text: "", buttonText: "Contact us", buttonLink: "#contact" }),
   },
   {
     label: "+ Opening hours",
@@ -80,6 +128,11 @@ function collectImageUrls(config) {
   if (config.brand?.logoUrl) urls.add(config.brand.logoUrl);
   for (const s of config.sections || []) {
     if (s.type === "hero" && s.imageUrl) urls.add(s.imageUrl);
+    if (s.type === "team") {
+      for (const m of s.members || []) {
+        if (m.photoUrl) urls.add(m.photoUrl);
+      }
+    }
     if (s.type === "gallery") {
       for (const im of s.images || []) {
         if (im.url) urls.add(im.url);
@@ -124,8 +177,11 @@ export default function Editor() {
           .maybeSingle();
         if (siteRes.data) {
           setWebsite({ id: siteRes.data.id, is_published: siteRes.data.is_published });
-          setConfig(siteRes.data.config);
-          setSaved(JSON.stringify(siteRes.data.config));
+          // Fill in defaults for settings added after this website was saved (industry, button style...).
+          const checked = validateSite(siteRes.data.config);
+          const loaded = checked.ok ? checked.data : siteRes.data.config;
+          setConfig(loaded);
+          setSaved(JSON.stringify(loaded));
         }
         const prodRes = await supabase
           .from("products")
@@ -178,7 +234,7 @@ export default function Editor() {
   }
   function addSection(section) {
     setConfig((c) => {
-      if (c.sections.length >= 20) return c;
+      if (c.sections.length >= 24) return c;
       // Insert before the contact section if there is one.
       const at = c.sections.findIndex((s) => s.type === "contact");
       const next = [...c.sections];
@@ -295,13 +351,22 @@ export default function Editor() {
           </section>
 
           <section className="bg-white border rounded-xl p-5 space-y-4">
-            <h2 className="font-semibold">Colours and style</h2>
-            <div className="flex gap-6">
+            <Field label="What kind of website is this?" hint="Shops and restaurants get a cart. Schools and consultancies get enquiries instead.">
+              <select className={inputCls} value={config.industry} onChange={(e) => setConfig((c) => ({ ...c, industry: e.target.value }))}>
+                {INDUSTRY_IDS.map((id) => (
+                  <option key={id} value={id}>{INDUSTRIES[id].label}</option>
+                ))}
+              </select>
+            </Field>
+            <h2 className="font-semibold border-t pt-4">Theme</h2>
+            <p className="text-xs text-slate-500">Pick a ready-made look, then fine-tune the colours below if you like.</p>
+            <SiteThemePicker theme={config.theme} onChange={(patch) => setConfig((c) => ({ ...c, theme: { ...c.theme, ...patch } }))} />
+            <div className="flex gap-6 border-t pt-4">
               <Field label="Main colour">
-                <input type="color" className="h-10 w-16 border rounded-md" value={config.theme.primaryColor} onChange={(e) => setGroup("theme", "primaryColor", e.target.value)} />
+                <input type="color" className="h-10 w-16 border rounded-md" value={config.theme.primaryColor} onChange={(e) => setConfig((c) => ({ ...c, theme: { ...c.theme, primaryColor: e.target.value, preset: "" } }))} />
               </Field>
-              <Field label="Button colour">
-                <input type="color" className="h-10 w-16 border rounded-md" value={config.theme.accentColor} onChange={(e) => setGroup("theme", "accentColor", e.target.value)} />
+              <Field label="Highlight colour">
+                <input type="color" className="h-10 w-16 border rounded-md" value={config.theme.accentColor} onChange={(e) => setConfig((c) => ({ ...c, theme: { ...c.theme, accentColor: e.target.value, preset: "" } }))} />
               </Field>
             </div>
             <Field label="Font style">
@@ -341,7 +406,7 @@ export default function Editor() {
               ))}
             </div>
             <p className="text-xs text-slate-500">
-              Your menu items are managed on the <Link to="/menu" className="underline">Menu page</Link>. They appear before the contact section.
+              Your products, menu or programmes are managed on the <Link to="/menu" className="underline">Menu page</Link>. They appear before the contact section.
             </p>
           </section>
 
@@ -359,6 +424,11 @@ export default function Editor() {
             <Field label="Address">
               <input className={inputCls} maxLength={200} value={config.contact.address} onChange={(e) => setGroup("contact", "address", e.target.value)} />
             </Field>
+            <div className="space-y-2 border-t pt-4">
+              <h3 className="text-sm font-semibold">Social media</h3>
+              <p className="text-xs text-slate-500">Shown as icons in your contact section and footer.</p>
+              <SocialFields contact={config.contact} onChange={(kind, v) => setGroup("contact", kind, v)} inputCls={inputCls} />
+            </div>
           </section>
 
           <section className="bg-white border rounded-xl p-5 space-y-4">
