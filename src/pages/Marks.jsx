@@ -282,7 +282,7 @@ function MarksGrid({ assessment, students, business, userId, isAdmin, onBack, on
           })}
         </ul>
       )}
-      <div className="sticky bottom-4 flex items-center gap-3">
+      <div className="sticky bottom-[calc(var(--shell-bottom,0px)+1rem)] flex items-center gap-3">
         <button type="button" disabled={busy || !userId || changed.length === 0} onClick={save}
           className="rounded-xl bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg disabled:opacity-40">
           {busy ? "Saving..." : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "All saved"}

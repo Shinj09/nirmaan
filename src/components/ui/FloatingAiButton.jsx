@@ -84,9 +84,9 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
   const rest = spot
     ? {
         left: spot.side === "left" ? EDGE : "calc(100% - var(--orb) - " + EDGE + "px)",
-        top: "clamp(" + EDGE + "px, " + spot.y * 100 + "%, calc(100% - var(--orb) - 1.5rem))",
+        top: "clamp(" + EDGE + "px, " + spot.y * 100 + "%, calc(100% - var(--orb) - 1.5rem - var(--shell-bottom, 0px)))",
       }
-    : { left: "calc(100% - var(--orb) - " + EDGE + "px)", top: "calc(100% - var(--orb) - 1.5rem)" };
+    : { left: "calc(100% - var(--orb) - " + EDGE + "px)", top: "calc(100% - var(--orb) - 1.5rem - var(--shell-bottom, 0px))" };
   const style = drag ? { left: drag.x, top: drag.y, transition: "none" } : rest;
 
   return (
