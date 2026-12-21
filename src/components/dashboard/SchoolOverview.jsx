@@ -9,13 +9,10 @@ import { localDay } from "../../lib/people.js";
 import { classLabel } from "../../lib/school.js";
 import { schoolToday } from "../../lib/schoolOverview.js";
 import { CountUp, HoverCard, Item, Stagger } from "../ui/motion.jsx";
+import { Card } from "../ui/Card.jsx";
 
 // The Overview page for schools: who is in today, which classes still need attendance,
 // recent marks, and what is left to set up. Teachers see it too, without the admin-only links.
-
-function Card({ children, className = "" }) {
-  return <div className={"rounded-3xl border border-sage-200 bg-white p-6 shadow-sm " + className}>{children}</div>;
-}
 
 function Kpi({ icon: Icon, tone, label, value, caption, suffix = "" }) {
   return (

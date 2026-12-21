@@ -2,7 +2,7 @@ import { Moon, Sun } from "lucide-react";
 import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 import { resolveMode } from "../../lib/appearance.js";
 
-/** One tap between light and dark. "Auto" and colours stay in Appearance. */
+/** One tap between light and dark. "Auto" and colours are in Customise. */
 export default function ThemeToggle({ className = "" }) {
   const { appearance, update } = useAppearance();
   const dark = resolveMode(appearance.mode) === "dark";

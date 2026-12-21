@@ -7,14 +7,12 @@ import { buildSiteFromProfile } from "../templates/buildSiteFromProfile.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
 import AccountCard from "../components/settings/AccountCard.jsx";
 import TeamCard from "../components/settings/TeamCard.jsx";
+import { Card } from "../components/ui/Card.jsx";
 
 const TYPES = BUSINESS_TYPES;
 
 const input = "w-full rounded-xl border border-sage-300 bg-cream px-4 py-2.5 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
 
-function Card({ children, className = "" }) {
-  return <div className={"rounded-3xl border border-sage-200 bg-white p-6 shadow-sm " + className}>{children}</div>;
-}
 
 export default function Settings() {
   const { business, role, ready, refreshBusiness } = useOutletContext();
