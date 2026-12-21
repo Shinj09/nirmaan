@@ -1,64 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode,
-  Settings, LogOut, Menu as MenuIcon, X, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, Inbox, GraduationCap, Briefcase, Package, LayoutGrid,
-  BookOpen,
-  CalendarCheck,
-  ClipboardCheck,
-  Users,
+  LogOut, Menu as MenuIcon, X, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe, MoreHorizontal,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { takePendingInvite } from "../../lib/team.js";
+import { resolveMode } from "../../lib/appearance.js";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import AppearanceSync from "./AppearanceSync.jsx";
+import AlertsMenu from "./AlertsMenu.jsx";
+import CommandPalette from "./CommandPalette.jsx";
+import { bottomNavFor, navGroupsFor } from "./nav.js";
 import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
 
-// Schools and consultancies take enquiries, not orders, and call their list "Programmes" or "Services".
-// Staff handle orders and enquiries only, so the website and product tools are hidden from them.
-function navFor(business, role) {
-  const info = industryInfo(industryFromType(business?.business_type));
-  const school = industryFromType(business?.business_type) === "school";
-  if (role === "staff") {
-    return [
-      { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-      ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
-      { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
-      { to: "/attendance", label: "Attendance", icon: CalendarCheck },
-      ...(school ? SCHOOL_NAV : []),
-    ];
-  }
-  return [
-    { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-    ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders" }] : []),
-    { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries" },
-    { to: "/menu", label: info.itemsNav, icon: ITEM_ICON[industryFromType(business?.business_type)] },
-    { to: "/people", label: "People", icon: Users },
-    { to: "/attendance", label: "Attendance", icon: CalendarCheck },
-    ...(school ? SCHOOL_NAV : []),
-    ...NAV_TOOLS,
-  ];
-}
-
-const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap, consultancy: Briefcase, general: LayoutGrid };
-
-const SCHOOL_NAV = [
-  { to: "/classes", label: "Classes", icon: BookOpen },
-  { to: "/marks", label: "Marks", icon: ClipboardCheck },
-];
-
-const NAV_TOOLS = [
-  { to: "/editor", label: "Website editor", icon: Palette },
-  { to: "/ai", label: "AI builder", icon: Sparkles },
-  { to: "/share", label: "Share and QR", icon: QrCode },
-];
-const NAV_ACCOUNT = [{ to: "/settings", label: "Settings", icon: Settings }];
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const SHORTCUT = isMac ? "⌘K" : "Ctrl K";
 
 function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
   const count = item.badge ? badges[item.badge] || 0 : 0;
@@ -105,54 +67,61 @@ function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogo
   const linkProps = { pillId, badges, onNavigate, iconsOnly };
   return (
     <div className="light-zone glass-dark flex h-full flex-col border-r text-sage-100">
-      <div className={"flex items-center gap-3 pb-6 pt-7 " + (iconsOnly ? "flex-col px-3" : "px-6")}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950" aria-hidden={iconsOnly ? undefined : true}>N</span>
+      <div className={"flex items-center gap-3 pb-5 pt-6 " + (iconsOnly ? "justify-center px-3" : "px-6")}>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950" aria-hidden="true">N</span>
         {!iconsOnly && (
           <div className="min-w-0 flex-1">
             <p className="font-bold leading-tight tracking-wide text-white">NIRMAAN</p>
             <p className="text-xs text-sage-300">Business dashboard</p>
           </div>
         )}
-        <ThemeToggle className={"hidden text-sage-200 lg:grid " + (iconsOnly ? "" : "-mr-2")} />
       </div>
 
-      <nav className={"space-y-1 " + (iconsOnly ? "px-3" : "px-4")} aria-label="Main">
-        {navFor(business, role).map((item) => (
-          <SideLink key={item.to} item={item} {...linkProps} />
-        ))}
-      </nav>
-
-      {iconsOnly ? <hr className="mx-4 my-5 border-white/10" /> : (
-        <p className="mt-7 px-6 text-xs font-semibold uppercase tracking-widest text-sage-300/70">Account</p>
-      )}
-      <nav className={"space-y-1 " + (iconsOnly ? "px-3" : "mt-2 px-4")} aria-label="Account">
-        {NAV_ACCOUNT.map((item) => (
-          <SideLink key={item.to} item={item} {...linkProps} />
-        ))}
-        <button
-          type="button"
-          onClick={onAppearance}
-          title={iconsOnly ? "Customise" : undefined}
-          aria-label={iconsOnly ? "Customise" : undefined}
-          className={"flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-medium text-sage-200 transition-colors hover:bg-forest-800 " + (iconsOnly ? "justify-center" : "px-4 py-2.5")}
-        >
-          <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" /> {!iconsOnly && "Customise"}
-        </button>
-        {onToggleIcons && (
-          <button
-            type="button"
-            onClick={onToggleIcons}
-            title={iconsOnly ? "Show names in the sidebar" : undefined}
-            aria-label={iconsOnly ? "Show names in the sidebar" : undefined}
-            className={"hidden min-h-11 w-full items-center gap-3 rounded-xl text-sm font-medium text-sage-200 transition-colors hover:bg-forest-800 lg:flex " + (iconsOnly ? "justify-center" : "px-4 py-2.5")}
-          >
-            {iconsOnly ? <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden="true" /> : <><PanelLeftClose className="h-[18px] w-[18px]" aria-hidden="true" /> Icons only</>}
-          </button>
-        )}
-      </nav>
+      {/* Scrolls on short screens so the account card below always stays in view. */}
+      <div className={"min-h-0 flex-1 overflow-y-auto pb-3 " + (iconsOnly ? "px-3" : "px-4")}>
+        {navGroupsFor(business, role).map((group, gi) => {
+          const last = group.label === "Account";
+          return (
+            <nav key={group.label ?? "top"} aria-label={group.label ?? "Main"} className={gi > 0 ? (iconsOnly ? "mt-3 border-t border-white/10 pt-3" : "mt-5") : ""}>
+              {group.label && !iconsOnly && (
+                <p className="mb-1.5 px-4 text-[11px] font-semibold uppercase tracking-widest text-sage-300/80">{group.label}</p>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map((item) => (
+                  <SideLink key={item.to} item={item} {...linkProps} />
+                ))}
+                {last && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onAppearance}
+                      title={iconsOnly ? "Customise" : undefined}
+                      aria-label={iconsOnly ? "Customise" : undefined}
+                      className={"flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-medium text-sage-200 transition-colors hover:bg-forest-800 " + (iconsOnly ? "justify-center" : "px-4 py-2.5")}
+                    >
+                      <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" /> {!iconsOnly && "Customise"}
+                    </button>
+                    {onToggleIcons && (
+                      <button
+                        type="button"
+                        onClick={onToggleIcons}
+                        title={iconsOnly ? "Show names in the sidebar" : undefined}
+                        aria-label={iconsOnly ? "Show names in the sidebar" : undefined}
+                        className={"hidden min-h-11 w-full items-center gap-3 rounded-xl text-sm font-medium text-sage-200 transition-colors hover:bg-forest-800 lg:flex " + (iconsOnly ? "justify-center" : "px-4 py-2.5")}
+                      >
+                        {iconsOnly ? <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden="true" /> : <><PanelLeftClose className="h-[18px] w-[18px]" aria-hidden="true" /> Icons only</>}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </nav>
+          );
+        })}
+      </div>
 
       {iconsOnly ? (
-        <div className="mt-auto grid justify-items-center gap-2 p-3">
+        <div className="grid justify-items-center gap-2 p-3">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-sage-200 text-sm font-bold text-forest-900" title={(business?.name || "") + " · " + email}>
             {initials}
           </span>
@@ -161,7 +130,7 @@ function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogo
           </button>
         </div>
       ) : (
-      <div className="mt-auto p-4">
+      <div className="p-4 pt-1">
         <div className="space-y-3 rounded-2xl bg-forest-800/80 p-4">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-200 text-sm font-bold text-forest-900">
@@ -173,8 +142,9 @@ function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogo
             </div>
           </div>
           <button
+            type="button"
             onClick={onLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-forest-900 py-2 text-xs font-medium text-sage-100 hover:bg-forest-950"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-forest-900 text-sm font-medium text-sage-100 hover:bg-forest-950"
           >
             <LogOut className="h-4 w-4" /> Log out
           </button>
@@ -197,6 +167,7 @@ export default function AppShell() {
   const [open, setOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
+  const [searchOpen, setSearchOpen] = useState(false);
   const [assistantSide, setAssistantSide] = useState(/** @type {null | "left" | "right"} */ (null));
 
   const loadBusiness = useCallback(async () => {
@@ -260,32 +231,83 @@ export default function AppShell() {
   }, [waiting]);
   const sidebarProps = { business, role, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
   const iconsOnly = appearance.sidebar === "icons";
+  const ordering = industryInfo(industryFromType(business?.business_type)).ordering;
+  const groups = useMemo(() => navGroupsFor(business, role), [business, role]);
+  // The editor is a workspace with its own bars, so the phone's bottom bar steps aside there.
+  const showBottomNav = location.pathname !== "/editor";
+  const dark = resolveMode(appearance.mode) === "dark";
+
+  // Ctrl+K / Cmd+K opens search from anywhere in the dashboard.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Only real pages and actions that already work; nothing here is a placeholder.
+  const commands = useMemo(() => {
+    const pages = groups.flatMap((g) =>
+      g.items.map((item) => ({
+        id: "go" + item.to, label: item.label, group: g.label ?? "Page", icon: item.icon, keywords: item.keywords,
+        run: () => navigate(item.to),
+      })),
+    );
+    const actions = [
+      { id: "customise", label: "Customise the look", group: "Action", icon: SlidersHorizontal, keywords: "appearance theme colours colors font text size density", run: () => setAppearanceOpen(true) },
+      {
+        id: "mode", label: dark ? "Switch to light mode" : "Switch to dark mode", group: "Action", icon: dark ? Sun : Moon, keywords: "dark light night theme",
+        run: () => updateAppearance({ mode: dark ? "light" : "dark" }),
+      },
+      ...(location.pathname !== "/ai" && business
+        ? [{ id: "assistant", label: "Ask the assistant", group: "Action", icon: Bot, keywords: "ai help chat question", run: () => setAssistantSide("right") }]
+        : []),
+      ...(business?.is_published && business?.slug
+        ? [{ id: "site", label: "View my live website", group: "Action", icon: Globe, keywords: "public site open", run: () => window.open("/s/" + business.slug, "_blank", "noopener") }]
+        : []),
+      { id: "logout", label: "Log out", group: "Action", icon: LogOut, keywords: "sign out exit", run: handleLogout },
+    ];
+    return [...pages, ...actions];
+    // handleLogout is recreated each render but only reads stable values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, dark, business, location.pathname, navigate, updateAppearance]);
+
+  const searchButton = (
+    <button
+      type="button"
+      onClick={() => setSearchOpen(true)}
+      aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
+      className="flex min-h-11 w-full max-w-sm items-center gap-3 rounded-xl border border-sage-200 bg-white/70 px-3.5 text-sm text-slate-500 transition-colors hover:border-sage-300 hover:text-slate-700"
+    >
+      <Search className="h-4 w-4" aria-hidden="true" />
+      <span className="flex-1 text-left">Search pages and actions</span>
+      <kbd className="rounded-md border border-sage-200 bg-sage-100 px-1.5 py-0.5 font-sans text-[11px] font-medium text-slate-500">{SHORTCUT}</kbd>
+    </button>
+  );
 
   return (
-    <div className="app-shell app-aurora min-h-screen text-slate-900">
+    <div className="app-shell app-aurora min-h-screen text-slate-900" data-bottom-nav={showBottomNav ? "on" : undefined}>
       <AppearanceSync />
       <aside className={"fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 lg:block " + (iconsOnly ? "w-20" : "w-64")}>
         <SidebarBody pillId="nav-pill-desktop" iconsOnly={iconsOnly}
           onToggleIcons={() => updateAppearance({ sidebar: iconsOnly ? "full" : "icons" })} {...sidebarProps} />
       </aside>
 
-      <header className="light-zone glass-dark sticky top-0 z-30 flex items-center justify-between px-4 py-3 text-white lg:hidden">
-        <button onClick={() => setOpen(true)} aria-label="Open menu" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
-          <MenuIcon className="h-6 w-6" />
+      {/* Phone and tablet bar. h-16 matches the desktop bar, so pages can stick below either with top-16. */}
+      <header className="light-zone glass-dark sticky top-0 z-30 flex h-16 items-center gap-1 px-2 text-white lg:hidden">
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
+          <MenuIcon className="h-6 w-6" aria-hidden="true" />
         </button>
-        <span className="font-bold tracking-wide">NIRMAAN</span>
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setAppearanceOpen(true)} aria-label="Customise" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
-            <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <ThemeToggle />
-          <Link to="/orders" aria-label="Orders" className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
-          <ShoppingBag className="h-6 w-6" />
-          {newOrders + newEnquiries > 0 && (
-            <span className="absolute right-0.5 top-0.5 rounded-full bg-red-500 px-1.5 text-[10px] font-semibold">{newOrders + newEnquiries}</span>
-          )}
-          </Link>
-        </div>
+        <span className="flex-1 truncate px-1 font-bold tracking-wide">NIRMAAN</span>
+        <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search pages and actions" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
+          <Search className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <ThemeToggle />
+        <AlertsMenu business={business} ordering={ordering} count={newOrders + newEnquiries} />
       </header>
 
       <AnimatePresence>
@@ -310,7 +332,7 @@ export default function AppShell() {
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Close menu"
-                className="absolute right-3 top-4 z-10 rounded-lg p-1.5 text-sage-200 hover:bg-forest-800"
+                className="absolute right-2 top-5 z-10 grid h-11 w-11 place-items-center rounded-lg text-sage-200 hover:bg-forest-800"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -320,7 +342,15 @@ export default function AppShell() {
         )}
       </AnimatePresence>
 
-      <div className={"transition-[padding] duration-200 " + (iconsOnly ? "lg:pl-20" : "lg:pl-64")}>
+      <div className={"transition-[padding] duration-200 " + (iconsOnly ? "lg:pl-20" : "lg:pl-64") + (showBottomNav ? " pb-[var(--shell-bottom)] lg:pb-0" : "")}>
+        {/* Desktop bar: search, light/dark and alerts. */}
+        <header className="sticky top-0 z-20 hidden h-16 items-center gap-3 border-b border-sage-200 bg-cream/85 px-8 backdrop-blur-md lg:flex">
+          {searchButton}
+          <div className="ml-auto flex items-center gap-1 text-slate-600">
+            <ThemeToggle className="hover:!bg-sage-100" />
+            <AlertsMenu business={business} ordering={ordering} count={newOrders + newEnquiries} tone="light" />
+          </div>
+        </header>
         <div className="app-content">
           <motion.div
             key={location.pathname}
@@ -333,6 +363,43 @@ export default function AppShell() {
         </div>
       </div>
 
+      {showBottomNav && (
+        <nav
+          aria-label="Quick"
+          className="light-zone glass-dark fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/10 pb-[env(safe-area-inset-bottom)] text-sage-200 lg:hidden"
+        >
+          {bottomNavFor(groups).map((item) => {
+            const Icon = item.icon;
+            const count = item.badge ? badges[item.badge] || 0 : 0;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/dashboard"}
+                aria-label={count ? `${item.label}, ${count} new` : undefined}
+                className={({ isActive }) =>
+                  "relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium " + (isActive ? "text-amber-400" : "hover:text-white")
+                }
+              >
+                <span className="relative">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  {count > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold leading-4 text-white" aria-hidden="true">
+                      {count > 99 ? "99+" : count}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate px-1">{item.label}</span>
+              </NavLink>
+            );
+          })}
+          <button type="button" onClick={() => setOpen(true)} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium hover:text-white">
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+            More
+          </button>
+        </nav>
+      )}
+
       <FloatingAiButton
         label={assistantSide ? "Close the assistant" : "Open the assistant"}
         onOpen={(side) => setAssistantSide((open) => (open ? null : side))}
@@ -344,6 +411,7 @@ export default function AppShell() {
         )}
       </AnimatePresence>
       <AppearanceDialog open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
+      <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} commands={commands} />
     </div>
   );
 }

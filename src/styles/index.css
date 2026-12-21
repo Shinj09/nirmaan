@@ -24,6 +24,7 @@
   --paper-h: 90;
   --neutral-h: 160;
   --glass-alpha: 68%;
+  --glass-dark-alpha: 78%;
   --glass-blur: 18px;
   --glass-border: rgb(255 255 255 / 0.65);
   --glass-shadow: 0 1px 2px rgb(20 30 30 / 0.05), 0 18px 40px -20px rgb(20 40 40 / 0.28);
@@ -37,7 +38,14 @@
 :root[data-theme="studio"] { --brand-h: 262; --brand-c: 0.32; --accent-h: 55; --accent-c: 1.45; --paper-h: 255; --neutral-h: 258; }
 :root[data-theme="indigo"] { --brand-h: 278; --brand-c: 1.7; --accent-h: 255; --accent-c: 1.35; --paper-h: 270; --neutral-h: 272; }
 /* Glass switched off: the same surfaces, solid. */
-:root[data-glass="off"] { --glass-alpha: 100%; --glass-blur: 0px; }
+:root[data-glass="off"] { --glass-alpha: 100%; --glass-dark-alpha: 100%; --glass-blur: 0px; }
+
+/* ---------- App shell ---------- */
+/* Height of the phone's bottom bar, so pages, sticky footers and the AI button stay above it. */
+.app-shell { --shell-bottom: 0px; }
+@media (max-width: 1023.98px) {
+  .app-shell[data-bottom-nav="on"] { --shell-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+}
 
 /* ---------- Customise: text size, density, motion ---------- */
 /* Large text scales everything measured in rem (text, spacing, buttons) by one step. */
@@ -200,6 +208,10 @@ body {
 :root[data-mode="dark"] .app-shell [class*="bg-white"]:not(.light-zone, .light-zone *) {
   background-color: color-mix(in oklab, var(--dark-surface) 92%, transparent);
 }
+/* Popups float over the page, so they must be fully solid or the text behind shows through. */
+:root[data-mode="dark"] .app-shell .surface-solid:not(.light-zone, .light-zone *) {
+  background-color: var(--dark-surface);
+}
 /* Brand-coloured text (headings, links) would be too dark: use a light tint of the brand. */
 :root[data-mode="dark"] .app-shell :is(.text-forest-950, .text-forest-900, .text-forest-800, .text-forest-700, .text-forest-600):not(.light-zone, .light-zone *, [class*="bg-amber"]) {
   color: oklch(0.86 calc(0.06 * var(--brand-c)) var(--brand-h));
@@ -236,7 +248,7 @@ body {
 }
 /* Dark glass, for surfaces on the brand colour (sidebar). */
 @utility glass-dark {
-  background-color: color-mix(in oklab, var(--color-forest-950) 78%, transparent);
+  background-color: color-mix(in oklab, var(--color-forest-950) var(--glass-dark-alpha), transparent);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   border-color: rgb(255 255 255 / 0.08);

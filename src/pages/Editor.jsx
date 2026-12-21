@@ -308,7 +308,7 @@ export default function Editor() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-20 bg-white border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="surface-solid sticky top-16 z-20 bg-white border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <Link to="/dashboard" className="text-sm underline">&larr; Dashboard</Link>
           <h1 className="font-bold">Website editor</h1>
@@ -488,7 +488,7 @@ export default function Editor() {
           </section>
         </div>
 
-        <div className={(tab === "preview" ? "block" : "hidden") + " lg:block lg:sticky lg:top-20 lg:self-start space-y-3"}>
+        <div className={(tab === "preview" ? "block" : "hidden") + " lg:block lg:sticky lg:top-38 lg:self-start space-y-3"}>
           <div className="flex gap-2">
             {[["desktop", "Desktop"], ["mobile", "Mobile"]].map(([key, label]) => (
               <button
