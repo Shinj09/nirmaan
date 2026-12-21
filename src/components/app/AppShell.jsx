@@ -11,6 +11,7 @@ import { useAuth } from "../../contexts/AuthContext.jsx";
 import { takePendingInvite } from "../../lib/team.js";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
+import AssistantPanel from "../assistant/AssistantPanel.jsx";
 
 // Schools and consultancies take enquiries, not orders, and call their list "Programmes" or "Services".
 // Staff handle orders and enquiries only, so the website and product tools are hidden from them.
@@ -143,6 +144,7 @@ export default function AppShell() {
   const [newEnquiries, setNewEnquiries] = useState(0);
   const [open, setOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [assistantSide, setAssistantSide] = useState(/** @type {null | "left" | "right"} */ (null));
 
   const loadBusiness = useCallback(async () => {
     const { data } = await supabase
@@ -269,7 +271,16 @@ export default function AppShell() {
         </div>
       </div>
 
-      {role !== "staff" && <FloatingAiButton label="Open the AI builder" onOpen={() => navigate("/ai")} hidden={location.pathname === "/ai"} />}
+      <FloatingAiButton
+        label={assistantSide ? "Close the assistant" : "Open the assistant"}
+        onOpen={(side) => setAssistantSide((open) => (open ? null : side))}
+        hidden={location.pathname === "/ai"}
+      />
+      <AnimatePresence>
+        {assistantSide && business && location.pathname !== "/ai" && (
+          <AssistantPanel key="assistant" business={business} role={role} side={assistantSide} onClose={() => setAssistantSide(null)} />
+        )}
+      </AnimatePresence>
       <AppearanceDialog open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
     </div>
   );

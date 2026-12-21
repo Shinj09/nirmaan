@@ -67,6 +67,15 @@ export default function Menu() {
     load();
   }, [user.id]);
 
+  // The assistant can add or change items while this page is open: show its changes at once.
+  useEffect(() => {
+    if (!business) return;
+    const refresh = () => loadProducts(business.id);
+    window.addEventListener("nirmaan:items-changed", refresh);
+    return () => window.removeEventListener("nirmaan:items-changed", refresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [business?.id]);
+
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
   }

@@ -450,6 +450,12 @@ entrypoint = "./functions/ai-builder/index.ts"
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/ai-builder/*.html" ]
 
+[functions.assistant]
+enabled = true
+verify_jwt = false
+import_map = "./functions/assistant/deno.json"
+entrypoint = "./functions/assistant/index.ts"
+
 [functions.ask-nirmaan]
 enabled = true
 verify_jwt = false

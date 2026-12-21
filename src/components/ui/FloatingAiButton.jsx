@@ -109,7 +109,7 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
           justDragged.current = false;
           return;
         }
-        onOpen();
+        onOpen(spot?.side ?? "right");
       }}
       aria-label={label}
       title={label}
