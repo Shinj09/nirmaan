@@ -1,0 +1,40 @@
+# Runs automatically on GitHub for every push and pull request.
+# A red X on GitHub means one of these checks failed: click it to see which.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Lint, type check, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+
+  database:
+    name: Database security tests (RLS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      # Starts a throw-away local database inside GitHub's machine and applies
+      # every file in supabase/migrations. It never touches the real project.
+      - run: supabase db start
+      - run: supabase test db
