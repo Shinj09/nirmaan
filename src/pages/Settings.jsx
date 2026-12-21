@@ -5,6 +5,8 @@ import { motion } from "motion/react";
 import { supabase } from "../lib/supabase.js";
 import { buildSiteFromProfile } from "../templates/buildSiteFromProfile.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
+import AccountCard from "../components/settings/AccountCard.jsx";
+import TeamCard from "../components/settings/TeamCard.jsx";
 
 const TYPES = BUSINESS_TYPES;
 
@@ -15,7 +17,8 @@ function Card({ children, className = "" }) {
 }
 
 export default function Settings() {
-  const { business, ready, refreshBusiness } = useOutletContext();
+  const { business, role, ready, refreshBusiness } = useOutletContext();
+  const isAdmin = role === "owner" || role === "admin";
   const [form, setForm] = useState({ name: "", business_type: "other", description: "", location: "", phone: "" });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -115,8 +118,18 @@ export default function Settings() {
     <Stagger className="mx-auto max-w-3xl space-y-6 p-6">
       <Item>
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-sm text-slate-600">Your business details and website status.</p>
+        <p className="text-sm text-slate-600">{isAdmin ? "Your business, website, team and login." : "Your login and your team."}</p>
       </Item>
+
+      <Item>
+        <AccountCard />
+      </Item>
+
+      <Item>
+        <TeamCard business={business} role={role} onLeft={() => window.location.assign("/dashboard")} />
+      </Item>
+
+      {isAdmin && (<>
 
       <Item>
         <Card>
@@ -172,6 +185,7 @@ export default function Settings() {
           )}
         </Card>
       </Item>
+      </>)}
     </Stagger>
   );
 }
