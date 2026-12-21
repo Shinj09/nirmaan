@@ -1,4 +1,5 @@
 import ImageField from "./ImageField.jsx";
+import LinkPicker from "./LinkPicker.jsx";
 import IndustryFields, { INDUSTRY_SECTION_TYPES } from "./IndustryFields.jsx";
 
 const inputCls = "w-full border rounded-md px-3 py-2 text-sm";
@@ -21,10 +22,10 @@ function HeadingField({ s, set }) {
   );
 }
 
-export default function SectionFields({ s, i, setSection, businessId }) {
+export default function SectionFields({ s, i, setSection, businessId, hasEnquiry = false }) {
   const set = (field, value) => setSection(i, field, value);
 
-  if (INDUSTRY_SECTION_TYPES.includes(s.type)) return <IndustryFields s={s} set={set} businessId={businessId} />;
+  if (INDUSTRY_SECTION_TYPES.includes(s.type)) return <IndustryFields s={s} set={set} businessId={businessId} hasEnquiry={hasEnquiry} />;
 
   if (s.type === "hero") {
     return (
@@ -36,12 +37,7 @@ export default function SectionFields({ s, i, setSection, businessId }) {
         <Field label="Button text (leave empty for no button)">
           <input className={inputCls} maxLength={40} value={s.buttonText} onChange={(e) => set("buttonText", e.target.value)} />
         </Field>
-        <Field
-          label="Button link"
-          hint="Use #contact to jump to contact, https://wa.me/977XXXXXXXXXX for WhatsApp, or tel:98XXXXXXXX to call."
-        >
-          <input className={inputCls} value={s.buttonLink} onChange={(e) => set("buttonLink", e.target.value)} />
-        </Field>
+        {s.buttonText && <LinkPicker value={s.buttonLink} onChange={(v) => set("buttonLink", v)} hasEnquiry={hasEnquiry} />}
         <ImageField
           label="Background photo (optional)"
           businessId={businessId}
