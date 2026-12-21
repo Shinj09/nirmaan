@@ -1,0 +1,53 @@
+import { Suspense, lazy } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./contexts/AuthContext.jsx";
+import ProtectedRoute from "./components/common/ProtectedRoute.jsx";
+const AppShell = lazy(() => import("./components/app/AppShell.jsx"));
+const Home = lazy(() => import("./pages/Home.jsx"));
+const Login = lazy(() => import("./pages/Login.jsx"));
+const Register = lazy(() => import("./pages/Register.jsx"));
+const Privacy = lazy(() => import("./pages/Privacy.jsx"));
+const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
+const Settings = lazy(() => import("./pages/Settings.jsx"));
+const AiBuilder = lazy(() => import("./pages/AiBuilder.jsx"));
+const Editor = lazy(() => import("./pages/Editor.jsx"));
+const Menu = lazy(() => import("./pages/Menu.jsx"));
+const Orders = lazy(() => import("./pages/Orders.jsx"));
+const Enquiries = lazy(() => import("./pages/Enquiries.jsx"));
+const Preview = lazy(() => import("./pages/Preview.jsx"));
+const Share = lazy(() => import("./pages/Share.jsx"));
+const LandingAssistant = lazy(() => import("./components/assistant/LandingAssistant.jsx"));
+
+import PageLoading from "./components/common/PageLoading.jsx";
+
+// Everything except the public business websites. It is loaded only when needed,
+// so website visitors never download login, dashboard, editor or AI builder code.
+export default function AuthedApp() {
+  return (
+    <AuthProvider>
+      <Suspense fallback={<PageLoading />}>
+      <Routes>
+        <Route path="/" element={<><Home /><LandingAssistant /></>} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/privacy" element={<Privacy />} />
+
+        {/* Everything below needs a login and shares the sidebar layout */}
+        <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/enquiries" element={<Enquiries />} />
+          <Route path="/menu" element={<Menu />} />
+          <Route path="/editor" element={<Editor />} />
+          <Route path="/ai" element={<AiBuilder />} />
+          <Route path="/share" element={<Share />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/preview" element={<Preview />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      </Suspense>
+    </AuthProvider>
+  );
+}

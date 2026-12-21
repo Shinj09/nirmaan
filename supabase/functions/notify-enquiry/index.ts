@@ -1,0 +1,84 @@
+// @ts-nocheck
+// Sends a phone/computer alert (Web Push) to a business's team when a new enquiry arrives.
+//
+// Called by the public website right after submit_enquiry succeeds, with only the new enquiry's id.
+// Safe to call without a login because:
+//  - the id is a random UUID that only the sender's browser knows;
+//  - claim_enquiry_alert() works once per enquiry and only within 10 minutes of it being sent;
+//  - the reply never says whether anything was sent, and contains no enquiry data.
+// It also answers {"action":"key"} with the PUBLIC VAPID key the dashboard needs to subscribe.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function reply(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
+
+const TITLES: Record<string, string> = {
+  admission: "New admission enquiry",
+  consultation: "New consultation request",
+  enquiry: "New enquiry",
+};
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+
+  const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
+  const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
+  const subject = Deno.env.get("VAPID_SUBJECT") ?? "mailto:alerts@nirmaan.invalid";
+  const input = await req.json().catch(() => null);
+
+  if (input?.action === "key") {
+    return publicKey ? reply({ publicKey }) : reply({ error: "Alerts are not set up yet." }, 503);
+  }
+  if (!publicKey || !privateKey) return reply({ ok: true }); // not set up: the enquiry itself is already saved
+  if (typeof input?.id !== "string" || !UUID.test(input.id)) return reply({ error: "Bad request" }, 400);
+
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: alert, error } = await admin.rpc("claim_enquiry_alert", { p_id: input.id });
+    if (error) {
+      console.error("claim error", error.message);
+      return reply({ ok: true });
+    }
+    if (!alert || !Array.isArray(alert.devices) || alert.devices.length === 0) return reply({ ok: true });
+
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+    const payload = JSON.stringify({
+      title: TITLES[alert.kind] ?? TITLES.enquiry,
+      body: [alert.name, alert.subject].filter(Boolean).join(" · ").slice(0, 140),
+      url: "/enquiries",
+      tag: "enquiry-" + input.id,
+    });
+
+    const gone: string[] = [];
+    await Promise.all(
+      alert.devices.slice(0, 50).map(async (d: any) => {
+        try {
+          await webpush.sendNotification(
+            { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
+            payload,
+            { TTL: 60 * 60 * 24, urgency: "high", timeout: 8000 },
+          );
+        } catch (e) {
+          // 404/410: the browser removed this subscription, so stop sending to it.
+          if (e?.statusCode === 404 || e?.statusCode === 410) gone.push(d.endpoint);
+          else console.error("push failed", e?.statusCode ?? String(e).slice(0, 120));
+        }
+      }),
+    );
+    if (gone.length) await admin.rpc("forget_push_endpoints", { p_endpoints: gone });
+    return reply({ ok: true });
+  } catch (e) {
+    console.error("notify failed", String(e).slice(0, 200));
+    return reply({ ok: true });
+  }
+});

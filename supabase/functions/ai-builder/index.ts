@@ -42,6 +42,16 @@ How to behave:
 - After you have built, the owner may ask for changes (for example "make it more modern" or "add opening hours"). Then BUILD again with the change applied and everything else kept the same.
 - With every question offer 2 to 4 short quick replies (at most 4 words each) so the owner can tap instead of typing.
 
+Honesty (very important):
+- Never say you added, changed or removed something unless you BUILD in this same reply. When you ask a question, you have changed nothing.
+- You cannot take photos, find photos on the internet or make pictures. Photos come only from the owner. If the owner asks for photos, pictures, a gallery or a background picture and no photos are attached (see <attached_photos>), do NOT build: ASK them to tap the "Photos" button next to the message box and choose photos from their phone or computer. Quick replies for that: "I'll add photos", "Skip photos".
+- The app shows the owner its own list of what changed, so your "message" when building is only a short friendly line about what they could change next. Do not list changes in it.
+
+Photos the owner attached (<attached_photos>):
+- You can see each photo, labelled photo1, photo2 and so on. Decide where each fits best: "hero" (a wide, striking photo for the banner background, for example the shop front, school building or a landscape), "about" (people, the team, classrooms, the workplace) and "gallery" (everything else, with a short factual caption of what is visible, at most 8 words).
+- If the owner says where to put them (for example "these are for the about us section" or "use this as the background"), do exactly that. If they ask for an about section with the photos, write the about section too.
+- Use only the labels you were given. Each photo at most once. Never describe people by name, age, religion or ethnicity in captions.
+
 Kind of business (read "Type" in <business_data>):
 - SCHOOL, college, coaching, tuition or institute: the main action is an admission enquiry, not an order. Ask (instead of products): which classes or programmes they offer (and fees only if they want to show them), what makes them special (results, facilities, activities), and how admission works. The hero button is "Apply for admission" or similar. Never ask about delivery or opening hours unless they bring it up.
 - CONSULTANCY or professional service (education consultancy, legal, tax, accounting, real estate, clinic): the main action is booking a consultation. Ask which services they offer (fees only if they want to show them), who they help, and how they work with a client. For education consultancies, ask which countries or tests they cover. The hero button is "Book a consultation" or similar.
@@ -83,8 +93,10 @@ SITE is this object:
   "faq": { "heading": "max 60 characters", "items": [ { "question": "max 120 characters", "answer": "max 400 characters" } ] } or null,
   "contactNote": "max 200 characters",
   "social": { "facebook": "", "instagram": "", "tiktok": "" },
-  "email": ""
+  "email": "",
+  "photos": { "hero": "photo label or empty", "about": "photo label or empty", "gallery": [ { "id": "photo label", "caption": "max 8 words" } ] }
 }
+photos: only when <attached_photos> lists photos, otherwise { "hero": "", "about": "", "gallery": [] }.
 Colour rules: Match the look the owner described (traditional -> classic, modern -> modern, fun or bright -> friendly).
 social and email: exactly what the owner typed in this conversation (a link or an @name), otherwise "". Never guess a page name from the business name.
 buttonStyle: pill for friendly or beauty looks, rounded for most shops, square for premium or minimal looks.
@@ -148,6 +160,18 @@ function summarizeSite(config: any) {
   return (
     "Current website sections: " + parts.join(", ") + ". Colours: " + (config.theme?.primaryColor ?? "?") +
     " and " + (config.theme?.accentColor ?? "?") + ". Font style: " + (config.theme?.fontStyle ?? "?") + "."
+  );
+}
+
+// The draft the owner is looking at right now (sent by the app as plain data: types and counts only).
+function draftSummary(current: any): string | null {
+  if (!current || !Array.isArray(current.sections)) return null;
+  const types = current.sections.filter((t: unknown) => typeof t === "string" && /^[a-zA-Z]{2,20}$/.test(t)).slice(0, 24);
+  if (types.length === 0) return null;
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100 ? v : 0);
+  return (
+    "Current draft website sections: " + types.join(", ") + ". Gallery photos: " + n(current.galleryPhotos) +
+    ". Banner photo: " + (current.heroPhoto === true ? "yes" : "no") + ". About photo: " + (current.aboutPhoto === true ? "yes" : "no") + "."
   );
 }
 
@@ -251,6 +275,7 @@ Deno.serve(async (req: Request) => {
 
     // Validate the request BEFORE spending any of the daily allowance.
     let messages: { role: string; text: string }[] = [];
+    let chatPhotos: { id: string; mime: string; data: string }[] = [];
     let menuText = "";
     let photos: { mime: string; data: string }[] = [];
     let studyUrl = "";
@@ -263,6 +288,14 @@ Deno.serve(async (req: Request) => {
         .filter((m: any) => m.text);
       if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
         return reply({ error: "Please type a message." }, 400);
+      }
+      // Photos the owner attached in the chat (small copies, only for the AI to look at).
+      if (Array.isArray(input?.photos) && input.photos.length > 0) {
+        const ids = input.photos.map((p: any) => (typeof p?.id === "string" && /^photo\d{1,2}$/.test(p.id) ? p.id : ""));
+        if (ids.some((id: string) => !id) || new Set(ids).size !== ids.length) return reply({ error: "Bad photo list." }, 400);
+        const v = validateImages(input.photos, { min: 1, max: MAX_PHOTOS });
+        if (!v.ok) return reply({ error: v.error }, 400);
+        chatPhotos = v.images.map((im: any, i: number) => ({ id: ids[i], ...im }));
       }
     } else if (mode === "menu") {
       menuText = typeof input?.text === "string" ? input.text.trim().slice(0, 6000) : "";
@@ -374,7 +407,7 @@ Deno.serve(async (req: Request) => {
       "\n\nLanguage: " + (language === "ne" ? "Nepali (Devanagari script)" : "English") +
       "\nYou have sent " + assistantCount + " message(s) so far in this conversation." +
       (assistantCount >= 6 ? " You have asked enough questions: BUILD now." : "") +
-      "\n" + summarizeSite(siteRow?.config) +
+      "\n" + (draftSummary(input?.current) ?? summarizeSite(siteRow?.config)) +
       "\n<business_data>\nName: " + business.name +
       "\nType: " + (business.business_type ?? "") +
       "\nLocation: " + (business.location ?? "") +
@@ -382,13 +415,24 @@ Deno.serve(async (req: Request) => {
       "\n</business_data>" +
       (productsText ? "\n" + productsText : "") +
       "\n" + linksToPrompt(input?.links) +
-      (brief ? "\n" + briefToPrompt(brief) : "");
+      (brief ? "\n" + briefToPrompt(brief) : "") +
+      "\n<attached_photos>" + (chatPhotos.length ? chatPhotos.map((p) => p.id).join(", ") : "none") + "</attached_photos>";
 
     // Gemini wants the conversation to start with the owner, so the first message is a short opener.
     const contents = [{ role: "user", parts: [{ text: "Hello, please start." }] }].concat(
       messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
     );
-    const parsed = await callGemini({ system, contents, maxTokens: 3500 });
+    if (chatPhotos.length) {
+      const lastTurn: any = contents[contents.length - 1];
+      for (const p of chatPhotos) lastTurn.parts.push({ text: p.id + ":" }, imagePart(p));
+    }
+    const parsed = await callGemini({
+      system,
+      contents,
+      maxTokens: 3500,
+      model: chatPhotos.length ? Deno.env.get("GEMINI_VISION_MODEL") ?? undefined : undefined,
+      timeoutMs: chatPhotos.length ? 55000 : undefined,
+    });
     return reply(cleanChat(parsed));
   } catch (err) {
     if (err instanceof HttpError) return reply({ error: err.message }, err.status);

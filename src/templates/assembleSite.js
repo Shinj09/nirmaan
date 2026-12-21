@@ -91,6 +91,7 @@ export function assemble(site, business, existing, preset = "") {
   const name = clip(business.name, 80) || "My Business";
   const old = Array.isArray(existing?.sections) ? existing.sections : [];
   const oldHero = old.find((x) => x.type === "hero");
+  const oldAbout = old.find((x) => x.type === "about");
   const keep = (type) => old.filter((x) => x.type === type).slice(0, 5);
   const industry = pickIndustry(business, existing);
   const info = industryInfo(industry);
@@ -114,6 +115,7 @@ export function assemble(site, business, existing, preset = "") {
       type: "about",
       heading: clip(s.about?.heading, 120) || "About Us",
       body: clip(s.about?.body, 2000) || clip(business.description, 2000) || "Welcome to " + name + ".",
+      imageUrl: oldAbout?.imageUrl || "",
     },
   ];
   const services = cleanServices(s.services);
