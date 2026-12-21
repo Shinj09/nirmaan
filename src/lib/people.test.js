@@ -26,6 +26,14 @@ describe("people helpers", () => {
     expect(row).toMatchObject({ full_name: "Asha Rai", class_name: "Grade 5", roll_no: "7", photo_url: null, position: "", kind: "student" });
   });
 
+  it("keeps a teacher's linked login, never a student's", () => {
+    const id = "71000000-0000-0000-0000-000000000002";
+    expect(cleanPerson({ full_name: "Sita", user_id: id }, "staff").row.user_id).toBe(id);
+    expect(cleanPerson({ full_name: "Sita", user_id: "" }, "staff").row.user_id).toBeNull();
+    expect(cleanPerson({ full_name: "Sita", user_id: "not-an-id" }, "staff").row.user_id).toBeNull();
+    expect(cleanPerson({ full_name: "Asha", class_name: "Grade 5", user_id: id }, "student").row.user_id).toBeNull();
+  });
+
   it("keeps staff fields only for staff", () => {
     const { row } = cleanPerson({ full_name: "Ram", position: "Teacher", guardian_name: "X", joined_on: "2026-04-14" }, "staff");
     expect(row).toMatchObject({ position: "Teacher", guardian_name: "", joined_on: "2026-04-14" });

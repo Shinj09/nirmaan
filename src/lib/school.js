@@ -117,3 +117,25 @@ export function withRanks(cards) {
   });
   return cards.map((c) => ({ ...c, rank: rank.get(c.student.id) ?? null }));
 }
+
+/**
+ * What a linked teacher teaches: subjects they teach, plus every subject of a class they are class
+ * teacher of. Mirrors public.can_teach_subject in the database (which is what actually decides).
+ * @param {{ id: string } | null | undefined} me the caller's People entry, or nothing if not linked
+ * @param {{ id: string, class_teacher_id: string | null }[]} classes
+ * @param {{ id: string, class_id: string, teacher_id: string | null }[]} subjects
+ */
+export function teachingOf(me, classes, subjects) {
+  const subjectIds = new Set();
+  const classIds = new Set();
+  if (!me) return { subjectIds, classIds };
+  const leads = new Set(classes.filter((c) => c.class_teacher_id === me.id).map((c) => c.id));
+  for (const s of subjects) {
+    if (s.teacher_id === me.id || leads.has(s.class_id)) {
+      subjectIds.add(s.id);
+      classIds.add(s.class_id);
+    }
+  }
+  for (const id of leads) classIds.add(id);
+  return { subjectIds, classIds };
+}

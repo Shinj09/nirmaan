@@ -57,6 +57,8 @@ const PHONE_RE = /^[0-9+ -]{7,20}$/;
  * @param {Record<string, any>} form
  * @param {"staff"|"student"} kind
  */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function cleanPerson(form, kind) {
   const t = (v, n) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
   const full_name = t(form.full_name, 100);
@@ -67,15 +69,17 @@ export function cleanPerson(form, kind) {
   if (guardian_phone && !PHONE_RE.test(guardian_phone)) return { error: "The guardian's phone should have only digits, like 98XXXXXXXX." };
   const joined_on = /^\d{4}-\d{2}-\d{2}$/.test(form.joined_on ?? "") ? form.joined_on : null;
   const row = { kind, full_name, phone, joined_on, notes: t(form.notes, 300), active: form.active !== false };
+  // The login this staff member uses (teachers need one to enter marks). Students never have one.
+  const user_id = kind === "staff" && typeof form.user_id === "string" && UUID_RE.test(form.user_id) ? form.user_id : null;
   if (kind === "student") {
     const class_name = t(form.class_name, 40);
     if (!class_name) return { error: "Please choose the class." };
     return {
-      row: { ...row, class_name, section: t(form.section, 10), roll_no: t(form.roll_no, 10), guardian_name: t(form.guardian_name, 100), guardian_phone, position: "", photo_url: null },
+      row: { ...row, class_name, section: t(form.section, 10), roll_no: t(form.roll_no, 10), guardian_name: t(form.guardian_name, 100), guardian_phone, position: "", photo_url: null, user_id: null },
     };
   }
   return {
-    row: { ...row, position: t(form.position, 60), class_name: t(form.class_name, 40), section: "", roll_no: "", guardian_name: "", guardian_phone: "", photo_url: form.photo_url || null },
+    row: { ...row, position: t(form.position, 60), class_name: t(form.class_name, 40), section: "", roll_no: "", guardian_name: "", guardian_phone: "", photo_url: form.photo_url || null, user_id },
   };
 }
 
