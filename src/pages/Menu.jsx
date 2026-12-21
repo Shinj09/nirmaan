@@ -225,20 +225,32 @@ export default function Menu() {
 
         <form onSubmit={handleSubmit} className="bg-white border rounded-xl p-6 space-y-4">
           <h2 className="text-lg font-semibold">{editingId ? "Edit " + words.noun : "Add a " + words.noun}</h2>
-          <input className="w-full border rounded-md px-3 py-2" placeholder={"Name (e.g. " + words.name + ")"}
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Name</span>
+            <input className="w-full border rounded-md px-3 py-2" placeholder={"Name (e.g. " + words.name + ")"}
             value={form.name} onChange={(e) => update("name", e.target.value)} maxLength={100} required />
-          <input className="w-full border rounded-md px-3 py-2" type="number" min="0" step="any"
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Price in Rs.</span>
+            <input className="w-full border rounded-md px-3 py-2" type="number" min="0" step="any"
             placeholder={"Price in Rs. (e.g. " + words.price.replace(/[^\d,]/g, "") + ")"}
             value={form.price} onChange={(e) => update("price", e.target.value)} required />
-          <input className="w-full border rounded-md px-3 py-2" list="category-list"
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Category</span>
+            <input className="w-full border rounded-md px-3 py-2" list="category-list"
             placeholder={"Category (e.g. " + words.category + ")"}
             value={form.category} onChange={(e) => update("category", e.target.value)} maxLength={60} />
+          </label>
           <datalist id="category-list">
             {categories.map((c) => <option key={c} value={c} />)}
           </datalist>
-          <textarea className="w-full border rounded-md px-3 py-2" rows={2}
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Description (optional)</span>
+            <textarea className="w-full border rounded-md px-3 py-2" rows={2}
             placeholder={words.description}
             value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={300} />
+          </label>
 
           <div className="space-y-2">
             <p className="text-sm font-medium">Photo (optional)</p>

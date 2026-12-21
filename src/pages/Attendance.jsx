@@ -3,6 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { STATUSES, byRoll, classOrder, isSchool, localDay, peopleWords, tally } from "../lib/people.js";
+import { classKey, classLabel } from "../lib/school.js";
 
 // Daily attendance. Every team member can mark it (teachers, shift leads); each tap saves at once,
 // and a mark can be corrected later the same way.
@@ -58,12 +59,17 @@ export default function Attendance() {
   }, [loadMarks]);
 
   const kind = school && tab === "students" ? "student" : "staff";
-  const classes = useMemo(() => [...new Set(people.filter((p) => p.kind === "student").map((p) => p.class_name))].sort(classOrder), [people]);
+  // One entry per class and section (Grade 5 A and Grade 5 B are separate lists).
+  const classes = useMemo(() => {
+    const seen = new Map();
+    for (const p of people) if (p.kind === "student") seen.set(classKey(p.class_name, p.section), { name: p.class_name, section: p.section ?? "" });
+    return [...seen.entries()].sort(([, a], [, b]) => classOrder(a.name, b.name) || a.section.localeCompare(b.section));
+  }, [people]);
   useEffect(() => {
-    if (kind === "student" && classes.length && !classes.includes(cls)) setCls(classes[0]);
+    if (kind === "student" && classes.length && !classes.some(([k]) => k === cls)) setCls(classes[0][0]);
   }, [kind, classes, cls]);
   const list = useMemo(() => {
-    const l = people.filter((p) => p.kind === kind && (kind !== "student" || p.class_name === cls));
+    const l = people.filter((p) => p.kind === kind && (kind !== "student" || classKey(p.class_name, p.section) === cls));
     return kind === "student" ? l.sort(byRoll) : l.sort((a, b) => a.full_name.localeCompare(b.full_name));
   }, [people, kind, cls]);
   const counts = tally(list, marks);
@@ -101,9 +107,9 @@ export default function Attendance() {
           <p className="text-sm text-slate-600">Tap to mark. Every tap is saved at once and can be changed later.</p>
         </div>
         <div className="glass flex items-center gap-1 rounded-xl p-1 text-sm">
-          <button type="button" aria-label="Previous day" onClick={() => setDay((d) => shiftDay(d, -1))} className="rounded-lg p-1.5 hover:bg-white/70"><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" aria-label="Previous day" onClick={() => setDay((d) => shiftDay(d, -1))} className="grid h-11 w-11 place-items-center rounded-lg hover:bg-white/70"><ChevronLeft className="h-4 w-4" /></button>
           <input type="date" aria-label="Day" value={day} max={today} onChange={(e) => e.target.value && e.target.value <= today && setDay(e.target.value)} className="bg-transparent px-1 text-sm outline-none" />
-          <button type="button" aria-label="Next day" disabled={day >= today} onClick={() => setDay((d) => shiftDay(d, 1))} className="rounded-lg p-1.5 hover:bg-white/70 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+          <button type="button" aria-label="Next day" disabled={day >= today} onClick={() => setDay((d) => shiftDay(d, 1))} className="grid h-11 w-11 place-items-center rounded-lg hover:bg-white/70 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
         </div>
       </header>
       <p className="text-sm font-medium text-slate-700">{day === today ? "Today, " : ""}{nice(day)}</p>
@@ -113,13 +119,13 @@ export default function Attendance() {
           <div className="glass inline-flex rounded-xl p-1 text-sm" role="tablist">
             {[["students", words.student], ["staff", words.staff]].map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => setTab(id)}
-                className={"rounded-lg px-4 py-1.5 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>{label}</button>
+                className={"min-h-11 rounded-lg px-4 py-2 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>{label}</button>
             ))}
           </div>
         )}
         {kind === "student" && classes.length > 0 && (
           <select value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Class" className="rounded-xl border border-sage-300 bg-white px-3 py-2 text-sm">
-            {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+            {classes.map(([k, c]) => <option key={k} value={k}>{classLabel(c) || "No class"}</option>)}
           </select>
         )}
       </div>
@@ -129,7 +135,7 @@ export default function Attendance() {
           {STATUSES.map((s) => <span key={s.id} className="rounded-full bg-white/80 px-3 py-1 shadow-sm">{s.label}: <b>{counts[s.id]}</b></span>)}
           <span className="rounded-full bg-white/80 px-3 py-1 shadow-sm">Not marked: <b>{counts.notMarked}</b></span>
           {counts.notMarked > 0 && (
-            <button type="button" onClick={allPresent} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-4 py-1.5 font-semibold text-white">
+            <button type="button" onClick={allPresent} className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-forest-900 px-4 py-2 font-semibold text-white">
               <CheckCheck className="h-3.5 w-3.5" /> Mark the rest present
             </button>
           )}
@@ -159,7 +165,7 @@ export default function Attendance() {
                   return (
                     <button key={s.id} type="button" role="radio" aria-checked={on} aria-label={s.label} title={s.label} disabled={savingId === p.id}
                       onClick={() => mark(p, s.id)}
-                      className={"h-9 min-w-9 rounded-lg px-2 text-xs font-bold transition " + (on ? s.on : "bg-white text-slate-500 ring-1 ring-sage-200 hover:bg-sage-100")}>
+                      className={"h-11 min-w-11 rounded-lg px-2 text-sm font-bold transition " + (on ? s.on : "bg-white text-slate-500 ring-1 ring-sage-200 hover:bg-sage-100")}>
                       {s.short}
                     </button>
                   );

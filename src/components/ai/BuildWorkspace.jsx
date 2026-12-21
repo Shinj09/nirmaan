@@ -637,7 +637,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
                 <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
               </span>
-              <span className="mx-auto truncate rounded-full bg-white px-4 py-1 text-[11px] text-slate-500 shadow-inner">
+              <span className="mx-auto truncate rounded-full bg-white px-4 py-1 text-xs text-slate-500 shadow-inner">
                 {business.slug ? business.slug + ".nirmaan" : business.name}
               </span>
             </div>

@@ -131,7 +131,7 @@ function ClassCard({ cls, isAdmin, busy, run, business, students, subjects, teac
   };
   const teacherSelect = (value, onChange, label) => (
     <select aria-label={label} value={value ?? ""} disabled={busy} onChange={(e) => onChange(e.target.value || null)}
-      className="max-w-40 rounded-lg border border-sage-200 bg-white px-2 py-1 text-xs">
+      className="min-h-11 max-w-40 rounded-lg border border-sage-200 bg-white px-2 py-1 text-sm">
       <option value="">No teacher</option>
       {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
     </select>
@@ -145,7 +145,7 @@ function ClassCard({ cls, isAdmin, busy, run, business, students, subjects, teac
           <h2 className="font-semibold">{classLabel(cls)}</h2>
           <p className="flex items-center gap-1 text-xs text-slate-500"><Users className="h-3.5 w-3.5" /> {students.length} student{students.length === 1 ? "" : "s"}</p>
         </div>
-        {isAdmin && <button type="button" aria-label={"Delete " + classLabel(cls)} onClick={remove} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+        {isAdmin && <button type="button" aria-label={"Delete " + classLabel(cls)} onClick={remove} className="grid h-11 w-11 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
       </div>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="text-slate-600">Class teacher</span>
@@ -166,7 +166,7 @@ function ClassCard({ cls, isAdmin, busy, run, business, students, subjects, teac
                 {isAdmin
                   ? teacherSelect(s.teacher_id, (v) => run(() => supabase.from("subjects").update({ teacher_id: v }).eq("id", s.id)), "Teacher of " + s.name)
                   : <span className="text-xs text-slate-500">{nameOf(s.teacher_id)}</span>}
-                {isAdmin && <button type="button" aria-label={"Delete " + s.name} onClick={() => removeSubject(s)} className="text-slate-400 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>}
+                {isAdmin && <button type="button" aria-label={"Delete " + s.name} onClick={() => removeSubject(s)} className="grid h-11 w-11 place-items-center rounded-lg text-slate-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
               </li>
             ))}
           </ul>
