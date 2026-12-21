@@ -23,6 +23,7 @@ const Enquiries = lazy(() => import("./pages/Enquiries.jsx"));
 const Preview = lazy(() => import("./pages/Preview.jsx"));
 const Share = lazy(() => import("./pages/Share.jsx"));
 const Join = lazy(() => import("./pages/Join.jsx"));
+const Family = lazy(() => import("./pages/Family.jsx"));
 const LandingAssistant = lazy(() => import("./components/assistant/LandingAssistant.jsx"));
 
 import PageLoading from "./components/common/PageLoading.jsx";
@@ -39,6 +40,9 @@ export default function AuthedApp() {
         <Route path="/register" element={<Register />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/join/:code" element={<Join />} />
+
+        {/* Parents and guardians: their own simple layout, no business sidebar */}
+        <Route path="/family" element={<ProtectedRoute><Family /></ProtectedRoute>} />
 
         {/* Everything below needs a login and shares the sidebar layout */}
         <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>

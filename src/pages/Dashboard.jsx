@@ -1,6 +1,6 @@
 import { BUSINESS_TYPES } from "../templates/industries.js";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useOutletContext } from "react-router-dom";
+import { Link, Navigate, useNavigate, useOutletContext } from "react-router-dom";
 import { cleanCode } from "../lib/team.js";
 import { motion } from "motion/react";
 import {
@@ -101,7 +101,10 @@ function CreateBusiness({ onCreated, userId }) {
 
   const input = "w-full rounded-xl border border-sage-300 bg-cream px-4 py-2.5 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
   return (
-    <div className="mx-auto max-w-xl p-6 pt-10">
+    <div className="mx-auto max-w-xl space-y-4 p-6 pt-10">
+      <Link to="/family" className="block rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm hover:bg-amber-100">
+        <b>Parent or guardian?</b> If your child's school gave you a code, enter it here to see their attendance and marks.
+      </Link>
       <Card>
         <h1 className="text-2xl font-bold">Welcome to NIRMAAN</h1>
         <p className="mt-1 text-sm text-slate-600">Tell us about your business. You can change all of this later.</p>
@@ -175,6 +178,17 @@ function JoinWithCode() {
   );
 }
 
+// No business yet: a guardian goes to their family page; everyone else sets up a business.
+function NoBusiness({ userId, onCreated }) {
+  const [hasChildren, setHasChildren] = useState(/** @type {boolean | null} */ (null));
+  useEffect(() => {
+    supabase.rpc("my_children").then(({ data }) => setHasChildren((data?.length ?? 0) > 0));
+  }, []);
+  if (hasChildren === null) return <p className="p-6 text-slate-600">Loading...</p>;
+  if (hasChildren) return <Navigate to="/family" replace />;
+  return <CreateBusiness userId={userId} onCreated={onCreated} />;
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { business, ready, refreshBusiness, newOrders, role } = useOutletContext();
@@ -215,7 +229,7 @@ export default function Dashboard() {
   }, [business, school]);
 
   if (!ready) return <p className="p-6 text-slate-600">Loading...</p>;
-  if (!business) return <CreateBusiness userId={user.id} onCreated={refreshBusiness} />;
+  if (!business) return <NoBusiness userId={user.id} onCreated={refreshBusiness} />;
   if (school) return <SchoolOverview business={business} role={role} />;
   if (!stats) return <p className="p-6 text-slate-600">Loading your numbers...</p>;
 
