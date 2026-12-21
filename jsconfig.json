@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "checkJs": true,
+    "strict": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["vite/client", "vitest/globals"]
+  },
+  // Type checking is switched on folder by folder. These pass today.
+  // Pages and the larger components still have ~54 type warnings (see docs/TASKS.md);
+  // add each one here once it is fixed, so the list only ever grows.
+  "include": [
+    "src/lib",
+    "src/contexts",
+    "src/utils",
+    "src/templates",
+    "src/components/auth",
+    "src/components/common",
+    "src/components/marketing",
+    "src/components/assistant",
+    "tests"
+  ]
+}
