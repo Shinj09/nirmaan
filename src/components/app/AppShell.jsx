@@ -87,7 +87,7 @@ function SideLink({ item, pillId, badges, onNavigate }) {
 function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogout, onAppearance }) {
   const initials = (business?.name || email || "N").trim().slice(0, 2).toUpperCase();
   return (
-    <div className="glass-dark flex h-full flex-col border-r text-sage-100">
+    <div className="light-zone glass-dark flex h-full flex-col border-r text-sage-100">
       <div className="flex items-center gap-3 px-6 pb-6 pt-7">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950">N</span>
         <div>
@@ -213,12 +213,12 @@ export default function AppShell() {
   const sidebarProps = { business, role, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
 
   return (
-    <div className="app-aurora min-h-screen text-slate-900">
+    <div className="app-shell app-aurora min-h-screen text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
         <SidebarBody pillId="nav-pill-desktop" {...sidebarProps} />
       </aside>
 
-      <header className="glass-dark sticky top-0 z-30 flex items-center justify-between px-4 py-3 text-white lg:hidden">
+      <header className="light-zone glass-dark sticky top-0 z-30 flex items-center justify-between px-4 py-3 text-white lg:hidden">
         <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-lg p-1.5 hover:bg-forest-800">
           <MenuIcon className="h-6 w-6" />
         </button>

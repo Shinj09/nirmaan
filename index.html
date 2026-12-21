@@ -11,6 +11,8 @@
         var a = JSON.parse(localStorage.getItem("nirmaan.appearance") || "{}");
         if (/^(ocean|rose|saffron|aurora|graphite)$/.test(a.theme)) document.documentElement.dataset.theme = a.theme;
         if (a.glass === false) document.documentElement.dataset.glass = "off";
+        var dark = a.mode === "dark" || (a.mode === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.mode = dark ? "dark" : "light";
       } catch (e) {}
     </script>
   </head>
