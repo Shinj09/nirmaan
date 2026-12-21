@@ -24,6 +24,7 @@ const about = z.object({
   type: z.literal("about"),
   heading: z.string().min(1).max(120),
   body: z.string().max(2000),
+  imageUrl: imageUrl.default(""),
 });
 
 const itemList = z.object({

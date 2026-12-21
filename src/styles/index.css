@@ -162,7 +162,57 @@ body {
     transform: rotate(360deg);
   }
 }
-/* A slowly turning rainbow edge, used around the AI prompt box while the AI is thinking. */
+/* ---------- The AI orb: a calm pearl; a soft light breathes around it while the AI works ---------- */
+.ai-orb-pearl {
+  background:
+    radial-gradient(circle at 35% 30%, #ffffff 0%, #ffffff 22%, transparent 55%),
+    radial-gradient(circle at 50% 55%, oklch(0.97 0.012 var(--brand-h)) 0%, oklch(0.9 0.02 var(--brand-h)) 70%, oklch(0.82 0.03 var(--brand-h)) 100%);
+  box-shadow:
+    inset 0 -2px 6px oklch(0.7 0.04 var(--brand-h) / 0.35),
+    inset 0 2px 3px #ffffff,
+    0 1px 3px oklch(0.4 0.03 var(--brand-h) / 0.18);
+}
+.ai-orb-shine {
+  background: radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0));
+  filter: blur(0.5px);
+}
+.ai-orb-glow {
+  background: radial-gradient(circle, oklch(0.88 0.05 var(--brand-h) / 0.75) 0%, oklch(0.92 0.03 var(--brand-h) / 0.35) 45%, transparent 70%);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.ai-orb-ripple {
+  border: 1.5px solid oklch(0.8 0.05 var(--brand-h) / 0.6);
+  opacity: 0;
+}
+.ai-orb[data-busy="true"] .ai-orb-glow {
+  opacity: 1;
+  animation: ai-breathe 2.4s ease-in-out infinite;
+}
+.ai-orb[data-busy="true"] .ai-orb-ripple {
+  animation: ai-ripple 2.4s ease-out infinite;
+}
+.ai-orb[data-busy="true"] .ai-orb-ripple-late {
+  animation-delay: 1.2s;
+}
+.ai-orb[data-busy="true"] .ai-orb-pearl {
+  animation: ai-pulse 2.4s ease-in-out infinite;
+}
+@keyframes ai-breathe {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes ai-ripple {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes ai-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.95); }
+}
+
+/* The AI prompt box: a quiet edge on focus; while the AI works, a soft light slowly travels round it. */
 @property --ai-angle {
   syntax: "<angle>";
   initial-value: 0deg;
@@ -183,16 +233,26 @@ body {
   inset: -2px;
   z-index: -1;
   border-radius: inherit;
-  background: conic-gradient(from var(--ai-angle), #ff5fd2, #8b7bff, #5ee7ff, #ffb86b, #ff5fd2);
+  background: conic-gradient(
+    from var(--ai-angle),
+    oklch(0.86 0.04 var(--brand-h)),
+    #ffffff 25%,
+    oklch(0.78 0.06 var(--brand-h)) 50%,
+    #ffffff 75%,
+    oklch(0.86 0.04 var(--brand-h))
+  );
   opacity: 0;
   transition: opacity 0.3s;
 }
 .ai-edge:focus-within::before {
-  opacity: 0.55;
+  opacity: 0.6;
 }
 .ai-edge[data-busy="true"]::before {
-  opacity: 0.9;
-  animation: ai-spin 2.4s linear infinite;
+  opacity: 1;
+  animation: ai-spin 3.2s linear infinite;
+}
+.ai-edge[data-busy="true"] {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6), 0 0 28px oklch(0.85 0.05 var(--brand-h) / 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

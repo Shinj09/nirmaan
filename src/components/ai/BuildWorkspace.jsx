@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, Camera, Check, ListChecks, Monitor, Palette, RotateCcw, Smartphone, Tablet, X } from "lucide-react";
+import { ArrowUp, Camera, Check, ImagePlus, ListChecks, Loader2, Monitor, Palette, RotateCcw, Smartphone, Tablet, X } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { callBuilder } from "../../lib/aiBuilderApi.js";
 import { validateSite } from "../../templates/schema.js";
 import { polishSite, auditSite } from "../../templates/designPolish.js";
 import { assemble } from "../../templates/assembleSite.js";
+import { applyLinks, describeChanges, findLinks, placePhotos, siteSummary } from "../../templates/chatBuild.js";
+import { prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
 import { SITE_THEMES } from "../../templates/siteThemes.js";
 import { SOCIAL_SITES } from "../../templates/social.js";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
@@ -66,6 +68,8 @@ function greetingFor(language, industry) {
 
 // Quick replies that open the photo reader instead of being sent as text (the AI offers these).
 const PHOTO_CHIPS = new Set(["Add product photos", "उत्पादनको फोटो थप्नुहोस्"]);
+// Quick replies that open the photo picker for website photos.
+const PICK_CHIPS = new Set(["I'll add photos", "Add photos", "फोटो थप्छु", "फोटो थप्नुहोस्"]);
 const DEVICES = [
   { id: "desktop", icon: Monitor, label: "Computer", width: "100%" },
   { id: "tablet", icon: Tablet, label: "Tablet", width: "768px" },
@@ -88,8 +92,34 @@ function Dots() {
   );
 }
 
-// The prompt box: glass, a rainbow edge while focused or thinking, photo button and send arrow.
-function Composer({ value, onChange, onSend, onPhotos, busy, large = false, placeholder }) {
+const MAX_CHAT_PHOTOS = 6;
+
+// Photos attached to the next message: small previews with a remove button.
+function AttachedPhotos({ photos, onRemove }) {
+  if (!photos.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2 px-1 pb-2" aria-label="Attached photos">
+      {photos.map((p) => (
+        <span key={p.id} className="relative h-14 w-14 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-black/5">
+          <img src={p.preview} alt="" className={"h-full w-full object-cover " + (p.url ? "" : "opacity-50")} />
+          {!p.url && <Loader2 className="absolute inset-0 m-auto h-5 w-5 animate-spin text-slate-600" aria-label="Uploading" />}
+          <button
+            type="button"
+            onClick={() => onRemove(p.id)}
+            aria-label="Remove photo"
+            className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-white"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// The prompt box: calm glass, a soft light glow while the AI works, photo buttons and send arrow.
+function Composer({ value, onChange, onSend, onPhotos, onAttach, attached = [], onRemove, busy, large = false, placeholder }) {
+  const uploading = attached.some((p) => !p.url);
   return (
     <form
       onSubmit={(e) => {
@@ -115,21 +145,34 @@ function Composer({ value, onChange, onSend, onPhotos, busy, large = false, plac
         placeholder={placeholder}
         className={"block w-full resize-none bg-transparent px-2 py-1 outline-none placeholder:text-slate-400 disabled:opacity-60 " + (large ? "text-base" : "text-sm")}
       />
+      <AttachedPhotos photos={attached} onRemove={onRemove} />
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
-        {onPhotos ? (
-        <button
-          type="button"
-          onClick={onPhotos}
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-white hover:text-slate-900"
-        >
-          <Camera className="h-4 w-4" /> Add product photos
-        </button>
-        ) : (
-          <span />
-        )}
+        <div className="flex items-center gap-1">
+          {onAttach && (
+            <>
+              <button
+                type="button"
+                onClick={onAttach}
+                disabled={busy || attached.length >= MAX_CHAT_PHOTOS}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-white hover:text-slate-900 disabled:opacity-40"
+              >
+                <ImagePlus className="h-4 w-4" /> Photos
+              </button>
+            </>
+          )}
+          {onPhotos && (
+            <button
+              type="button"
+              onClick={onPhotos}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-white hover:text-slate-900"
+            >
+              <Camera className="h-4 w-4" /> Product photos
+            </button>
+          )}
+        </div>
         <motion.button
           whileTap={{ scale: 0.9 }}
-          disabled={busy || !value.trim()}
+          disabled={busy || uploading || (!value.trim() && attached.length === 0)}
           aria-label="Send"
           className="grid h-10 w-10 place-items-center rounded-full bg-forest-900 text-white shadow-lg transition hover:bg-forest-800 disabled:opacity-30"
         >
@@ -229,7 +272,14 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
   const [device, setDevice] = useState("desktop");
   const [panel, setPanel] = useState(null); // null | "theme" | "checks"
   const [photosOpen, setPhotosOpen] = useState(false);
+  // Photos attached in the chat: uploaded at once, placed on the website by the next build.
+  const [attached, setAttached] = useState([]);
+  const photoCount = useRef(0);
+  // Links and email the owner typed anywhere in this chat; they always win over the AI's copy.
+  const [typedLinks, setTypedLinks] = useState({});
   const boxRef = useRef(null);
+  const fileRef = useRef(null);
+  const pickPhotos = () => fileRef.current?.click();
   const started = messages.length > 1 || draft !== null;
 
   useEffect(() => {
@@ -239,10 +289,45 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
     if (boxRef.current) boxRef.current.scrollTop = boxRef.current.scrollHeight;
   }, [messages, busy]);
 
+  async function attach(files) {
+    setError("");
+    const room = MAX_CHAT_PHOTOS - attached.length;
+    if (files.length > room) setError("You can add up to " + MAX_CHAT_PHOTOS + " photos at a time.");
+    for (const file of files.slice(0, Math.max(0, room))) {
+      const problem = validateImageFile(file);
+      if (problem) {
+        setError(problem);
+        continue;
+      }
+      photoCount.current += 1;
+      const id = "photo" + photoCount.current;
+      const preview = URL.createObjectURL(file);
+      setAttached((list) => [...list, { id, preview, url: "", ai: null }]);
+      // The full photo goes to your storage for the website; a small copy is shown to the AI.
+      Promise.all([uploadBusinessImage(business.id, file, 1600), prepareImageForAi(file, 768)])
+        .then(([up, ai]) => setAttached((list) => list.map((x) => (x.id === id ? { ...x, url: up.url, ai } : x))))
+        .catch((e) => {
+          setAttached((list) => list.filter((x) => x.id !== id));
+          setError("Could not add a photo: " + (e?.message || "please try again."));
+        });
+    }
+  }
+
+  function removeAttached(id) {
+    setAttached((list) => list.filter((x) => x.id !== id));
+  }
+
   async function send(text) {
-    const clean = text.trim();
-    if (!clean || busy) return;
-    const next = [...messages, { role: "user", text: clean }];
+    const typed = text.trim();
+    if (busy || attached.some((p) => !p.url)) return;
+    if (!typed && attached.length === 0) return;
+    const clean = typed || (language === "ne" ? "यी फोटोहरू मेरो वेबसाइटमा राख्नुहोस्।" : "Here are some photos for my website.");
+    const found = findLinks(clean);
+    const links = { ...typedLinks, ...found };
+    if (Object.keys(found).length) setTypedLinks(links);
+    const photos = attached;
+    const shown = photos.length ? clean + "\n📷 " + photos.length + (photos.length === 1 ? " photo" : " photos") : clean;
+    const next = [...messages, { role: "user", text: shown, apiText: clean }];
     setMessages(next);
     setInput("");
     setError("");
@@ -252,7 +337,9 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
       business_id: business.id,
       mode: "chat",
       language,
-      messages: next.map(({ role, text: t }) => ({ role, text: t })),
+      messages: next.map(({ role, text: t, apiText }) => ({ role, text: apiText || t })),
+      photos: photos.length ? photos.map((ph) => ({ id: ph.id, mime: ph.ai.mime, data: ph.ai.data })) : undefined,
+      current: draft ? siteSummary(draft) : undefined,
       inspiration: inspiration || undefined,
       products: products.slice(0, 20).map((p) => ({ name: p.name, category: p.category })),
       // Only whether a link is already saved, so the AI does not ask for it again.
@@ -265,17 +352,39 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
       return setError(res.error);
     }
     const { action, message, quickReplies, site } = res.data;
+    const ne = language === "ne";
     let reply = { role: "assistant", text: message, quickReplies: quickReplies || [] };
     if (action === "build") {
-      // The AI proposes; plain code then fixes unreadable colours and applies the inspiration's order.
-      const { site: polished, notes } = polishSite(assemble(site, business, existing, preset), inspiration);
+      // The AI proposes; plain code builds the site from it (keeping everything already in the draft),
+      // adds typed links and the attached photos, fixes unreadable colours and checks every field.
+      const before = draft || existing || null;
+      const built = placePhotos(applyLinks(assemble(site, business, before, preset), links), site?.photos, photos);
+      const { site: polished, notes } = polishSite(built, inspiration);
       const result = validateSite(polished);
       if (result.ok) {
+        // The reply lists what REALLY changed, so the assistant can never claim a change it did not make.
+        const changes = describeChanges(draft || null, result.data, language);
+        const text = changes.length
+          ? (ne ? "भयो। यी परिवर्तन गरियो:" : "Done. Here is what changed:") + "\n" + changes.map((c) => "• " + c).join("\n")
+          : ne
+            ? "मैले फेरि बनाएँ, तर केही फरक परेन। के बदल्ने हो, स्पष्ट भन्नुहोस्।"
+            : "I rebuilt it, but nothing visible changed. Tell me exactly what to change, for example \"make the banner text shorter\".";
+        reply = { role: "assistant", text, quickReplies: quickReplies || [] };
         setDraft(result.data);
         setPolishNotes(notes);
         setSaved(false);
+        setAttached([]);
       } else {
-        reply = { role: "assistant", text: "I built something, but it did not pass our safety checks. Please ask me to try again.", quickReplies: ["Try again"] };
+        reply = { role: "assistant", text: ne ? "बनाएँ, तर सुरक्षा जाँचमा पास भएन। फेरि प्रयास गर्न भन्नुहोस्।" : "I built something, but it did not pass our safety checks. Please ask me to try again.", quickReplies: ["Try again"] };
+      }
+    } else if (draft && Object.keys(found).length) {
+      // A question back, but the links the owner typed are added to the draft straight away.
+      const result = validateSite(applyLinks(draft, found));
+      if (result.ok) {
+        const changes = describeChanges(draft, result.data, language);
+        setDraft(result.data);
+        setSaved(false);
+        if (changes.length) reply = { ...reply, text: changes.map((c) => "• " + c).join("\n") + "\n\n" + message };
       }
     }
     setMessages([...next, reply]);
@@ -283,6 +392,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
 
   function pickChip(c) {
     if (PHOTO_CHIPS.has(c)) setPhotosOpen(true);
+    else if (PICK_CHIPS.has(c)) pickPhotos();
     else send(c);
   }
 
@@ -329,6 +439,8 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
     if ((messages.length > 1 || draft) && !window.confirm("Start again? The draft will be cleared.")) return;
     setMessages([greetingFor(language, industry)]);
     setDraft(null);
+    setAttached([]);
+    setTypedLinks({});
     setSaved(false);
     setError("");
     setPanel(null);
@@ -338,9 +450,23 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
   const chips = !busy && last?.role === "assistant" ? last.quickReplies || [] : [];
   const fixes = draft ? auditSite(draft).filter((i) => i.level === "fix").length : 0;
   const photoModal = (
+    <>
+    <input
+      ref={fileRef}
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      multiple
+      className="hidden"
+      aria-label="Choose photos for your website"
+      onChange={(e) => {
+        attach(Array.from(e.target.files || []));
+        e.target.value = "";
+      }}
+    />
     <Modal open={photosOpen} onClose={() => setPhotosOpen(false)} title="Add products from photos">
       <PhotoImportTab business={business} onAdded={photosAdded} />
     </Modal>
+    </>
   );
 
   // ---------- Before the first message: one big prompt, like the best builders ----------
@@ -353,7 +479,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, ...spring }} className="space-y-3">
           <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">
             What should we build for{" "}
-            <span className="bg-gradient-to-r from-forest-700 via-amber-600 to-forest-600 bg-clip-text text-transparent">{business.name}</span>?
+            <span className="text-forest-800">{business.name}</span>?
           </h1>
           <p className="mx-auto max-w-xl text-balance text-slate-600">{greetingFor(language, industry).text}</p>
         </motion.div>
@@ -365,6 +491,9 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
             onChange={setInput}
             onSend={send}
             onPhotos={openPhotos}
+            onAttach={pickPhotos}
+            attached={attached}
+            onRemove={removeAttached}
             busy={busy}
             placeholder={FORM_GREETING[industry]?.[language]?.example || "For example: a cosmetics shop in Kathmandu with Korean skincare, delivery inside the valley…"}
           />
@@ -433,7 +562,17 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
         <div className="space-y-2 p-3">
           <Chips items={chips} onPick={pickChip} />
           {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-          <Composer value={input} onChange={setInput} onSend={send} onPhotos={openPhotos} busy={busy} placeholder="Ask for a change, or answer the question" />
+          <Composer
+            value={input}
+            onChange={setInput}
+            onSend={send}
+            onPhotos={openPhotos}
+            onAttach={pickPhotos}
+            attached={attached}
+            onRemove={removeAttached}
+            busy={busy}
+            placeholder="Ask for a change, or add photos"
+          />
         </div>
       </section>
 

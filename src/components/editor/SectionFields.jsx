@@ -60,6 +60,13 @@ export default function SectionFields({ s, i, setSection, businessId }) {
         <Field label="Text">
           <textarea className={inputCls} rows={5} maxLength={2000} value={s.body} onChange={(e) => set("body", e.target.value)} />
         </Field>
+        <ImageField
+          label="Photo beside the text (optional)"
+          businessId={businessId}
+          value={s.imageUrl || ""}
+          onChange={(url) => set("imageUrl", url)}
+          maxSize={1400}
+        />
       </>
     );
   }

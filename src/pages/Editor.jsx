@@ -127,7 +127,7 @@ function collectImageUrls(config) {
   if (!config) return urls;
   if (config.brand?.logoUrl) urls.add(config.brand.logoUrl);
   for (const s of config.sections || []) {
-    if (s.type === "hero" && s.imageUrl) urls.add(s.imageUrl);
+    if ((s.type === "hero" || s.type === "about") && s.imageUrl) urls.add(s.imageUrl);
     if (s.type === "team") {
       for (const m of s.members || []) {
         if (m.photoUrl) urls.add(m.photoUrl);

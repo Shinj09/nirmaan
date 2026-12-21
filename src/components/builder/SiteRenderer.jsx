@@ -107,11 +107,26 @@ function Hero({ section, theme }) {
 }
 
 function About({ section, theme }) {
+  const photo = safeImage(section.imageUrl);
+  if (!photo) {
+    return (
+      <section id="about" className="px-6 py-16 bg-white">
+        <div className="max-w-3xl mx-auto space-y-4">
+          <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
+          <p className="text-slate-700 leading-relaxed whitespace-pre-line">{section.body}</p>
+        </div>
+      </section>
+    );
+  }
+  // With a photo: text and photo side by side on wide screens, photo first on phones.
   return (
     <section id="about" className="px-6 py-16 bg-white">
-      <div className="max-w-3xl mx-auto space-y-4">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
-        <p className="text-slate-700 leading-relaxed whitespace-pre-line">{section.body}</p>
+      <div className="max-w-5xl mx-auto grid items-center gap-8 @3xl:grid-cols-2">
+        <img src={photo} alt="" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-2xl shadow-lg" />
+        <div className="space-y-4">
+          <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
+          <p className="text-slate-700 leading-relaxed whitespace-pre-line">{section.body}</p>
+        </div>
       </div>
     </section>
   );
