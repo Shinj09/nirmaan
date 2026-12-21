@@ -1,5 +1,24 @@
 import { describe, it, expect } from "vitest";
-import { cleanAssessment, gradeFor, readScore, reportCard, usualSubjects, withRanks } from "./school.js";
+import { cleanAssessment, gradeFor, readScore, reportCard, teachingOf, usualSubjects, withRanks } from "./school.js";
+
+describe("what a teacher teaches", () => {
+  const classes = [{ id: "c5", class_teacher_id: "t1" }, { id: "c6", class_teacher_id: null }, { id: "c7", class_teacher_id: null }];
+  const subjects = [
+    { id: "s5m", class_id: "c5", teacher_id: "t2" },
+    { id: "s5n", class_id: "c5", teacher_id: null },
+    { id: "s6m", class_id: "c6", teacher_id: "t1" },
+    { id: "s6n", class_id: "c6", teacher_id: "t2" },
+  ];
+  it("covers their own subjects and every subject of the class they lead", () => {
+    const t = teachingOf({ id: "t1" }, classes, subjects);
+    expect([...t.subjectIds].sort()).toEqual(["s5m", "s5n", "s6m"]);
+    expect([...t.classIds].sort()).toEqual(["c5", "c6"]);
+  });
+  it("gives nothing to a teacher whose login is not linked", () => {
+    const t = teachingOf(null, classes, subjects);
+    expect(t.subjectIds.size + t.classIds.size).toBe(0);
+  });
+});
 
 describe("school marks", () => {
   it("uses the Nepal letter grade bands", () => {

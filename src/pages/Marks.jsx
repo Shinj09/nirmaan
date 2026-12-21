@@ -3,11 +3,12 @@ import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { Plus, Printer, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { isSchool, localDay } from "../lib/people.js";
-import { GRADE_SCALE, KINDS, TERMS, classLabel, cleanAssessment, gradeFor, readScore, reportCard, withRanks } from "../lib/school.js";
+import { GRADE_SCALE, KINDS, TERMS, classLabel, cleanAssessment, gradeFor, readScore, reportCard, teachingOf, withRanks } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
 
 // Homework, tests and exams with their marks, and report cards.
-// Every team member (teachers) can add homework/tests/exams and enter marks.
+// Everyone on the team can see marks. Adding homework/tests/exams and entering marks is for owners and
+// admins, the subject teacher, and the class teacher (the database enforces this; see migration 0015).
 
 const field = "rounded-xl border border-sage-300 bg-white px-3 py-2 text-sm";
 const kindName = (k) => KINDS.find((x) => x.id === k)?.name ?? k;
@@ -35,7 +36,14 @@ export default function Marks() {
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
   }, []);
 
-  const cls = school.classes.find((c) => c.id === params.get("class")) ?? school.classes[0] ?? null;
+  // The caller's own People entry, once an admin has linked their login on the People page.
+  const me = useMemo(() => (userId ? school.people.find((p) => p.kind === "staff" && p.user_id === userId) ?? null : null), [school.people, userId]);
+  const teaching = useMemo(() => teachingOf(me, school.classes, school.subjects), [me, school.classes, school.subjects]);
+  const myClasses = school.classes.filter((c) => teaching.classIds.has(c.id));
+  const otherClasses = school.classes.filter((c) => !teaching.classIds.has(c.id));
+  const canEdit = (subject) => isAdmin || teaching.subjectIds.has(subject?.id);
+
+  const cls = school.classes.find((c) => c.id === params.get("class")) ?? myClasses[0] ?? school.classes[0] ?? null;
   const pickClass = (id) => setParams({ class: id }, { replace: true });
 
   if (business && !isSchool(business.business_type)) {
@@ -57,6 +65,11 @@ export default function Marks() {
         </div>
       </header>
       {school.error && <p className="text-sm text-red-600" role="alert">{school.error}</p>}
+      {!isAdmin && userId && !school.loading && !me && (
+        <p className="glass rounded-2xl p-4 text-sm text-slate-700" role="status">
+          You can see marks, but to enter them the owner or an admin needs to link your login to your name on the People page.
+        </p>
+      )}
 
       {school.loading ? (
         <p className="text-sm text-slate-500">Loading...</p>
@@ -67,10 +80,15 @@ export default function Marks() {
       ) : (
         <>
           <select value={cls?.id ?? ""} onChange={(e) => pickClass(e.target.value)} aria-label="Class" className={field}>
-            {school.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
+            {myClasses.length > 0 && !isAdmin ? (
+              <>
+                <optgroup label="My classes">{myClasses.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}</optgroup>
+                {otherClasses.length > 0 && <optgroup label="Other classes (view only)">{otherClasses.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}</optgroup>}
+              </>
+            ) : school.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
           </select>
           {tab === "enter"
-            ? <EnterMarks key={cls.id} cls={cls} school={school} business={business} userId={userId} isAdmin={isAdmin} />
+            ? <EnterMarks key={cls.id} cls={cls} school={school} business={business} userId={userId} isAdmin={isAdmin} canEdit={canEdit} mine={teaching.subjectIds} linked={isAdmin || !!me} />
             : <ReportCards key={cls.id} cls={cls} school={school} business={business} />}
         </>
       )}
@@ -78,8 +96,9 @@ export default function Marks() {
   );
 }
 
-function EnterMarks({ cls, school, business, userId, isAdmin }) {
-  const subjects = school.subjectsOf(cls);
+function EnterMarks({ cls, school, business, userId, isAdmin, canEdit, mine, linked }) {
+  // The teacher's own subjects come first.
+  const subjects = [...school.subjectsOf(cls)].sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)));
   const students = school.studentsOf(cls);
   const [subjectId, setSubjectId] = useState(subjects[0]?.id ?? "");
   const [list, setList] = useState([]);
@@ -102,23 +121,34 @@ function EnterMarks({ cls, school, business, userId, isAdmin }) {
     return <div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">{classLabel(cls)} has no subjects yet. <Link to="/classes" className="font-semibold underline">Add subjects on the Classes page.</Link></div>;
   }
   const open = list.find((a) => a.id === openId);
+  const subject = subjects.find((s) => s.id === subjectId);
+  const editable = canEdit(subject);
+  const teacherName = subject?.teacher_id ? school.nameOf(subject.teacher_id) : "";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Subject">
         {subjects.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={s.id === subjectId} onClick={() => { setSubjectId(s.id); setOpenId(null); }}
-            className={"min-h-11 rounded-full px-4 py-2 text-sm " + (s.id === subjectId ? "bg-forest-900 text-white" : "bg-white/70 text-slate-700 ring-1 ring-sage-200 hover:bg-white")}>{s.name}</button>
+            className={"min-h-11 rounded-full px-4 py-2 text-sm " + (s.id === subjectId ? "bg-forest-900 text-white" : "bg-white/70 text-slate-700 ring-1 ring-sage-200 hover:bg-white")}>
+            {s.name}{!isAdmin && mine.has(s.id) && <span className="sr-only"> (yours)</span>}
+            {!isAdmin && mine.has(s.id) && <span aria-hidden="true" className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" />}
+          </button>
         ))}
       </div>
       {message && <p className="text-sm text-red-600" role="alert">{message}</p>}
+      {!editable && linked && (
+        <p className="text-sm text-slate-600" role="status">
+          View only. {teacherName ? teacherName + " teaches this subject" : "No teacher is set for this subject yet"}; they, the class teacher, or an admin can enter marks.
+        </p>
+      )}
 
       {open ? (
-        <MarksGrid assessment={open} students={students} business={business} userId={userId} isAdmin={isAdmin}
+        <MarksGrid assessment={open} students={students} business={business} userId={userId} isAdmin={isAdmin} editable={editable}
           onBack={() => setOpenId(null)} onDeleted={() => { setOpenId(null); load(); }} />
       ) : (
         <>
-          {adding ? (
+          {!editable ? null : adding ? (
             <NewAssessment subjectId={subjectId} business={business} onCancel={() => setAdding(false)}
               onSaved={(id) => { setAdding(false); load().then(() => setOpenId(id)); }} />
           ) : (
@@ -135,7 +165,7 @@ function EnterMarks({ cls, school, business, userId, isAdmin }) {
                   <button type="button" onClick={() => setOpenId(a.id)} className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-white/40">
                     <span className={"rounded-full px-2.5 py-0.5 text-xs font-semibold " + KIND_STYLE[a.kind]}>{kindName(a.kind)}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{a.title}</span>
-                    <span className="text-xs text-slate-500">{a.term ? a.term + " · " : ""}{a.held_on} · out of {Number(a.full_marks)}</span>
+                    <span className="w-full text-xs text-slate-500 sm:w-auto">{a.term ? a.term + " · " : ""}{a.held_on} · out of {Number(a.full_marks)}</span>
                   </button>
                 </li>
               ))}
@@ -190,7 +220,7 @@ function NewAssessment({ subjectId, business, onCancel, onSaved }) {
   );
 }
 
-function MarksGrid({ assessment, students, business, userId, isAdmin, onBack, onDeleted }) {
+function MarksGrid({ assessment, students, business, userId, isAdmin, editable, onBack, onDeleted }) {
   const full = Number(assessment.full_marks);
   const [saved, setSaved] = useState({}); // person_id -> text as stored
   const [draft, setDraft] = useState({});
@@ -237,7 +267,7 @@ function MarksGrid({ assessment, students, business, userId, isAdmin, onBack, on
   async function remove() {
     if (!window.confirm(`Delete "${assessment.title}" and all its marks? This cannot be undone.`)) return;
     const { error } = await supabase.from("assessments").delete().eq("id", assessment.id).select("id").single();
-    if (error) return setMessage(error.code === "PGRST116" ? "Only the teacher who added this, or an admin, can delete it." : "Could not delete: " + error.message);
+    if (error) return setMessage(error.code === "PGRST116" ? "Only this subject's teachers, or an admin, can delete it." : "Could not delete: " + error.message);
     onDeleted();
   }
 
@@ -253,7 +283,7 @@ function MarksGrid({ assessment, students, business, userId, isAdmin, onBack, on
             <h2 className="font-semibold">{assessment.title}</h2>
             <p className="text-xs text-slate-500">{kindName(assessment.kind)}{assessment.term ? " · " + assessment.term : ""} · {assessment.held_on} · full marks {full}</p>
           </div>
-          {(isAdmin || assessment.created_by === userId) && (
+          {editable && (
             <button type="button" onClick={remove} aria-label="Delete this" className="grid h-11 w-11 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
           )}
         </div>
@@ -273,22 +303,22 @@ function MarksGrid({ assessment, students, business, userId, isAdmin, onBack, on
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.full_name}</span>
                 {c.error && <span className="hidden text-xs text-red-600 sm:inline">{c.error}</span>}
                 <span className="w-9 text-center text-xs font-bold text-slate-600">{c.absent ? "Abs" : g?.grade ?? ""}</span>
-                <input aria-label={"Marks for " + s.full_name} inputMode="decimal" value={draft[s.id] ?? ""} maxLength={7}
+                <input aria-label={"Marks for " + s.full_name} inputMode="decimal" value={draft[s.id] ?? ""} maxLength={7} readOnly={!editable}
                   onChange={(e) => setDraft((d) => ({ ...d, [s.id]: e.target.value }))}
-                  className={"min-h-11 w-20 rounded-lg border bg-white px-2 py-2 text-right text-sm " + (c.error ? "border-red-400" : "border-sage-300")} />
+                  className={"min-h-11 w-20 rounded-lg border bg-white px-2 py-2 text-right text-sm read-only:bg-slate-50 read-only:text-slate-600 " + (c.error ? "border-red-400" : "border-sage-300")} />
                 <span className="w-10 text-xs text-slate-500">/ {full}</span>
               </li>
             );
           })}
         </ul>
       )}
-      <div className="sticky bottom-[calc(var(--shell-bottom,0px)+1rem)] flex items-center gap-3">
+      {editable && <div className="sticky bottom-[calc(var(--shell-bottom,0px)+1rem)] flex items-center gap-3">
         <button type="button" disabled={busy || !userId || changed.length === 0} onClick={save}
           className="rounded-xl bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg disabled:opacity-40">
           {busy ? "Saving..." : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "All saved"}
         </button>
         {message && <p className={"text-sm " + (message.startsWith("Saved") ? "text-green-700" : "text-red-600")} role="status">{message}</p>}
-      </div>
+      </div>}
     </div>
   );
 }

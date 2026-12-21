@@ -16,7 +16,7 @@ export function useSchool(business) {
     const [c, s, p] = await Promise.all([
       supabase.from("classes").select("id, name, section, class_teacher_id").eq("business_id", id).limit(200),
       supabase.from("subjects").select("id, class_id, name, teacher_id").eq("business_id", id).limit(2000),
-      supabase.from("people").select("id, kind, full_name, position, class_name, section, roll_no")
+      supabase.from("people").select("id, kind, full_name, position, class_name, section, roll_no, user_id")
         .eq("business_id", id).eq("active", true).limit(3000),
     ]);
     const failed = c.error || s.error || p.error;

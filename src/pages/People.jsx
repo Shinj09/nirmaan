@@ -5,6 +5,7 @@ import { Phone, Plus, Search, UserRound, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { SCHOOL_CLASSES, byRoll, classOrder, cleanPerson, isSchool, peopleWords, positionsFor } from "../lib/people.js";
 import { uploadBusinessImage, validateImageFile } from "../utils/imageUpload.js";
+import { Badge } from "../components/ui/Card.jsx";
 
 // Employees for every business; schools also keep students by class. Owners and admins edit here.
 // Students do not log in, and we keep no date of birth or student photos.
@@ -18,7 +19,7 @@ function Initials({ person }) {
   return <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-sm font-semibold text-forest-800">{letters || <UserRound className="h-4 w-4" />}</span>;
 }
 
-function PersonForm({ business, kind, person, classes, onSaved, onClose }) {
+function PersonForm({ business, kind, person, classes, team = [], linkedBy = new Map(), onSaved, onClose }) {
   const school = isSchool(business.business_type);
   const [form, setForm] = useState(person ? { ...EMPTY, ...person, joined_on: person.joined_on ?? "" } : EMPTY);
   const [file, setFile] = useState(null);
@@ -46,7 +47,10 @@ function PersonForm({ business, kind, person, classes, onSaved, onClose }) {
       ? await supabase.from("people").update(row).eq("id", person.id).eq("business_id", business.id)
       : await supabase.from("people").insert({ ...row, business_id: business.id });
     setBusy(false);
-    if (res.error) return setError("Not saved: " + res.error.message);
+    if (res.error) {
+      if (res.error.code === "23505") return setError("That login is already linked to someone else.");
+      return setError("Not saved: " + res.error.message);
+    }
     onSaved(person ? "Saved." : (kind === "student" ? "Student" : words.staffOne[0].toUpperCase() + words.staffOne.slice(1)) + " added.");
   }
 
@@ -105,6 +109,26 @@ function PersonForm({ business, kind, person, classes, onSaved, onClose }) {
             </label>
           </>
         )}
+        {school && kind === "staff" && (
+          <label className="text-sm sm:col-span-2">Their NIRMAAN login (for teachers)
+            <select className={input} value={form.user_id ?? ""} onChange={(e) => set("user_id", e.target.value || null)}>
+              <option value="">Not linked</option>
+              {team.map((m) => {
+                const other = linkedBy.get(m.user_id);
+                const taken = other && other.id !== person?.id;
+                return (
+                  <option key={m.user_id} value={m.user_id} disabled={taken}>
+                    {(m.full_name || m.email || "Team member") + (m.full_name && m.email ? " · " + m.email : "") + (taken ? " (linked to " + other.full_name + ")" : "")}
+                  </option>
+                );
+              })}
+            </select>
+            <span className="mt-1 block text-xs text-slate-500">
+              Once linked, they can add tests and enter marks for the subjects they teach and the class they lead.
+              {team.length <= 1 && <> Invite them first in <Link className="underline" to="/settings">Settings</Link>.</>}
+            </span>
+          </label>
+        )}
         <label className="text-sm">Joined on (optional)<input type="date" className={input} value={form.joined_on} onChange={(e) => set("joined_on", e.target.value)} /></label>
         <label className="text-sm sm:col-span-2">Notes (optional)<textarea className={input} rows={2} maxLength={300} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></label>
         {person && (
@@ -137,6 +161,13 @@ export default function People() {
   const [showLeft, setShowLeft] = useState(false);
   const [editing, setEditing] = useState(null); // null, "new" or a person
   const [message, setMessage] = useState("");
+  const [team, setTeam] = useState([]);
+
+  // School teachers are linked to the login they use, so the team list is needed to pick one.
+  useEffect(() => {
+    if (!business || !school || !isAdmin) return;
+    supabase.rpc("list_team", { p_business_id: business.id }).then(({ data }) => setTeam(data ?? []));
+  }, [business, school, isAdmin]);
 
   const load = useCallback(async () => {
     if (!business) return;
@@ -155,6 +186,7 @@ export default function People() {
   }, [load]);
 
   const kind = school && tab === "students" ? "student" : "staff";
+  const linkedBy = useMemo(() => new Map(people.filter((p) => p.user_id).map((p) => [p.user_id, p])), [people]);
   const classes = useMemo(() => [...new Set(people.filter((p) => p.kind === "student" && p.class_name).map((p) => p.class_name))].sort(classOrder), [people]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -207,6 +239,7 @@ export default function People() {
       <AnimatePresence>
         {editing && (
           <PersonForm key={editing === "new" ? "new" : editing.id} business={business} kind={kind} person={editing === "new" ? null : editing} classes={classes}
+            team={team} linkedBy={linkedBy}
             onClose={() => setEditing(null)}
             onSaved={(text) => { setEditing(null); setMessage(text); load(); }} />
         )}
@@ -244,7 +277,13 @@ export default function People() {
                 <li key={p.id} className={"flex items-center gap-3 px-4 py-3 " + (p.active ? "" : "opacity-55")}>
                   {p.kind === "staff" ? <Initials person={p} /> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-xs font-semibold text-forest-800">{p.roll_no || "–"}</span>}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{p.full_name}{!p.active && <span className="ml-2 text-xs text-slate-500">(left)</span>}</p>
+                    <p className="flex items-center gap-2 font-medium">
+                      <span className="truncate">{p.full_name}</span>
+                      {!p.active && <span className="text-xs text-slate-500">(left)</span>}
+                      {school && p.kind === "staff" && p.active && (
+                        <Badge tone={p.user_id ? "good" : "neutral"}>{p.user_id ? "Login linked" : "No login"}</Badge>
+                      )}
+                    </p>
                     <p className="truncate text-xs text-slate-600">
                       {p.kind === "staff"
                         ? [p.position, p.class_name && "Class teacher, " + p.class_name].filter(Boolean).join(" · ") || "No position yet"

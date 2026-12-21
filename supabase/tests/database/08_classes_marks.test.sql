@@ -33,6 +33,8 @@ select throws_ok($$insert into public.classes (business_id, name, class_teacher_
   ('e1000000-0000-0000-0000-00000000000e', 'Grade 7', 'f3000000-0000-0000-0000-0000000000f3')$$, 'P0001', null, 'nor a teacher from another school (they are invisible, so not staff here)');
 select lives_ok($$insert into public.subjects (id, business_id, class_id, name, teacher_id) values
   ('b1000000-0000-0000-0000-0000000000b1', 'e1000000-0000-0000-0000-00000000000e', 'a1000000-0000-0000-0000-0000000000a1', 'Maths', 'f1000000-0000-0000-0000-0000000000f1')$$, 'owner adds a subject');
+-- Since 0015 a teacher enters marks only once their login is linked to their People entry.
+update public.people set user_id = 'e2000000-0000-0000-0000-0000000000e2' where id = 'f1000000-0000-0000-0000-0000000000f1';
 
 set local request.jwt.claim.sub = 'e2000000-0000-0000-0000-0000000000e2';
 select is((select count(*)::int from public.subjects), 1, 'a teacher sees the subjects');
