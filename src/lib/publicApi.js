@@ -1,0 +1,40 @@
+// Tiny helper for the public business websites (/s/:slug).
+// Visitors never log in, so they do not need the full Supabase library (about 60 kB
+// compressed). These calls use only the public "anon" key, like supabase.rpc() would.
+const url = import.meta.env.VITE_SUPABASE_URL;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+/** @param {string} path @param {unknown} body */
+async function post(path, body) {
+  if (!url || !anonKey) return { data: null, error: { message: "Not configured." } };
+  try {
+    const res = await fetch(`${url}${path}`, {
+      method: "POST",
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const text = await res.text();
+    const json = text ? JSON.parse(text) : null;
+    if (!res.ok) return { data: null, error: { message: String(json?.message || "Request failed.") } };
+    return { data: json, error: null };
+  } catch {
+    return { data: null, error: { message: "Network error." } };
+  }
+}
+
+/**
+ * Call one of the public database functions (get_public_site, place_order, ...).
+ * @param {string} name @param {Record<string, unknown>} args
+ * @returns {Promise<{data: any, error: {message: string} | null}>}
+ */
+export function publicRpc(name, args) {
+  return post(`/rest/v1/rpc/${encodeURIComponent(name)}`, args);
+}
+
+/**
+ * Call a public edge function. Used to ask for owner alerts after an enquiry.
+ * @param {string} name @param {Record<string, unknown>} body
+ */
+export function publicFunction(name, body) {
+  return post(`/functions/v1/${encodeURIComponent(name)}`, body);
+}

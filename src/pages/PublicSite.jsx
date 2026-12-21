@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { supabase } from "../lib/supabase.js";
+import { publicFunction, publicRpc } from "../lib/publicApi.js";
 import { validateSite } from "../templates/schema.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 
@@ -11,8 +11,8 @@ export default function PublicSite() {
   useEffect(() => {
     async function load() {
       const [siteRes, productsRes] = await Promise.all([
-        supabase.rpc("get_public_site", { p_slug: slug }),
-        supabase.rpc("get_public_products", { p_slug: slug }),
+        publicRpc("get_public_site", { p_slug: slug }),
+        publicRpc("get_public_products", { p_slug: slug }),
       ]);
       if (siteRes.error || !siteRes.data) return setState({ status: "notfound", site: null, products: [] });
       const result = validateSite(siteRes.data); // validate again before drawing
@@ -26,7 +26,7 @@ export default function PublicSite() {
 
   // The browser sends only item IDs and quantities. The database decides the prices.
   async function placeOrder({ name, phone, address, note, items }) {
-    const { data, error } = await supabase.rpc("place_order", {
+    const { data, error } = await publicRpc("place_order", {
       p_slug: slug,
       p_name: name,
       p_phone: phone,
@@ -40,7 +40,7 @@ export default function PublicSite() {
 
   // Enquiries are written only by the submit_enquiry database function, which checks every field.
   async function sendEnquiry({ kind, name, phone, email, subject, message, preferredTime }) {
-    const { error } = await supabase.rpc("submit_enquiry", {
+    const { data, error } = await publicRpc("submit_enquiry", {
       p_slug: slug,
       p_kind: kind,
       p_name: name,
@@ -52,6 +52,8 @@ export default function PublicSite() {
     });
     // Only messages written for visitors are shown; anything else becomes a plain sentence.
     if (error) return { error: /^[A-Z][^<>]{3,120}\.$/.test(error.message) ? error.message : "Sorry, your message could not be sent. Please call us." };
+    // Ask for the owner's phone alert. The visitor does not wait for it, and it cannot fail the send.
+    if (typeof data?.id === "string") publicFunction("notify-enquiry", { id: data.id });
     return { ok: true };
   }
 

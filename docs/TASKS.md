@@ -64,9 +64,19 @@ Industry packs (schools and consultancies), built and tested (155 unit + 83 data
 - [x] AI builder asks school and consultancy questions, writes services, steps and FAQ, never invents reviews, numbers, results or staff names
 - [x] Design checks suggest real reviews, team and FAQ for schools and consultancies
 - [ ] Push migration 0009 to Tokyo (needs founder approval) and deploy the updated ai-builder
-- [ ] Enquiry email or WhatsApp alert to the owner (today the dashboard shows a red number)
+- [x] Enquiry alerts on the owner's phone/computer (Web Push, branch feat/alerts-and-speed); email and WhatsApp alerts not done
+- [ ] Order alerts by Web Push (orders still rely on the dashboard sound and red number)
+- [ ] iPhone alerts need an app manifest and icons so the site can be added to the Home Screen
 - [ ] Data retention: decide how long enquiries are kept, and add delete/export for the owner
 - [ ] Online booking calendar for consultancies (time slots)
+
+Launch readiness: alerts and speed (branch feat/alerts-and-speed), NOT deployed:
+- [x] Pages load on demand; a business website no longer downloads the login library, dashboard, editor or AI builder (about 274 kB -> 175 kB compressed for a visitor)
+- [x] Migration 0010_enquiry_alerts.sql: push_subscriptions (each member sees only their own devices), claim_enquiry_alert() and forget_push_endpoints() for the service role only, submit_enquiry returns the id
+- [x] Edge function notify-enquiry: one alert per enquiry, only within 10 minutes, removes dead devices; tested locally against the real Google push service
+- [x] "Alerts on this device" switch on the Enquiries page, service worker (no offline caching), "(n) NIRMAAN" in the tab title
+- [ ] Founder: create VAPID keys and set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT secrets on Tokyo; push 0010; deploy notify-enquiry
+- [ ] Test on a real Android phone after deploy
 
 Stage 2: shop-style storefront (Daraz / Ozone / cosmetics look). Needs a database migration, so ask first:
 - [ ] Product columns: sale price (compare-at), brand, badge (New/Sale), several photos, stock status

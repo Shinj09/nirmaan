@@ -177,6 +177,12 @@ export default function AppShell() {
   }
 
   const badges = { orders: newOrders, enquiries: newEnquiries };
+
+  // "(3) NIRMAAN" in the browser tab, so new orders and enquiries are seen from other tabs too.
+  const waiting = newOrders + newEnquiries;
+  useEffect(() => {
+    document.title = (waiting > 0 ? "(" + waiting + ") " : "") + "NIRMAAN";
+  }, [waiting]);
   const sidebarProps = { business, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
 
   return (

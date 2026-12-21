@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Inbox, Mail, MessageCircle, Phone } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { EMAIL_RE } from "../components/builder/siteLook.js";
+import AlertsCard from "../components/app/AlertsCard.jsx";
 
 // Messages sent from the website's enquiry form. Visitors write them through submit_enquiry();
 // here the owner reads them and changes only the status.
@@ -100,6 +101,8 @@ export default function Enquiries() {
           ))}
         </div>
       </header>
+
+      <AlertsCard businessId={business.id} />
 
       {message && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{message}</p>}
 
