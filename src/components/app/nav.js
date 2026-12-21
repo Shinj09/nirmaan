@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
-  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users,
+  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 
@@ -33,6 +33,8 @@ export function navGroupsFor(business, role) {
     ? [
         { to: "/classes", label: "Classes", icon: BookOpen, keywords: "grades sections subjects" },
         { to: "/marks", label: "Marks", icon: ClipboardCheck, keywords: "exams results report cards" },
+        { to: "/notices", label: "Notices", icon: Megaphone, keywords: "announcements circular news staff room" },
+        { to: "/calendar", label: "Calendar", icon: CalendarDays, keywords: "holidays exams events bs nepali patro" },
       ]
     : [];
   const account = { label: "Account", items: [{ to: "/settings", label: "Settings", icon: Settings, keywords: "password team invite profile business details" }] };

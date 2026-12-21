@@ -4,6 +4,7 @@ import { CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { STATUSES, byRoll, classOrder, isSchool, localDay, peopleWords, tally } from "../lib/people.js";
 import { classKey, classLabel } from "../lib/school.js";
+import { formatBS } from "../lib/bsDate.js";
 
 // Daily attendance. Every team member can mark it (teachers, shift leads); each tap saves at once,
 // and a mark can be corrected later the same way.
@@ -112,7 +113,7 @@ export default function Attendance() {
           <button type="button" aria-label="Next day" disabled={day >= today} onClick={() => setDay((d) => shiftDay(d, 1))} className="grid h-11 w-11 place-items-center rounded-lg hover:bg-white/70 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
         </div>
       </header>
-      <p className="text-sm font-medium text-slate-700">{day === today ? "Today, " : ""}{nice(day)}</p>
+      <p className="text-sm font-medium text-slate-700">{day === today ? "Today, " : ""}{nice(day)}{formatBS(day) && <span className="text-slate-500"> · {formatBS(day)}</span>}</p>
 
       <div className="flex flex-wrap items-center gap-2">
         {school && (

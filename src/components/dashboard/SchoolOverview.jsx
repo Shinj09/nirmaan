@@ -8,6 +8,7 @@ import { supabase } from "../../lib/supabase.js";
 import { localDay } from "../../lib/people.js";
 import { classLabel } from "../../lib/school.js";
 import { schoolToday } from "../../lib/schoolOverview.js";
+import { formatBS } from "../../lib/bsDate.js";
 import { CountUp, HoverCard, Item, Stagger } from "../ui/motion.jsx";
 import { Card } from "../ui/Card.jsx";
 
@@ -107,7 +108,7 @@ export default function SchoolOverview({ business, role }) {
         ]
       : [{ to: "/classes", icon: BookOpen, title: "See classes", text: "Subjects and teachers" }]),
   ];
-  const dateText = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const dateText = [new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), formatBS(localDay())].filter(Boolean).join(" · ");
 
   return (
     <Stagger className="mx-auto max-w-6xl space-y-6 p-6 pb-28">
