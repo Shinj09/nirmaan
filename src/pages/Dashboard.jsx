@@ -11,6 +11,7 @@ import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { Stagger, Item, HoverCard, CountUp } from "../components/ui/motion.jsx";
 import SchoolOverview from "../components/dashboard/SchoolOverview.jsx";
+import { Card } from "../components/ui/Card.jsx";
 import { isSchool } from "../lib/people.js";
 
 const TYPES = BUSINESS_TYPES;
@@ -54,10 +55,6 @@ function buildDays(orders) {
     }
   }
   return days;
-}
-
-function Card({ children, className = "" }) {
-  return <div className={"rounded-3xl border border-sage-200 bg-white p-6 shadow-sm " + className}>{children}</div>;
 }
 
 function Kpi({ icon: Icon, tone, label, value, format, caption }) {

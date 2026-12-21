@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { applyAppearance, DEFAULT_APPEARANCE, loadAppearance, saveAppearance } from "../lib/appearance.js";
+import { MotionConfig } from "motion/react";
+import { applyAppearance, cleanAppearance, DEFAULT_APPEARANCE, loadAppearance, saveAppearance } from "../lib/appearance.js";
 
 const AppearanceContext = createContext({
   appearance: DEFAULT_APPEARANCE,
-  update: () => {},
+  update: (_changes) => {},
+  replace: (_all) => {},
   reset: () => {},
 });
 
-/** Holds the theme and glass setting, saves them, and applies them to the page. */
+/** Holds the Customise settings, saves them on this device, and applies them to the page. */
 export function AppearanceProvider({ children }) {
   const [appearance, setAppearance] = useState(loadAppearance);
 
@@ -21,24 +23,27 @@ export function AppearanceProvider({ children }) {
     return () => media.removeEventListener("change", onChange);
   }, [appearance]);
 
-  const value = useMemo(
-    () => ({
+  const value = useMemo(() => {
+    const store = (next) => {
+      const clean = cleanAppearance(next);
+      saveAppearance(clean);
+      return clean;
+    };
+    return {
       appearance,
-      update: (changes) =>
-        setAppearance((current) => {
-          const next = { ...current, ...changes };
-          saveAppearance(next);
-          return next;
-        }),
-      reset: () => {
-        saveAppearance(DEFAULT_APPEARANCE);
-        setAppearance({ ...DEFAULT_APPEARANCE });
-      },
-    }),
-    [appearance]
-  );
+      update: (changes) => setAppearance((current) => store({ ...current, ...changes })),
+      // Used when the settings saved in the person's account arrive.
+      replace: (all) => setAppearance(store(all)),
+      reset: () => setAppearance(store(DEFAULT_APPEARANCE)),
+    };
+  }, [appearance]);
 
-  return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;
+  return (
+    <AppearanceContext.Provider value={value}>
+      {/* "always" when the person chose Reduced in Customise, otherwise follow the device. */}
+      <MotionConfig reducedMotion={appearance.motion === "reduced" ? "always" : "user"}>{children}</MotionConfig>
+    </AppearanceContext.Provider>
+  );
 }
 
 export const useAppearance = () => useContext(AppearanceContext);

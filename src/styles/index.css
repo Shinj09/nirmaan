@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
-/* Fonts are bundled from npm (no outside requests). Poppins also covers Nepali (Devanagari). */
-@import "@fontsource/poppins/400.css";
-@import "@fontsource/poppins/500.css";
-@import "@fontsource/poppins/600.css";
-@import "@fontsource/poppins/700.css";
+/* Fonts are bundled from npm (no outside requests). Geist is the interface font; it has no Nepali
+   letters, so Noto Sans Devanagari draws those. Browsers only download the Nepali file when a
+   page actually shows Nepali text. Both are variable fonts: one file covers every weight. */
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/noto-sans-devanagari/wght.css";
 
 /*
  * THEMES. Every colour class in the app (bg-forest-900, text-amber-600, bg-cream ...) is worked out
@@ -33,8 +33,29 @@
 :root[data-theme="saffron"] { --brand-h: 32; --brand-c: 1.35; --accent-h: 62; --accent-c: 1.15; --paper-h: 75; --neutral-h: 55; }
 :root[data-theme="aurora"] { --brand-h: 292; --brand-c: 1.6; --accent-h: 335; --accent-c: 1.1; --paper-h: 300; --neutral-h: 290; }
 :root[data-theme="graphite"] { --brand-h: 260; --brand-c: 0.3; --accent-h: 150; --accent-c: 1; --paper-h: 250; --neutral-h: 250; }
+/* Saffron & Graphite (the default): near-neutral charcoal with a strong saffron highlight. */
+:root[data-theme="studio"] { --brand-h: 262; --brand-c: 0.32; --accent-h: 55; --accent-c: 1.45; --paper-h: 255; --neutral-h: 258; }
+:root[data-theme="indigo"] { --brand-h: 278; --brand-c: 1.7; --accent-h: 255; --accent-c: 1.35; --paper-h: 270; --neutral-h: 272; }
 /* Glass switched off: the same surfaces, solid. */
 :root[data-glass="off"] { --glass-alpha: 100%; --glass-blur: 0px; }
+
+/* ---------- Customise: text size, density, motion ---------- */
+/* Large text scales everything measured in rem (text, spacing, buttons) by one step. */
+:root[data-text="large"] { font-size: 112.5%; }
+/* Compact makes the dashboard's spacing about 15% tighter. Only on wide screens, so touch
+   targets on phones and tablets stay 44px or more. */
+@media (min-width: 1024px) {
+  :root[data-density="compact"] .app-shell { --spacing: 0.2125rem; }
+}
+/* Reduced motion: no slides, fades or spinning (also follows the device setting). */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] ::before,
+:root[data-motion="reduced"] ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
 
 @theme inline {
   --color-forest-950: oklch(0.25 calc(0.035 * var(--brand-c)) var(--brand-h));
@@ -72,7 +93,8 @@
 }
 
 @theme {
-  --font-sans: "Poppins", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+  --font-sans: "Geist Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
 
   /* Rounder corners */
   --radius-lg: 0.875rem;

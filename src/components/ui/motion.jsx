@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useInView, useReducedMotion } from "motion/react";
+import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 
 // Fades and lifts its content into view. Use delay to build a sequence.
 export function Reveal({ children, delay = 0, y = 16, className = "", as = "div" }) {
@@ -60,7 +61,8 @@ export function HoverCard({ children, className = "" }) {
 export function CountUp({ value, format = (n) => Math.round(n).toLocaleString("en-IN"), className = "" }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true });
-  const reduce = useReducedMotion();
+  const { appearance } = useAppearance();
+  const reduce = useReducedMotion() || appearance.motion === "reduced";
   const [shown, setShown] = useState(reduce ? value : 0);
 
   useEffect(() => {
