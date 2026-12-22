@@ -50,8 +50,8 @@ export default function Privacy() {
             A website&apos;s enquiry form sends your name, phone number, email if you give it, the subject, your message
             and, if the form asks, the time that suits you, to that business. The business and its team can see them. If
             the business uses the assistant in its dashboard, the subjects of its latest enquiries can be sent to
-            Google&apos;s Gemini service to answer the owner&apos;s questions. Your name, phone number, email and message
-            are not sent.
+            Google&apos;s Gemini service to answer the owner&apos;s questions, so please keep personal details out of
+            the subject. Your name, phone number, email and message are not sent.
           </p>
         </section>
 
@@ -109,7 +109,7 @@ export default function Privacy() {
           <h2 className="font-semibold text-base">Store and school owners</h2>
           <p>
             If you create a store or a school, we keep your email address and your business details. Your password is handled by our
-            login provider, and we never see it. The AI builder sends your business description, the messages you type to it and any photos you add to Google&apos;s Gemini service, to write website text and to read menus you paste or photograph. The assistant in your dashboard also uses Gemini: to answer your questions it sends your messages and photos, your item names and prices, your latest order numbers, totals, statuses and times, the subjects of your latest enquiries, and your staff list (names, positions and the class each class teacher leads) with today&apos;s attendance. It never sends customers&apos; names, phone numbers or addresses, and for students it sends only how many are present in each class. The assistant on our home page also sends visitors&apos; questions to Gemini, so please do not type personal details into it. For that assistant we keep only a scrambled form of your internet address for a few days, to stop misuse.
+            login provider, and we never see it. The AI builder sends your business&apos;s name, type, location and description, the messages you type to it, up to 20 of your item names, any menu text you paste, the address of an example website you give it (Google opens that page itself) and any photos or screenshots you add to Google&apos;s Gemini service, to write website text and to read menus you paste or photograph. The assistant in your dashboard also uses Gemini: to answer questions it sends the messages and photos of whoever uses it (you or your staff), your business&apos;s name, type and location, your item names, prices and categories and which are sold out, your latest order numbers, totals, statuses and times, the type, subject, status and time of your latest enquiries, and your staff list (names, positions and the class each class teacher leads) with today&apos;s attendance. It never sends customers&apos; names, phone numbers or addresses, and for students it sends only how many are present in each class. The assistant on our home page also sends visitors&apos; questions to Gemini, so please do not type personal details into it. For that assistant we keep only a scrambled form of your internet address, for about 3 days, to stop misuse.
           </p>
           <p>
             We keep the last 30 published versions of your website so you can go back to one. A preview link shows your

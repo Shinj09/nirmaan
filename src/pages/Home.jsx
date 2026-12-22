@@ -33,7 +33,7 @@ const INDUSTRIES = [
       "Menu or product list with prices, categories and photos",
       "Cart and checkout with cash on delivery",
       "An orders page: confirm, then move each order from preparing to delivered",
-      "A sound alert for new orders while the page is open",
+      "A sound alert for new orders, which you turn on when you open the orders page",
       "Customers can also send their order to your WhatsApp",
     ],
     mock: <DashMock />,
@@ -46,7 +46,7 @@ const INDUSTRIES = [
     points: [
       "Classes and students, with daily attendance",
       "Subjects, marks and printable report cards",
-      "Teacher logins that enter marks only for their own subjects",
+      "Teacher logins: teachers enter marks for the subjects they teach, and class teachers for their whole class",
       "Notices and a school calendar in Bikram Sambat dates",
       "An online admission form you open and close, and one-step enrolment of accepted children",
       "Fee bills for a whole class at once, payments you record, and printable receipts",
@@ -78,12 +78,12 @@ const STEPS = [
 ];
 
 const FEATURES = [
-  { icon: Sparkles, title: "AI writes your website", text: "Describe your business in a few words. The AI writes the headline, about text, colours and Google title in English or Nepali. You review everything before it goes live." },
-  { icon: Palette, title: "Editor with drafts and history", text: "Change text, colours, photos, gallery, opening hours and the order of sections, with a live desktop, tablet and phone preview. Save a draft, share a private preview link, then publish. Your last 30 published versions are kept, so you can go back to one." },
+  { icon: Sparkles, title: "AI writes your website", text: "Describe your business in a few words. The AI writes the headline, about text, colours and Google title in English or Nepali, and can read your menu or price list from pasted text or photos. You review everything before it goes live." },
+  { icon: Palette, title: "Editor with drafts and history", text: "Change text, colours, photos, gallery, opening hours and the order of sections, with a live desktop, tablet and phone preview. Save a draft, share a private preview link, then publish. Your last 30 published versions of the website are kept, so you can go back to one. Menu items and prices change as soon as you save them." },
   { icon: Inbox, title: "Enquiries in one list", text: "Your website's form fits your business: admission enquiries, consultation requests or general questions. New ones show in the alerts bell." },
   { icon: Users, title: "People and attendance", text: "Keep a list of your staff and mark attendance each day. Schools also keep their students by class." },
   { icon: KeyRound, title: "Logins for your team", text: "Invite staff and teachers so each person has their own login." },
-  { icon: Bot, title: "A helper in your dashboard", text: "Send a photo of your menu and the assistant lists the items for you. It answers how-to questions and always asks before it saves." },
+  { icon: Bot, title: "A helper in your dashboard", text: "Send a photo of a dish or product and the assistant adds it for you. Ask it about your items, today's orders, enquiries and attendance, and it opens the right page. It always asks before it saves." },
   { icon: QrCode, title: "WhatsApp and a QR poster", text: "A WhatsApp button on your website, and a printable QR code poster that opens it." },
   { icon: Smartphone, title: "Made for phones", text: "Your website and dashboard work on phones, and photos are resized automatically so pages stay light." },
 ];
@@ -101,8 +101,8 @@ const FAQ = [
   { q: "Do I need technical skills?", a: "No. You answer a few questions, review the website the AI writes, and edit it with simple forms." },
   { q: "What does it cost?", a: "NIRMAAN is in early access and pricing has not been announced yet." },
   { q: "Can customers pay online?", a: "Not yet. Orders are cash on delivery today, and schools record the fees they receive themselves. Online payments are planned, and each provider has to approve us first." },
-  { q: "Can parents see their child's results?", a: "Yes. The school gives each student a code. A parent connects with it and sees that child's attendance, marks, report cards, fees, notices and the school calendar, and can chat privately with the school. They see nothing about other children." },
-  { q: "Can I use Nepali?", a: "Yes for your website text. The AI can write it in Nepali, and you can edit it yourself. School dates use Bikram Sambat. The dashboard is in English for now." },
+  { q: "Can parents see their child's results?", a: "Yes. The school makes a one-time code for each parent. The parent logs in, enters the code, and then sees that child's attendance, marks, report cards, fees, notices and the school calendar, and can chat privately with the school. They see nothing about other children." },
+  { q: "Can I use Nepali?", a: "Yes for the text on your website: the AI can write it in Nepali, and you can edit it yourself. You can also chat with the AI builder and the dashboard assistant in Nepali. Built-in labels such as form fields, buttons and checkout, and the rest of the dashboard, are in English for now. School dates use Bikram Sambat." },
   { q: "Is my data safe?", a: "Each business's data is kept separate by database access rules, and we test this. See our privacy notice for what we collect and who can see it." },
   { q: "Is the AI always right?", a: "No. It writes a first draft from what you tell it. Always read it and fix mistakes before you publish, especially if it is in Nepali." },
 ];
