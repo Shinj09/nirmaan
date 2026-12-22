@@ -60,8 +60,8 @@ export default function Privacy() {
           <p>
             A business can keep a list of its staff with each person&apos;s name, position, phone number and daily
             attendance and, if it adds them, a photo, the date they joined and notes. It can invite them to log in with
-            their own account. Staff photos are stored with the website&apos;s pictures: they are not shown on the
-            website, but anyone who has a photo&apos;s exact link can open it. The assistant in the dashboard can send
+            their own account. Staff photos are stored privately, and only the business&apos;s own team can open
+            them. The assistant in the dashboard can send
             the staff list (names, positions and the class each class teacher leads) with today&apos;s attendance to
             Gemini, as described under &quot;Store and school owners&quot; below. It does not send phone numbers, photos
             or notes.
