@@ -1,6 +1,7 @@
 import ImageField from "./ImageField.jsx";
 import LinkPicker from "./LinkPicker.jsx";
 import IndustryFields, { INDUSTRY_SECTION_TYPES } from "./IndustryFields.jsx";
+import ShopFields, { SHOP_SECTION_TYPES } from "./ShopFields.jsx";
 
 const inputCls = "w-full border rounded-md px-3 py-2 text-sm";
 
@@ -22,10 +23,15 @@ function HeadingField({ s, set }) {
   );
 }
 
-export default function SectionFields({ s, i, setSection, businessId, hasEnquiry = false }) {
+export default function SectionFields({ s, i, setSection, businessId, hasEnquiry = false, hasProducts = false }) {
   const set = (field, value) => setSection(i, field, value);
 
-  if (INDUSTRY_SECTION_TYPES.includes(s.type)) return <IndustryFields s={s} set={set} businessId={businessId} hasEnquiry={hasEnquiry} />;
+  if (INDUSTRY_SECTION_TYPES.includes(s.type)) {
+    return <IndustryFields s={s} set={set} businessId={businessId} hasEnquiry={hasEnquiry} hasProducts={hasProducts} />;
+  }
+  if (SHOP_SECTION_TYPES.includes(s.type)) {
+    return <ShopFields s={s} set={set} businessId={businessId} hasEnquiry={hasEnquiry} hasProducts={hasProducts} />;
+  }
 
   if (s.type === "hero") {
     return (
@@ -37,7 +43,7 @@ export default function SectionFields({ s, i, setSection, businessId, hasEnquiry
         <Field label="Button text (leave empty for no button)">
           <input className={inputCls} maxLength={40} value={s.buttonText} onChange={(e) => set("buttonText", e.target.value)} />
         </Field>
-        {s.buttonText && <LinkPicker value={s.buttonLink} onChange={(v) => set("buttonLink", v)} hasEnquiry={hasEnquiry} />}
+        {s.buttonText && <LinkPicker value={s.buttonLink} onChange={(v) => set("buttonLink", v)} hasEnquiry={hasEnquiry} hasProducts={hasProducts} />}
         <ImageField
           label="Background photo (optional)"
           businessId={businessId}

@@ -126,7 +126,7 @@ const LISTS = {
 
 export const INDUSTRY_SECTION_TYPES = [...Object.keys(LISTS), "cta", "enquiry"];
 
-export default function IndustryFields({ s, set, businessId, hasEnquiry = false }) {
+export default function IndustryFields({ s, set, businessId, hasEnquiry = false, hasProducts = false }) {
   const heading =
     s.type === "stats" ? (
       <Text label="Heading (optional)" max={120} value={s.heading} onChange={(v) => set("heading", v)} />
@@ -140,7 +140,7 @@ export default function IndustryFields({ s, set, businessId, hasEnquiry = false 
         {heading}
         <Text label="Text" max={240} rows={2} value={s.text} onChange={(v) => set("text", v)} />
         <Text label="Button text" max={40} value={s.buttonText} onChange={(v) => set("buttonText", v)} />
-        <LinkPicker value={s.buttonLink} onChange={(v) => set("buttonLink", v)} hasEnquiry={hasEnquiry} />
+        <LinkPicker value={s.buttonLink} onChange={(v) => set("buttonLink", v)} hasEnquiry={hasEnquiry} hasProducts={hasProducts} />
       </>
     );
   }

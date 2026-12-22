@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Camera, FileText, Sparkles, UtensilsCrossed, Check, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { callBuilder } from "../lib/aiBuilderApi.js";
+import { PRODUCT_COLUMNS } from "../lib/products.js";
 import AiOrb from "../components/ui/AiOrb.jsx";
 import BuildWorkspace from "../components/ai/BuildWorkspace.jsx";
 import PhotoImportTab from "../components/ai/PhotoImportTab.jsx";
@@ -173,7 +174,7 @@ export default function AiBuilder() {
     if (!business) return;
     supabase
       .from("products")
-      .select("id, name, description, price, category, image_url")
+      .select(PRODUCT_COLUMNS)
       .eq("business_id", business.id)
       .eq("is_available", true)
       .order("sort_order")

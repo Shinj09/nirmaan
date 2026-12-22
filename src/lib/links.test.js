@@ -13,13 +13,15 @@ describe("button links", () => {
     expect(parseLink("tel:98XXXXXXXX")).toMatchObject({ kind: "call", country: "977" });
     expect(parseLink("#contact").kind).toBe("contact");
     expect(parseLink("").kind).toBe("contact");
+    expect(parseLink("#menu").kind).toBe("products");
+    expect(buildLink({ kind: "products" })).toBe("#menu");
     expect(parseLink("https://www.facebook.com/glowwithnitika/")).toMatchObject({ kind: "facebook", value: "glowwithnitika" });
     expect(parseLink("https://instagram.com/@glow")).toMatchObject({ kind: "instagram", value: "glow" });
     expect(parseLink("https://example.com/a")).toMatchObject({ kind: "web", value: "https://example.com/a" });
   });
 
   it("round-trips every kind", () => {
-    for (const l of ["#contact", "#enquire", "https://wa.me/9779812345678", "tel:+9779812345678", "mailto:a@b.np",
+    for (const l of ["#contact", "#enquire", "#menu", "https://wa.me/9779812345678", "tel:+9779812345678", "mailto:a@b.np",
       "https://www.facebook.com/glow", "https://www.instagram.com/glow", "https://www.tiktok.com/@glow", "https://example.com/x"]) {
       expect(buildLink(parseLink(l))).toBe(l);
     }

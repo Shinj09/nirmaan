@@ -13,7 +13,8 @@ import SectionOutline from "../components/builder/SectionOutline.jsx";
 import WebsiteHistory from "../components/builder/WebsiteHistory.jsx";
 import PreviewLink from "../components/builder/PreviewLink.jsx";
 import { deleteFreedImages } from "../utils/imageUpload.js";
-import { INDUSTRIES, INDUSTRY_IDS } from "../templates/industries.js";
+import { INDUSTRIES, INDUSTRY_IDS, industryInfo } from "../templates/industries.js";
+import { PRODUCT_COLUMNS } from "../lib/products.js";
 import { moveAt, reorderSections, sectionKey, sectionKeys, studioError, studioStatus } from "../lib/websiteStudio.js";
 
 const SECTION_LABEL = {
@@ -33,7 +34,40 @@ const SECTION_LABEL = {
   notices: "Notices and events",
   cta: "Call to action",
   enquiry: "Enquiry form",
+  productGrid: "Item list with search",
+  categoryTiles: "Category tiles",
+  promoBanner: "Offer banner",
 };
+
+// Shop sections, offered to businesses that sell. Their items come from the products page; the starter text makes no claims.
+// Only one item list and one set of tiles is useful, so those two can be added once.
+const SHOP_SECTIONS = [
+  {
+    type: "productGrid",
+    label: "+ Item list with search",
+    once: true,
+    make: (info) => ({ type: "productGrid", heading: info.itemsHeading, intro: "", search: true, filters: true }),
+  },
+  {
+    type: "categoryTiles",
+    label: "+ Category tiles",
+    once: true,
+    make: () => ({ type: "categoryTiles", heading: "Browse by category" }),
+  },
+  {
+    type: "promoBanner",
+    label: "+ Offer banner",
+    once: false,
+    make: (info) => ({
+      type: "promoBanner",
+      heading: "Write your offer here",
+      text: "",
+      buttonText: "See " + info.itemsNav.toLowerCase(),
+      buttonLink: "#menu",
+      imageUrl: "",
+    }),
+  },
+];
 
 // Sections the owner can add. Starter text is neutral on purpose, so nothing untrue gets published by accident.
 const NEW_SECTIONS = [
@@ -207,7 +241,7 @@ export default function Editor() {
         }
         const prodRes = await supabase
           .from("products")
-          .select("id, name, description, price, category, image_url")
+          .select(PRODUCT_COLUMNS)
           .eq("business_id", b.id)
           .eq("is_available", true)
           .order("sort_order")
@@ -505,7 +539,8 @@ export default function Editor() {
                     <button type="button" disabled={config.sections.length <= 1} onClick={() => removeSection(i)} className="underline text-red-600 disabled:opacity-30">Remove</button>
                   </div>
                 </div>
-                <SectionFields s={s} i={i} setSection={setSection} businessId={business.id} hasEnquiry={config.sections.some((x) => x.type === "enquiry")} />
+                <SectionFields s={s} i={i} setSection={setSection} businessId={business.id}
+                  hasEnquiry={config.sections.some((x) => x.type === "enquiry")} hasProducts={products.length > 0} />
               </div>
             ))}
             <div className="flex flex-wrap gap-2">
@@ -519,9 +554,30 @@ export default function Editor() {
                   {n.label}
                 </button>
               ))}
+              {industryInfo(config.industry).ordering &&
+                SHOP_SECTIONS.map((n) => {
+                  const added = n.once && config.sections.some((x) => x.type === n.type);
+                  return (
+                    <button
+                      key={n.label}
+                      type="button"
+                      disabled={added}
+                      title={added ? "Your website already has this section." : undefined}
+                      onClick={() => addSection(n.make(industryInfo(config.industry)))}
+                      className="border rounded-md px-3 py-2 text-sm bg-white disabled:opacity-40"
+                    >
+                      {n.label}
+                    </button>
+                  );
+                })}
             </div>
             <p className="text-xs text-slate-500">
-              Your products, menu or programmes are managed on the <Link to="/menu" className="underline">Menu page</Link>. They appear before the contact section.
+              Your products, menu or programmes are managed on the <Link to="/menu" className="underline">Menu page</Link>.{" "}
+              {config.sections.some((x) => x.type === "productGrid")
+                ? "They appear in your item list section."
+                : industryInfo(config.industry).ordering
+                  ? "They appear before the contact section, unless you add an item list with search."
+                  : "They appear before the contact section."}
             </p>
           </section>
 
