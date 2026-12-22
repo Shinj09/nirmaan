@@ -61,6 +61,23 @@ export const BUSINESS_TYPES = [
   "portfolio", "education", "other",
 ];
 
+// The types offered to new businesses for now (founder's focus, December 2026).
+// The full list above stays, so every existing business keeps working.
+export const FOCUS_TYPES = [
+  { value: "restaurant", label: "Restaurant or cafe" },
+  { value: "hotel", label: "Hotel" },
+  { value: "retail shop", label: "Shop" },
+  { value: "beauty salon", label: "Beauty salon" },
+  { value: "school", label: "School" },
+  { value: "college", label: "College" },
+];
+
+/** The choices for a business profile. A business with an older type keeps its own type in the list. */
+export function typeChoices(current = "") {
+  if (!current || FOCUS_TYPES.some((t) => t.value === current)) return FOCUS_TYPES;
+  return [...FOCUS_TYPES, { value: current, label: current[0].toUpperCase() + current.slice(1) }];
+}
+
 /** @type {[string, RegExp][]} */
 const MATCH = [
   ["school", /school|college|academy|campus|coaching|tuition|institute|education(?!.*consult)|montessori|kindergarten/],

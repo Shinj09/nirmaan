@@ -38,6 +38,9 @@ export default function Login() {
         <Stagger className="space-y-4">
           <Item><Field icon={Mail} type="email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Item>
           <Item><Field icon={Lock} type="password" placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Item>
+          <Item className="-my-2 text-right">
+            <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-semibold text-forest-700 hover:underline">Forgot password?</Link>
+          </Item>
           {error && (
             <motion.p initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="text-sm text-red-600">{error}</motion.p>
           )}

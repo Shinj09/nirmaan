@@ -1,11 +1,16 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { supabase } from "../lib/supabase.js";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { resetLinkAccepted, supabase } from "../lib/supabase.js";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [recovering, setRecovering] = useState(false);
+  const navigate = useNavigate();
+  const goTo = useRef(navigate);
+  goTo.current = navigate;
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -15,13 +20,25 @@ export function AuthProvider({ children }) {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
     });
-    return () => listener.subscription.unsubscribe();
+    // Only the tab that opened the link from the email moves to the new-password page.
+    let open = true;
+    resetLinkAccepted.then(() => {
+      if (!open) return;
+      setRecovering(true);
+      goTo.current("/reset-password", { replace: true });
+    });
+    return () => {
+      open = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   const value = {
     session,
     user: session?.user ?? null,
     loading,
+    recovering,
+    endRecovery: () => setRecovering(false),
     signOut: () => supabase.auth.signOut(),
   };
 

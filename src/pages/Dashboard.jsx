@@ -1,4 +1,4 @@
-import { BUSINESS_TYPES } from "../templates/industries.js";
+import { FOCUS_TYPES } from "../templates/industries.js";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useOutletContext } from "react-router-dom";
 import { cleanCode } from "../lib/team.js";
@@ -14,7 +14,6 @@ import SchoolOverview from "../components/dashboard/SchoolOverview.jsx";
 import { Card } from "../components/ui/Card.jsx";
 import { isSchool } from "../lib/people.js";
 
-const TYPES = BUSINESS_TYPES;
 
 function makeSlug(name) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "business";
@@ -116,7 +115,7 @@ function CreateBusiness({ onCreated, userId }) {
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-slate-700">Business type</span>
             <select className={input} value={form.business_type} onChange={(e) => update("business_type", e.target.value)}>
-              {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              {FOCUS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </label>
           <label className="block">

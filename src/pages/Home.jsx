@@ -60,12 +60,12 @@ const INDUSTRIES = [
   },
   {
     id: "services",
-    label: "Consultancies and services",
-    title: "Turn visitors into consultations",
-    text: "Show your services and fees, and let visitors ask for a free consultation. Every request lands in one list, so none get lost.",
+    label: "Salons and hotels",
+    title: "Show your services and rooms",
+    text: "Put your treatments or rooms online with photos and prices, and let visitors message you. Online booking is planned; for now you confirm times yourself.",
     points: [
-      "Services and fees on your website",
-      "A \"Book a free consultation\" form",
+      "Services or rooms on your website, with photos and prices",
+      "A WhatsApp button and an enquiry form",
       "One Enquiries page, with new requests in the alerts bell",
       "A staff list with daily attendance",
       "Separate logins for your team",
@@ -83,7 +83,7 @@ const STEPS = [
 const FEATURES = [
   { icon: Sparkles, title: "AI writes your website", text: "Describe your business in a few words. The AI writes the headline, about text, colours and Google title in English or Nepali, and can read your menu or price list from pasted text or photos. You review everything before it goes live." },
   { icon: Palette, title: "Editor with drafts and history", text: "Change text, colours, photos, gallery, opening hours and the order of sections, with a live desktop, tablet and phone preview. Save a draft, share a private preview link, then publish. Your last 30 published versions of the website are kept, so you can go back to one. Menu items and prices change as soon as you save them." },
-  { icon: Inbox, title: "Enquiries in one list", text: "Your website's form fits your business: admission enquiries, consultation requests or general questions. New ones show in the alerts bell." },
+  { icon: Inbox, title: "Enquiries in one list", text: "Your website's form fits your business: admission enquiries for schools, general questions for everyone else. New ones show in the alerts bell." },
   { icon: Users, title: "People and attendance", text: "Keep a list of your staff and mark attendance each day. Schools also keep their students by class." },
   { icon: KeyRound, title: "Logins for your team", text: "Invite staff and teachers so each person has their own login." },
   { icon: Bot, title: "A helper in your dashboard", text: "Send a photo of a dish or product and the assistant adds it for you. Ask it about your items, today's orders, enquiries and attendance, and it opens the right page. It always asks before it saves." },
@@ -92,6 +92,7 @@ const FEATURES = [
 ];
 
 const ROADMAP = [
+  { tag: "Planned", title: "Online booking", text: "Visitors ask for a free time at a salon, and later a room at a hotel." },
   { tag: "Planned", title: "Online payments", text: "eSewa, Khalti and Fonepay. Each needs approval from the payment provider first." },
   { tag: "Planned", title: "Customer chat assistant", text: "An AI that answers customer questions and takes orders, as in the sample above." },
   { tag: "Planned", title: "Nepali dashboard", text: "Switch the whole dashboard and checkout to Nepali." },
@@ -100,7 +101,7 @@ const ROADMAP = [
 ];
 
 const FAQ = [
-  { q: "Which businesses is NIRMAAN for?", a: "Restaurants, cafes, shops, schools, colleges, coaching centres, consultancies and other local businesses in Nepal. Your website and dashboard fit your type of business: a cafe gets a menu and orders, a school gets online admissions, classes, marks, fees and chats with parents." },
+  { q: "Which businesses is NIRMAAN for?", a: "Schools, colleges, restaurants, cafes, hotels, shops and beauty salons in Nepal. Your website and dashboard fit your type of business: a cafe gets a menu and orders, a school gets online admissions, classes, marks, fees and chats with parents." },
   { q: "Do I need technical skills?", a: "No. You answer a few questions, review the website the AI writes, and edit it with simple forms." },
   { q: "What does it cost?", a: "NIRMAAN is in early access and pricing has not been announced yet." },
   { q: "Can customers pay online?", a: "Not yet. Orders are cash on delivery today, and schools record the fees they receive themselves. Online payments are planned, and each provider has to approve us first." },
@@ -210,7 +211,7 @@ export default function Home() {
                 </motion.div>
               </Item>
               <Item>
-                <p className="text-sm text-slate-300">For restaurants, cafes, shops, schools, colleges, coaching centres and consultancies.</p>
+                <p className="text-sm text-slate-300">For schools, colleges, restaurants, hotels, shops and beauty salons.</p>
               </Item>
             </Stagger>
             <div className="space-y-3">

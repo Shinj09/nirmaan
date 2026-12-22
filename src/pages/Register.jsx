@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { Mail, Lock, User } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { passwordProblem } from "../lib/team.js";
 import AuthLayout from "../components/auth/AuthLayout.jsx";
 import Field from "../components/auth/Field.jsx";
 import { Stagger, Item } from "../components/ui/motion.jsx";
@@ -21,6 +22,8 @@ export default function Register() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    const problem = passwordProblem(password, password);
+    if (problem) return setError(problem);
     setError("");
     setBusy(true);
     const { data, error } = await supabase.auth.signUp({
@@ -44,7 +47,7 @@ export default function Register() {
         <Stagger className="space-y-4">
           <Item><Field icon={User} placeholder="Full name" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required /></Item>
           <Item><Field icon={Mail} type="email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Item>
-          <Item><Field icon={Lock} type="password" placeholder="Password (at least 6 characters)" autoComplete="new-password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required /></Item>
+          <Item><Field icon={Lock} type="password" placeholder="Password (8+ characters, with a number)" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required /></Item>
           {error && (
             <motion.p initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="text-sm text-red-600">{error}</motion.p>
           )}

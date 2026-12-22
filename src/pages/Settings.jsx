@@ -1,4 +1,4 @@
-import { BUSINESS_TYPES } from "../templates/industries.js";
+import { typeChoices } from "../templates/industries.js";
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
@@ -11,7 +11,6 @@ import AccountCard from "../components/settings/AccountCard.jsx";
 import TeamCard from "../components/settings/TeamCard.jsx";
 import { Card } from "../components/ui/Card.jsx";
 
-const TYPES = BUSINESS_TYPES;
 
 const input = "w-full rounded-xl border border-sage-300 bg-cream px-4 py-2.5 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
 
@@ -144,7 +143,7 @@ export default function Settings() {
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-slate-700">Business type</span>
               <select className={input} value={form.business_type} onChange={(e) => update("business_type", e.target.value)}>
-                {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                {typeChoices(business?.business_type ?? "other").map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
             </label>
             <label className="block">
