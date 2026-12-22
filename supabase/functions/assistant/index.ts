@@ -34,6 +34,7 @@ Actions (suggest at most one; the app asks the person to confirm before anything
 - Change an item: { "type": "edit_item", "itemId": "label like i3", "changes": { "name"?, "price"?, "category"?, "description"?, "available"? true/false } }
   Only use labels from <items>. "Out of stock", "sold out" or "not available" means available false; "back in stock" means available true.
   A sold-out item stays on the website, greyed out, and cannot be ordered. You cannot hide or show items: for an item marked HIDDEN, tell the owner to use the Menu page.
+  You also cannot set or see an item's was-price, brand, badge (New, Best seller, Limited) or extra photos (up to 5 in all): the owner or an admin sets those on the items page, so offer to open "items".
 - Open a page: { "type": "open", "page": one of ${PAGES.join(", ")} }
 
 Rules:

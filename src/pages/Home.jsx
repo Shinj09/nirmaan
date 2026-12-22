@@ -30,7 +30,10 @@ const INDUSTRIES = [
     title: "Take orders without an app",
     text: "Your website shows your menu or products. Customers order from their phone with no account, and each order appears in your dashboard.",
     points: [
-      "Menu or product list with prices, categories and photos",
+      "Menu or product list with prices, categories and up to 5 photos for each item",
+      "Mark an item sold out: it stays on your website, greyed out, and cannot be ordered",
+      "Was-prices shown crossed out, brand names, and New, Best seller or Limited badges",
+      "Item search, category tiles and an offer banner you can add to your website",
       "Cart and checkout with cash on delivery",
       "An orders page: confirm, then move each order from preparing to delivered",
       "A sound alert for new orders, which you turn on when you open the orders page",
