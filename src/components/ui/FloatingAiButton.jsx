@@ -117,9 +117,10 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
       className={
         "fixed z-30 h-[var(--orb)] w-[var(--orb)] touch-none select-none rounded-full [--orb:3.5rem] " +
         "[transition:left_.35s_cubic-bezier(.22,1,.36,1),top_.35s_cubic-bezier(.22,1,.36,1),opacity_.25s,transform_.25s_cubic-bezier(.22,1,.36,1)] " +
-        (awake ? "scale-[1.12] opacity-100 " : "opacity-85 ") +
-        (drag ? "scale-[1.25] cursor-grabbing " : "") +
-        (hidden ? "pointer-events-none opacity-0" : "")
+        // Hidden: fully gone (no see-through look on top, and not reachable with the Tab key).
+        (hidden
+          ? "pointer-events-none invisible opacity-0"
+          : (awake ? "scale-[1.12] opacity-100 " : "opacity-85 ") + (drag ? "scale-[1.25] cursor-grabbing " : ""))
       }
     >
       {/* A dark glass bead with a slowly turning ring of light, a little like AssistiveTouch. */}

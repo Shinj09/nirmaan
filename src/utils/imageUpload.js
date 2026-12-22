@@ -45,7 +45,7 @@ function draw(img, w, h, background) {
 }
 
 // Shrinks the image and re-encodes it (this also removes hidden camera/location data).
-async function prepareImage(file, maxSize) {
+export async function prepareImage(file, maxSize) {
   const problem = validateImageFile(file);
   if (problem) throw new Error(problem);
   const img = await loadImage(file);
@@ -90,6 +90,19 @@ export async function uploadBusinessImage(businessId, file, maxSize = 1200) {
   if (error) throw new Error(error.message);
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
   return { url: data.publicUrl, path };
+}
+
+// Chat photos go to a private bucket, in the conversation's own folder (migration 0018).
+// Only people who can read the message can open them, through short-lived links.
+export const CHAT_BUCKET = "chat-photos";
+
+export async function uploadChatPhoto(threadId, file, maxSize = 1600) {
+  const blob = await prepareImage(file, maxSize);
+  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  const path = threadId + "/" + crypto.randomUUID() + "." + ext;
+  const { error } = await supabase.storage.from(CHAT_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
+  if (error) throw new Error(/row-level security|Unauthorized|403/i.test(error.message) ? "You cannot send photos here, or you have sent too many today." : error.message);
+  return path;
 }
 
 // Best effort: removes the old file when a photo is replaced or removed.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, LogOut, Megaphone, Pin, Plus, UserCheck } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, LogOut, Megaphone, MessageCircle, Pin, Plus, UserCheck } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { STATUSES, localDay } from "../lib/people.js";
@@ -8,10 +8,13 @@ import { TERMS, gradeFor } from "../lib/school.js";
 import { EVENT_KINDS } from "../lib/notices.js";
 import { REDEEM_TEXT, attendanceCounts, childCard, cleanGuardianCode, termsWithMarks } from "../lib/guardian.js";
 import { BS_MONTHS, bsMonthDays, formatBS, formatBoth, shiftBSMonth, toBS } from "../lib/bsDate.js";
+import { badgeText, chatError } from "../lib/chat.js";
+import ChatThread from "../components/chat/ChatThread.jsx";
 
-// /family: parents and guardians see their own child's attendance, marks, notices and calendar.
-// Everything comes from the child_* database functions, which check the connection first
-// (migration 0017). Guardians are not team members and see nothing else.
+// /family: parents and guardians see their own child's attendance, marks, notices and calendar,
+// and write privately to the class teacher and the school office.
+// Everything comes from the child_* and chat database functions, which check the connection first
+// (migrations 0017 and 0018). Guardians are not team members and see nothing else.
 
 const input = "w-full rounded-xl border border-sage-300 bg-white px-3 py-2 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
 const card = "rounded-2xl border border-sage-200 bg-white p-4 shadow-sm";
@@ -20,6 +23,7 @@ const TABS = [
   { id: "marks", name: "Marks", icon: ClipboardList },
   { id: "notices", name: "Notices", icon: Megaphone },
   { id: "calendar", name: "Calendar", icon: CalendarDays },
+  { id: "messages", name: "Messages", icon: MessageCircle },
 ];
 
 /** ISO day plus n days. */
@@ -260,6 +264,38 @@ function CalendarTab({ child }) {
   );
 }
 
+/** The guardian's own private conversation with the school about this child. */
+function MessagesTab({ child, userId, onRead }) {
+  const [threadId, setThreadId] = useState(/** @type {string | null} */ (null));
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    supabase.rpc("open_family_chat", { p_person_id: child.person_id }).then(({ data, error: e }) => {
+      if (cancelled) return;
+      if (e) setError(chatError(e, "Could not open messages."));
+      else setThreadId(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [child.person_id]);
+  const first = child.full_name.split(" ")[0];
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-slate-600">
+        Write to {first}'s class teacher and the school office. Only they read this conversation; other parents cannot see it.
+        You can delete a message in the first 10 minutes.
+      </p>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {threadId && (
+        <div className="overflow-hidden rounded-2xl border border-sage-200 bg-cream shadow-sm">
+          <ChatThread key={threadId} threadId={threadId} userId={userId} canPost onRead={onRead} className="h-[65dvh] min-h-[380px]" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Family() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -268,6 +304,7 @@ export default function Family() {
   const [picked, setPicked] = useState("");
   const [tab, setTab] = useState("attendance");
   const [adding, setAdding] = useState(false);
+  const [unread, setUnread] = useState(/** @type {Record<string, number>} */ ({}));
 
   const load = useCallback(async (select = "") => {
     const { data, error: e } = await supabase.rpc("my_children");
@@ -280,6 +317,21 @@ export default function Family() {
   }, [load]);
 
   const child = children?.find((c) => c.person_id === picked) ?? children?.[0];
+
+  // Unread messages from the school, per child (checked every 30 seconds and after reading).
+  const loadUnread = useCallback(async () => {
+    const { data, error: e } = await supabase.rpc("my_family_chats");
+    if (e) return;
+    /** @type {Record<string, number>} */
+    const counts = {};
+    for (const r of data ?? []) counts[r.person_id] = (counts[r.person_id] || 0) + r.unread;
+    setUnread(counts);
+  }, []);
+  useEffect(() => {
+    loadUnread();
+    const timer = setInterval(loadUnread, 30000);
+    return () => clearInterval(timer);
+  }, [loadUnread]);
 
   async function logout() {
     await signOut();
@@ -334,19 +386,27 @@ export default function Family() {
             </div>
             {adding && <ConnectChild onCancel={() => setAdding(false)} onConnected={(id) => { setAdding(false); load(id); }} />}
 
-            <nav className="grid grid-cols-4 gap-1 rounded-2xl bg-sage-100 p-1" aria-label="Sections">
-              {TABS.map((t) => (
-                <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined}
-                  className={"flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-2 text-xs sm:flex-row sm:gap-1.5 sm:text-sm " + (tab === t.id ? "bg-white font-semibold shadow-sm" : "text-slate-600")}>
-                  <t.icon className="h-4 w-4" /> {t.name}
-                </button>
-              ))}
+            <nav className="grid grid-cols-5 gap-1 rounded-2xl bg-sage-100 p-1" aria-label="Sections">
+              {TABS.map((t) => {
+                const count = t.id === "messages" ? unread[child.person_id] || 0 : 0;
+                return (
+                  <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined}
+                    aria-label={count ? `${t.name}, ${count} unread` : undefined}
+                    className={"relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-2 text-[11px] sm:flex-row sm:gap-1.5 sm:text-sm " + (tab === t.id ? "bg-white font-semibold shadow-sm" : "text-slate-600")}>
+                    <t.icon className="h-4 w-4" /> {t.name}
+                    {count > 0 && (
+                      <span className="absolute right-1 top-1 rounded-full bg-red-500 px-1.5 text-[10px] font-semibold leading-4 text-white sm:static sm:px-2 sm:text-[11px]">{badgeText(count)}</span>
+                    )}
+                  </button>
+                );
+              })}
             </nav>
 
             {tab === "attendance" && <AttendanceTab key={child.person_id} child={child} />}
             {tab === "marks" && <MarksTab child={child} />}
             {tab === "notices" && <NoticesTab child={child} />}
             {tab === "calendar" && <CalendarTab child={child} />}
+            {tab === "messages" && user && <MessagesTab key={child.person_id} child={child} userId={user.id} onRead={loadUnread} />}
           </>
         )}
       </main>

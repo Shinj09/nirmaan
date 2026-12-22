@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
-  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays,
+  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 
@@ -10,7 +10,7 @@ import { industryFromType, industryInfo } from "../../templates/industries.js";
 const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap, consultancy: Briefcase, general: LayoutGrid };
 
 /**
- * @typedef {{ to: string, label: string, icon: any, badge?: "orders" | "enquiries", keywords?: string }} NavItem
+ * @typedef {{ to: string, label: string, icon: any, badge?: "orders" | "enquiries" | "messages", keywords?: string }} NavItem
  * @typedef {{ label: string | null, items: NavItem[] }} NavGroup
  */
 
@@ -28,6 +28,8 @@ export function navGroupsFor(business, role) {
     ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: /** @type {const} */ ("orders"), keywords: "sales cod delivery customers" }] : []),
     { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: /** @type {const} */ ("enquiries"), keywords: "messages leads admissions contact" },
     { to: "/attendance", label: "Attendance", icon: CalendarCheck, keywords: "present absent register" },
+    // Schools: the staff room, class chats and private conversations with parents.
+    ...(school ? [{ to: "/messages", label: "Messages", icon: MessagesSquare, badge: /** @type {const} */ ("messages"), keywords: "chat staff room class parents guardians" }] : []),
   ];
   const schoolItems = school
     ? [
