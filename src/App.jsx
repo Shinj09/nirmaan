@@ -5,6 +5,7 @@ import PageLoading from "./components/common/PageLoading.jsx";
 // Each part is its own download. A visitor opening a business website (/s/...)
 // gets only the website code: no login library, dashboard, editor or AI builder.
 const PublicSite = lazy(() => import("./pages/PublicSite.jsx"));
+const PublicApply = lazy(() => import("./pages/PublicApply.jsx"));
 const AuthedApp = lazy(() => import("./AuthedApp.jsx"));
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
     <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/s/:slug" element={<PublicSite />} />
+        <Route path="/s/:slug/apply" element={<PublicApply />} />
         <Route path="*" element={<AuthedApp />} />
       </Routes>
     </Suspense>
