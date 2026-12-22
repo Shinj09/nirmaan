@@ -68,16 +68,26 @@ describe("Homepage", () => {
     expect(screen.getByText(/It is not a\s+live chat yet/)).toBeInTheDocument();
   });
 
-  it("keeps built-but-not-live work in the roadmap, not in the feature lists", () => {
+  it("lists fees, admissions, chats and website history as available, and keeps unbuilt work out of the feature lists", () => {
     renderHome();
-    const roadmap = document.getElementById("roadmap");
+    fireEvent.click(screen.getByRole("tab", { name: "Schools and colleges" }));
+    const school = screen.getByRole("tabpanel");
+    expect(school).toHaveTextContent(/online admission form/i);
+    expect(school).toHaveTextContent(/fee bills/i);
+    expect(school).toHaveTextContent(/printable receipts/i);
+    expect(school).toHaveTextContent(/private chat between each parent and the school/i);
+
     const features = document.getElementById("features");
-    const forYou = document.getElementById("for-you");
-    for (const later of ["School fees and receipts", "Online admission forms", "Chats for schools", "Website drafts and history"]) {
-      expect(roadmap).toHaveTextContent(later);
-    }
-    for (const section of [features, forYou]) {
-      expect(section.textContent).not.toMatch(/fee bill|receipt|admission form|chat|version history|online payment|eSewa|Khalti/i);
+    expect(features).toHaveTextContent(/save a draft/i);
+    expect(features).toHaveTextContent(/last 30 published versions/i);
+
+    // These went live on 2026-12-22, so the roadmap must no longer call them "coming".
+    const roadmap = document.getElementById("roadmap");
+    expect(roadmap).not.toHaveTextContent(/coming next|fees|admission|chats for schools|drafts/i);
+
+    // Still not built: online payments must never appear as a feature.
+    for (const section of [features, document.getElementById("for-you")]) {
+      expect(section.textContent).not.toMatch(/online payment|eSewa|Khalti|Fonepay/i);
     }
   });
 

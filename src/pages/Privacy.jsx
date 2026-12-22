@@ -8,14 +8,15 @@ export default function Privacy() {
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-2xl mx-auto bg-white border rounded-xl p-6 space-y-5 text-sm leading-relaxed text-slate-800">
         <h1 className="text-2xl font-bold">Privacy notice</h1>
-        <p className="text-xs text-slate-500">Last updated: November 2026</p>
+        <p className="text-xs text-slate-500">Last updated: December 2026</p>
 
         <section className="space-y-2">
           <h2 className="font-semibold text-base">Who this applies to</h2>
           <p>
-            NIRMAAN provides the software that local businesses use to run their websites and take orders. Each website
-            belongs to a business (&quot;the store&quot;). When you order from a store, you share your details with that
-            store, and NIRMAAN keeps them safe on the store&apos;s behalf.
+            NIRMAAN provides the software that local businesses and schools use to run their websites and their daily
+            work. Each website belongs to a business (&quot;the store&quot;) or a school. When you order from a store,
+            send an enquiry, apply to a school or use a school&apos;s parent portal, you share your details with that
+            store or school, and NIRMAAN keeps them safe on its behalf.
           </p>
         </section>
 
@@ -42,25 +43,86 @@ export default function Privacy() {
         </section>
 
         <section className="space-y-2">
+          <h2 className="font-semibold text-base">When you send an enquiry</h2>
+          <p>
+            A website&apos;s enquiry form sends your name, phone number, email if you give it, the subject, your message
+            and, if the form asks, the time that suits you, to that business. The business and its team can see them. If
+            the business uses the assistant in its dashboard, the subjects of its latest enquiries can be sent to
+            Google&apos;s Gemini service to answer the owner&apos;s questions. Your name, phone number, email and message
+            are not sent.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-semibold text-base">Staff lists</h2>
+          <p>
+            A business can keep a list of its staff with each person&apos;s name, position, phone number and daily
+            attendance, and invite them to log in with their own account. The assistant in the dashboard can send staff
+            names, positions and today&apos;s attendance to Gemini, as described under &quot;Store owners&quot; below.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-semibold text-base">Schools, students and parents</h2>
+          <p>
+            A school keeps records about its students: name, class, section, roll number, the guardian&apos;s name and
+            phone number, a photo and notes if the school adds them, and attendance, marks and report cards. The
+            school&apos;s owner and the staff it invites use them to run the school. A parent connects to their own child
+            with a code from the school, and then sees only that child&apos;s attendance, marks, report cards, fees,
+            notices and the school calendar.
+          </p>
+          <p>
+            <strong>Admission applications.</strong> When you apply through a school&apos;s online form, we collect what
+            the form asks: the child&apos;s name, date of birth, gender, the class applied for and previous school, and
+            your name, relationship to the child, phone number, email if you give it, address and message. There are no
+            file uploads. Only the school&apos;s owner and admins can see applications, not teachers. To stop spam, a
+            school accepts at most 3 applications a day from the same phone number. If the child is enrolled, the
+            school&apos;s student list receives the child&apos;s name and class and your name and phone number. The
+            school keeps an application until it deletes it.
+          </p>
+          <p>
+            <strong>Chats.</strong> Messages and photos are seen only by the people in that chat: the staff room by the
+            school&apos;s team, a class chat by that class&apos;s teachers and the school&apos;s owner and admins, and a
+            parent&apos;s chat by that parent, the child&apos;s class teacher and the school&apos;s owner and admins.
+            Photos are stored privately, and only people who can read the message can open them. The sender can delete
+            a message within 10 minutes. After that it stays as a record. The owner and admins can hide a message, which
+            keeps it but shows it only to them.
+          </p>
+          <p>
+            <strong>Fees.</strong> The school records the fees it charges and the payments it receives, and prints
+            receipts. NIRMAAN does not take payments. Only the school&apos;s owner and admins and the child&apos;s own
+            parents can see a child&apos;s fees, not teachers. Fee records are never edited or deleted: a mistake is
+            cancelled with a reason, so the history stays complete.
+          </p>
+          <p>Students&apos; details, admission applications, chats and fee records are never sent to AI services.</p>
+        </section>
+
+        <section className="space-y-2">
           <h2 className="font-semibold text-base">Store owners</h2>
           <p>
             If you create a store, we keep your email address and your business details. Your password is handled by our
             login provider, and we never see it. The AI builder sends your business description, the messages you type to it and any photos you add to Google&apos;s Gemini service, to write website text and to read menus you paste or photograph. The assistant in your dashboard also uses Gemini: to answer your questions it sends your messages and photos, your item names and prices, your latest order numbers, totals and statuses, the subjects of your latest enquiries, and your staff names with today&apos;s attendance. It never sends customers&apos; names, phone numbers or addresses, and for students it sends only how many are present in each class. The assistant on our home page also sends visitors&apos; questions to Gemini, so please do not type personal details into it. For that assistant we keep only a scrambled form of your internet address for a few days, to stop misuse.
+          </p>
+          <p>
+            We keep the last 30 published versions of your website so you can go back to one. A preview link shows your
+            unpublished draft to anyone who has the link until you switch it off, and asks search engines not to list it.
           </p>
         </section>
 
         <section className="space-y-2">
           <h2 className="font-semibold text-base">How long we keep it</h2>
           <p>
-            Stores keep orders for as long as they need them to run their business. You can ask the store to delete your
-            details.
+            Stores and schools keep orders, enquiries, applications and student records for as long as they need them to
+            run their business or school. You can ask them to delete your details. Some records stay by design: a
+            school&apos;s fee records are its money history and are never deleted, and a chat message stays once its 10
+            minutes have passed.
           </p>
         </section>
 
         <section className="space-y-2">
           <h2 className="font-semibold text-base">Questions or requests</h2>
           <p>
-            Ask the store directly
+            Ask the store or school directly
             {CONTACT_EMAIL ? (
               <>
                 , or contact NIRMAAN at{" "}
