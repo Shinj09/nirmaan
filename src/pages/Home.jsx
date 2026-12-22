@@ -42,13 +42,16 @@ const INDUSTRIES = [
     id: "school",
     label: "Schools and colleges",
     title: "Run the school day from one place",
-    text: "Your website takes admission enquiries. Inside, teachers mark attendance and enter marks, and parents follow their own child.",
+    text: "Parents can apply on your website. Inside, teachers mark attendance and enter marks, the office keeps fee accounts, and each parent follows their own child.",
     points: [
       "Classes and students, with daily attendance",
       "Subjects, marks and printable report cards",
       "Teacher logins that enter marks only for their own subjects",
       "Notices and a school calendar in Bikram Sambat dates",
-      "A parent portal: each parent sees only their own child's attendance, marks, notices and calendar",
+      "An online admission form you open and close, and one-step enrolment of accepted children",
+      "Fee bills for a whole class at once, payments you record, and printable receipts",
+      "Chats: a staff room, a chat for each class's teachers, and a private chat between each parent and the school",
+      "A parent portal: each parent sees only their own child's attendance, marks, fees, notices and calendar",
     ],
     mock: <SchoolMock />,
   },
@@ -76,7 +79,7 @@ const STEPS = [
 
 const FEATURES = [
   { icon: Sparkles, title: "AI writes your website", text: "Describe your business in a few words. The AI writes the headline, about text, colours and Google title in English or Nepali. You review everything before it goes live." },
-  { icon: Palette, title: "Easy editor with live preview", text: "Change text, colours, photos, gallery, opening hours and the order of sections, and watch a desktop and mobile preview update as you type." },
+  { icon: Palette, title: "Editor with drafts and history", text: "Change text, colours, photos, gallery, opening hours and the order of sections, with a live desktop, tablet and phone preview. Save a draft, share a private preview link, then publish. Your last 30 published versions are kept, so you can go back to one." },
   { icon: Inbox, title: "Enquiries in one list", text: "Your website's form fits your business: admission enquiries, consultation requests or general questions. New ones show in the alerts bell." },
   { icon: Users, title: "People and attendance", text: "Keep a list of your staff and mark attendance each day. Schools also keep their students by class." },
   { icon: KeyRound, title: "Logins for your team", text: "Invite staff and teachers so each person has their own login." },
@@ -86,10 +89,6 @@ const FEATURES = [
 ];
 
 const ROADMAP = [
-  { tag: "Coming next", title: "School fees and receipts", text: "Bills for each class, payments and printable receipts." },
-  { tag: "Coming next", title: "Online admission forms", text: "Parents apply on your website, and you enrol them as students in one step." },
-  { tag: "Coming next", title: "Chats for schools", text: "A staff room, class chats and private chats between parents and the school." },
-  { tag: "Coming next", title: "Website drafts and history", text: "Save changes as a draft, share a private preview and go back to an older version." },
   { tag: "Planned", title: "Online payments", text: "eSewa, Khalti and Fonepay. Each needs approval from the payment provider first." },
   { tag: "Planned", title: "Customer chat assistant", text: "An AI that answers customer questions and takes orders, as in the sample above." },
   { tag: "Planned", title: "Nepali dashboard", text: "Switch the whole dashboard and checkout to Nepali." },
@@ -98,11 +97,11 @@ const ROADMAP = [
 ];
 
 const FAQ = [
-  { q: "Which businesses is NIRMAAN for?", a: "Restaurants, cafes, shops, schools, colleges, coaching centres, consultancies and other local businesses in Nepal. Your website and dashboard fit your type of business: a cafe gets a menu and orders, a school gets admission enquiries, classes and marks." },
+  { q: "Which businesses is NIRMAAN for?", a: "Restaurants, cafes, shops, schools, colleges, coaching centres, consultancies and other local businesses in Nepal. Your website and dashboard fit your type of business: a cafe gets a menu and orders, a school gets online admissions, classes, marks, fees and chats with parents." },
   { q: "Do I need technical skills?", a: "No. You answer a few questions, review the website the AI writes, and edit it with simple forms." },
   { q: "What does it cost?", a: "NIRMAAN is in early access and pricing has not been announced yet." },
-  { q: "Can customers pay online?", a: "Not yet. Orders are cash on delivery today. Online payments are planned, and each provider has to approve us first." },
-  { q: "Can parents see their child's results?", a: "Yes. The school gives each student a code. A parent connects with it and sees that child's attendance, marks, report cards, notices and the school calendar, and nothing about other children." },
+  { q: "Can customers pay online?", a: "Not yet. Orders are cash on delivery today, and schools record the fees they receive themselves. Online payments are planned, and each provider has to approve us first." },
+  { q: "Can parents see their child's results?", a: "Yes. The school gives each student a code. A parent connects with it and sees that child's attendance, marks, report cards, fees, notices and the school calendar, and can chat privately with the school. They see nothing about other children." },
   { q: "Can I use Nepali?", a: "Yes for your website text. The AI can write it in Nepali, and you can edit it yourself. School dates use Bikram Sambat. The dashboard is in English for now." },
   { q: "Is my data safe?", a: "Each business's data is kept separate by database access rules, and we test this. See our privacy notice for what we collect and who can see it." },
   { q: "Is the AI always right?", a: "No. It writes a first draft from what you tell it. Always read it and fix mistakes before you publish, especially if it is in Nepali." },
@@ -131,7 +130,7 @@ export default function Home() {
     }
     meta.setAttribute(
       "content",
-      "Describe your business and NIRMAAN writes your website. Take orders and enquiries, mark attendance, and for schools, share marks, report cards and notices with parents."
+      "Describe your business and NIRMAAN writes your website. Take orders and enquiries, mark attendance, and for schools, run admissions, fees, marks and parent chats."
     );
   }, []);
 
@@ -196,7 +195,7 @@ export default function Home() {
               <Item>
                 <p className="max-w-xl text-lg text-slate-300">
                   Describe your business and NIRMAAN&apos;s AI writes your website. Then take orders and enquiries, mark
-                  attendance and, for schools, share marks and report cards with parents.
+                  attendance and, for schools, run admissions and fees and share marks with parents.
                 </p>
               </Item>
               <Item className="flex flex-wrap gap-3">
