@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
-  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare,
+  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 
@@ -54,6 +54,8 @@ export function navGroupsFor(business, role) {
         { to: "/menu", label: info.itemsNav, icon: ITEM_ICON[industry], keywords: "menu products items prices programmes services" },
         { to: "/people", label: "People", icon: Users, keywords: "staff employees students teachers" },
         ...schoolItems,
+        // Fees are for the owner and admins only (staff never get this group).
+        ...(school ? [{ to: "/fees", label: "Fees", icon: Wallet, keywords: "fees payments receipts bills dues tuition money" }] : []),
       ],
     },
     {

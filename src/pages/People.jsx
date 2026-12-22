@@ -61,7 +61,8 @@ function PersonForm({ business, kind, person, classes, team = [], linkedBy = new
     setBusy(true);
     const { error: err } = await supabase.from("people").delete().eq("id", person.id).eq("business_id", business.id);
     setBusy(false);
-    if (err) return setError("Not deleted: " + err.message);
+    // A student with fee records (migration 0019) cannot be deleted, so the money history stays complete.
+    if (err) return setError(err.code === "23503" ? "Not deleted: this " + (kind === "student" ? "student" : "person") + " has fee records. Mark them as left instead." : "Not deleted: " + err.message);
     onSaved("Deleted.");
   }
 
