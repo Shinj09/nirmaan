@@ -165,6 +165,7 @@ export default function AppShell() {
   const [newOrders, setNewOrders] = useState(0);
   const [newEnquiries, setNewEnquiries] = useState(0);
   const [newMessages, setNewMessages] = useState(0);
+  const [newAdmissions, setNewAdmissions] = useState(0);
   const [open, setOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
@@ -193,7 +194,7 @@ export default function AppShell() {
     loadBusiness();
   }, [loadBusiness]);
 
-  // The red numbers on "Orders", "Enquiries" and "Messages": checked on every page change, every 30 seconds,
+  // The red numbers on "Orders", "Enquiries", "Messages" and "Admissions": checked on every page change, every 30 seconds,
   // and right after messages are read (the Messages page sends "nirmaan:recount").
   useEffect(() => {
     if (!business) return;
@@ -201,17 +202,21 @@ export default function AppShell() {
     const school = industryFromType(business.business_type) === "school";
     const countOf = (table) =>
       supabase.from(table).select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "new");
+    const none = Promise.resolve({ data: 0, count: 0, error: null });
     async function countNew() {
-      const [orders, enquiries, messages] = await Promise.all([
+      const [orders, enquiries, messages, admissions] = await Promise.all([
         countOf("orders"),
         countOf("enquiries"),
-        school ? supabase.rpc("chat_unread_total", { p_business_id: business.id }) : Promise.resolve({ data: 0, error: null }),
+        school ? supabase.rpc("chat_unread_total", { p_business_id: business.id }) : none,
+        // Only the owner and admins can read applications.
+        school && role !== "staff" ? countOf("admission_applications") : none,
       ]);
       if (cancelled) return;
       setNewOrders(orders.count || 0);
       // Before a migration is applied its table or function is missing: show no number.
       setNewEnquiries(enquiries.error ? 0 : enquiries.count || 0);
       setNewMessages(messages.error ? 0 : Number(messages.data) || 0);
+      setNewAdmissions(admissions.error ? 0 : admissions.count || 0);
     }
     countNew();
     const timer = setInterval(countNew, 30000);
@@ -221,7 +226,7 @@ export default function AppShell() {
       clearInterval(timer);
       window.removeEventListener("nirmaan:recount", countNew);
     };
-  }, [business, location.pathname]);
+  }, [business, role, location.pathname]);
 
   useEffect(() => {
     setOpen(false);
@@ -232,10 +237,10 @@ export default function AppShell() {
     navigate("/login");
   }
 
-  const badges = { orders: newOrders, enquiries: newEnquiries, messages: newMessages };
+  const badges = { orders: newOrders, enquiries: newEnquiries, messages: newMessages, admissions: newAdmissions };
 
   // "(3) NIRMAAN" in the browser tab, so new orders, enquiries and messages are seen from other tabs too.
-  const waiting = newOrders + newEnquiries + newMessages;
+  const waiting = newOrders + newEnquiries + newMessages + newAdmissions;
   useEffect(() => {
     document.title = (waiting > 0 ? "(" + waiting + ") " : "") + "NIRMAAN";
   }, [waiting]);

@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { publicFunction, publicRpc } from "../lib/publicApi.js";
+import { applyPath } from "../lib/admissions.js";
 import { validateSite } from "../templates/schema.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 
 export default function PublicSite() {
   const { slug } = useParams();
   const [state, setState] = useState({ status: "loading", site: null, products: [] });
+  // Set when a school has online admissions open: the website then shows an "Apply online" bar.
+  const [admission, setAdmission] = useState(/** @type {null | {session: string, href: string}} */ (null));
 
   useEffect(() => {
     async function load() {
@@ -20,6 +23,10 @@ export default function PublicSite() {
       document.title = result.data.seo.title || result.data.brand.name;
       const products = !productsRes.error && Array.isArray(productsRes.data) ? productsRes.data : [];
       setState({ status: "ok", site: result.data, products });
+      if (result.data.industry === "school") {
+        const form = await publicRpc("admission_form", { p_slug: slug });
+        if (form.data?.open) setAdmission({ session: String(form.data.session ?? ""), href: applyPath(slug) });
+      }
     }
     load();
   }, [slug]);
@@ -65,5 +72,5 @@ export default function PublicSite() {
       </main>
     );
   }
-  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} animated />;
+  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} animated />;
 }

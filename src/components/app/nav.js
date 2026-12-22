@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
-  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet,
+  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 
@@ -10,7 +10,7 @@ import { industryFromType, industryInfo } from "../../templates/industries.js";
 const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap, consultancy: Briefcase, general: LayoutGrid };
 
 /**
- * @typedef {{ to: string, label: string, icon: any, badge?: "orders" | "enquiries" | "messages", keywords?: string }} NavItem
+ * @typedef {{ to: string, label: string, icon: any, badge?: "orders" | "enquiries" | "messages" | "admissions", keywords?: string }} NavItem
  * @typedef {{ label: string | null, items: NavItem[] }} NavGroup
  */
 
@@ -56,6 +56,10 @@ export function navGroupsFor(business, role) {
         ...schoolItems,
         // Fees are for the owner and admins only (staff never get this group).
         ...(school ? [{ to: "/fees", label: "Fees", icon: Wallet, keywords: "fees payments receipts bills dues tuition money" }] : []),
+        // Online admission applications: owner and admins only, like fees.
+        ...(school
+          ? [{ to: "/admissions", label: "Admissions", icon: UserPlus, badge: /** @type {const} */ ("admissions"), keywords: "applications apply new students enrol enroll intake" }]
+          : []),
       ],
     },
     {
