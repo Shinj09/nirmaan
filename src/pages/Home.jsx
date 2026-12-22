@@ -1,153 +1,120 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
-import {
-  Sparkles, ShoppingBag, MessageCircle, Smartphone, Languages,
-  LayoutDashboard, ClipboardList, Palette, Check, BellRing,
-} from "lucide-react";
+import { Sparkles, Palette, Inbox, Users, KeyRound, Bot, QrCode, Smartphone, Check } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import ChatDemo from "../components/marketing/ChatDemo.jsx";
+import IndustryTabs from "../components/marketing/IndustryTabs.jsx";
+import { DashMock, EnquiryMock, SchoolMock, SiteMock } from "../components/marketing/ProductMocks.jsx";
 import { Reveal, Stagger, Item, HoverCard } from "../components/ui/motion.jsx";
 
 // Optional: your WhatsApp number, digits only with country code (for example 9779812345678).
 // When set, a "Talk to us" button appears.
 const WHATSAPP = "";
 
-const FEATURES = [
-  { icon: Sparkles, title: "AI writes your website", text: "Describe your business in a few words. The AI writes the headline, about text, colours and Google title in English or Nepali. You review everything before it goes live." },
-  { icon: Palette, title: "Easy editor with live preview", text: "Change text, colours, photos, gallery, opening hours and the order of sections, and watch a desktop and mobile preview update as you type." },
-  { icon: ClipboardList, title: "Menu and products", text: "Add items with prices, categories and photos. Hide an item when it runs out." },
-  { icon: ShoppingBag, title: "Cart and checkout", text: "Customers add items to a cart and order with cash on delivery. No account needed." },
-  { icon: LayoutDashboard, title: "Orders dashboard", text: "See new orders, confirm them, and move each one from preparing to delivered." },
-  { icon: MessageCircle, title: "WhatsApp built in", text: "A WhatsApp button on your site, and customers can send their order details straight to your WhatsApp." },
-  { icon: Smartphone, title: "Made for phones", text: "Designed phone-first, with photos resized automatically so pages stay light." },
-  { icon: Languages, title: "Nepali-friendly", text: "The AI can write your website text in Nepali. The dashboard itself is in English for now." },
+// Everything on this page must be true of the live app today. Work that is built but not live yet
+// goes in ROADMAP as "Coming next", never in the lists above it.
+
+const NAV = [
+  ["#for-you", "For your business"],
+  ["#how", "How it works"],
+  ["#features", "Features"],
+  ["#roadmap", "Roadmap"],
+  ["#faq", "FAQ"],
+];
+
+const INDUSTRIES = [
+  {
+    id: "food",
+    label: "Restaurants and shops",
+    title: "Take orders without an app",
+    text: "Your website shows your menu or products. Customers order from their phone with no account, and each order appears in your dashboard.",
+    points: [
+      "Menu or product list with prices, categories and photos",
+      "Cart and checkout with cash on delivery",
+      "An orders page: confirm, then move each order from preparing to delivered",
+      "A sound alert for new orders while the page is open",
+      "Customers can also send their order to your WhatsApp",
+    ],
+    mock: <DashMock />,
+  },
+  {
+    id: "school",
+    label: "Schools and colleges",
+    title: "Run the school day from one place",
+    text: "Your website takes admission enquiries. Inside, teachers mark attendance and enter marks, and parents follow their own child.",
+    points: [
+      "Classes and students, with daily attendance",
+      "Subjects, marks and printable report cards",
+      "Teacher logins that enter marks only for their own subjects",
+      "Notices and a school calendar in Bikram Sambat dates",
+      "A parent portal: each parent sees only their own child's attendance, marks, notices and calendar",
+    ],
+    mock: <SchoolMock />,
+  },
+  {
+    id: "services",
+    label: "Consultancies and services",
+    title: "Turn visitors into consultations",
+    text: "Show your services and fees, and let visitors ask for a free consultation. Every request lands in one list, so none get lost.",
+    points: [
+      "Services and fees on your website",
+      "A \"Book a free consultation\" form",
+      "One Enquiries page, with new requests in the alerts bell",
+      "A staff list with daily attendance",
+      "Separate logins for your team",
+    ],
+    mock: <EnquiryMock />,
+  },
 ];
 
 const STEPS = [
   { n: "1", title: "Tell us about your business", text: "Name, type, location and a few words about what you offer." },
   { n: "2", title: "AI writes the first version", text: "You get a full website to review, with your real phone number and address added for you." },
-  { n: "3", title: "Edit, publish and share", text: "Add your menu and photos, publish, and share the link on WhatsApp and Facebook." },
+  { n: "3", title: "Edit, publish and share", text: "Add your menu, programmes or services and your photos, publish, and share the link on WhatsApp and Facebook." },
+];
+
+const FEATURES = [
+  { icon: Sparkles, title: "AI writes your website", text: "Describe your business in a few words. The AI writes the headline, about text, colours and Google title in English or Nepali. You review everything before it goes live." },
+  { icon: Palette, title: "Easy editor with live preview", text: "Change text, colours, photos, gallery, opening hours and the order of sections, and watch a desktop and mobile preview update as you type." },
+  { icon: Inbox, title: "Enquiries in one list", text: "Your website's form fits your business: admission enquiries, consultation requests or general questions. New ones show in the alerts bell." },
+  { icon: Users, title: "People and attendance", text: "Keep a list of your staff and mark attendance each day. Schools also keep their students by class." },
+  { icon: KeyRound, title: "Logins for your team", text: "Invite staff and teachers so each person has their own login." },
+  { icon: Bot, title: "A helper in your dashboard", text: "Send a photo of your menu and the assistant lists the items for you. It answers how-to questions and always asks before it saves." },
+  { icon: QrCode, title: "WhatsApp and a QR poster", text: "A WhatsApp button on your website, and a printable QR code poster that opens it." },
+  { icon: Smartphone, title: "Made for phones", text: "Your website and dashboard work on phones, and photos are resized automatically so pages stay light." },
 ];
 
 const ROADMAP = [
-  { title: "Online payments", text: "eSewa, Khalti and Fonepay. Each needs approval from the payment provider first." },
-  { title: "Customer chat assistant", text: "An AI that answers customer questions and takes orders, as in the sample above." },
-  { title: "Nepali dashboard", text: "Switch the whole dashboard and checkout to Nepali." },
-  { title: "Delivery partners", text: "Send orders to courier services." },
-  { title: "Analytics", text: "Deeper sales reports and best sellers." },
-  { title: "POS and inventory", text: "Billing at the counter and stock tracking." },
+  { tag: "Coming next", title: "School fees and receipts", text: "Bills for each class, payments and printable receipts." },
+  { tag: "Coming next", title: "Online admission forms", text: "Parents apply on your website, and you enrol them as students in one step." },
+  { tag: "Coming next", title: "Chats for schools", text: "A staff room, class chats and private chats between parents and the school." },
+  { tag: "Coming next", title: "Website drafts and history", text: "Save changes as a draft, share a private preview and go back to an older version." },
+  { tag: "Planned", title: "Online payments", text: "eSewa, Khalti and Fonepay. Each needs approval from the payment provider first." },
+  { tag: "Planned", title: "Customer chat assistant", text: "An AI that answers customer questions and takes orders, as in the sample above." },
+  { tag: "Planned", title: "Nepali dashboard", text: "Switch the whole dashboard and checkout to Nepali." },
+  { tag: "Planned", title: "Delivery partners", text: "Send orders to courier services." },
+  { tag: "Planned", title: "Counter billing, stock and reports", text: "Billing at the counter, stock tracking and deeper sales reports." },
 ];
 
 const FAQ = [
+  { q: "Which businesses is NIRMAAN for?", a: "Restaurants, cafes, shops, schools, colleges, coaching centres, consultancies and other local businesses in Nepal. Your website and dashboard fit your type of business: a cafe gets a menu and orders, a school gets admission enquiries, classes and marks." },
   { q: "Do I need technical skills?", a: "No. You answer a few questions, review the website the AI writes, and edit it with simple forms." },
   { q: "What does it cost?", a: "NIRMAAN is in early access and pricing has not been announced yet." },
   { q: "Can customers pay online?", a: "Not yet. Orders are cash on delivery today. Online payments are planned, and each provider has to approve us first." },
-  { q: "Can I use Nepali?", a: "Yes for your website text. The AI can write it in Nepali, and you can edit it yourself. The dashboard is in English for now." },
-  { q: "Is my customers' data safe?", a: "Each business's data is kept separate by database access rules, and we test this. See our privacy notice for what we collect and who can see it." },
+  { q: "Can parents see their child's results?", a: "Yes. The school gives each student a code. A parent connects with it and sees that child's attendance, marks, report cards, notices and the school calendar, and nothing about other children." },
+  { q: "Can I use Nepali?", a: "Yes for your website text. The AI can write it in Nepali, and you can edit it yourself. School dates use Bikram Sambat. The dashboard is in English for now." },
+  { q: "Is my data safe?", a: "Each business's data is kept separate by database access rules, and we test this. See our privacy notice for what we collect and who can see it." },
   { q: "Is the AI always right?", a: "No. It writes a first draft from what you tell it. Always read it and fix mistakes before you publish, especially if it is in Nepali." },
 ];
 
-function SiteMock() {
+function MainButton({ to, children }) {
   return (
-    <div className="relative mx-auto w-full max-w-sm">
-      <motion.div
-        className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-2xl"
-        aria-hidden="true"
-        animate={{ y: [0, -8, 0] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <div className="flex items-center gap-1.5 border-b bg-slate-50 px-3 py-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-red-300" />
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
-          <span className="h-2.5 w-2.5 rounded-full bg-green-300" />
-          <span className="ml-2 text-[10px] text-slate-400">your-business</span>
-        </div>
-        <div className="flex items-center justify-between border-b px-4 py-2">
-          <span className="text-sm font-bold text-amber-800">Sample Cafe</span>
-          <span className="text-[10px] text-slate-500">About · Menu · Contact</span>
-        </div>
-        <div className="space-y-2 bg-forest-800 px-4 py-8 text-center text-white">
-          <p className="text-lg font-bold">Fresh momo, every day</p>
-          <p className="text-xs opacity-90">Find us in Ratnanagar</p>
-          <span className="inline-block rounded-full bg-amber-400 px-4 py-1.5 text-xs font-semibold text-black">Order on WhatsApp</span>
-        </div>
-        <div className="space-y-2 bg-slate-50 p-4">
-          {[["Chicken Momo", "Rs. 180"], ["Masala Tea", "Rs. 50"]].map(([n, p]) => (
-            <div key={n} className="flex items-center justify-between rounded-lg border bg-white px-3 py-2 text-sm">
-              <span>{n}</span>
-              <span className="font-bold text-amber-700">{p}</span>
-            </div>
-          ))}
-          <div className="rounded-full bg-forest-900 py-2 text-center text-xs font-semibold text-white">View cart · 2 items · Rs. 230</div>
-        </div>
-      </motion.div>
-
-      <motion.div
-        className="absolute -left-4 -top-7 hidden items-center gap-3 rounded-2xl border border-sage-200 bg-white px-4 py-3 shadow-xl sm:flex md:-left-12"
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.9, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        aria-hidden="true"
-      >
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-100 text-amber-700"><BellRing className="h-5 w-5" /></span>
-        <span>
-          <span className="block text-xs font-semibold">New order #1042</span>
-          <span className="block text-[11px] text-slate-500">2 items · Rs. 360 · COD</span>
-        </span>
-      </motion.div>
-
-      <motion.span
-        className="absolute -right-3 top-28 hidden rounded-full bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg sm:block md:-right-8"
-        initial={{ opacity: 0, scale: 0.6 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1.2, type: "spring", stiffness: 260, damping: 16 }}
-        aria-hidden="true"
-      >
-        Published
-      </motion.span>
-    </div>
-  );
-}
-
-function DashMock() {
-  const bars = [30, 55, 40, 70, 62, 90, 75];
-  return (
-    <div className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-2xl" aria-hidden="true">
-      <div className="flex">
-        <div className="hidden w-40 shrink-0 bg-forest-900 p-4 text-sage-200 sm:block">
-          <p className="mb-4 text-sm font-bold text-white">NIRMAAN</p>
-          {["Overview", "Orders", "Menu", "Website editor", "AI writer"].map((t, i) => (
-            <p key={t} className={"mb-1 rounded-lg px-3 py-1.5 text-xs " + (i === 0 ? "bg-amber-500 font-semibold text-forest-950" : "")}>{t}</p>
-          ))}
-        </div>
-        <div className="flex-1 space-y-4 bg-cream p-5">
-          <div className="grid grid-cols-3 gap-3">
-            {[["Orders today", "24"], ["Waiting", "3"], ["Sales", "Rs. 8,950"]].map(([l, v]) => (
-              <div key={l} className="rounded-2xl border border-sage-200 bg-white p-3">
-                <p className="text-[10px] text-slate-500">{l}</p>
-                <p className="text-lg font-bold">{v}</p>
-              </div>
-            ))}
-          </div>
-          <div className="rounded-2xl border border-sage-200 bg-white p-4">
-            <p className="mb-3 text-xs font-semibold">Orders, last 7 days</p>
-            <div className="flex h-24 items-end gap-2">
-              {bars.map((h, i) => (
-                <motion.div
-                  key={i}
-                  className={"flex-1 rounded-t-lg " + (i === 5 ? "bg-amber-500" : "bg-sage-300")}
-                  initial={{ height: 0 }}
-                  whileInView={{ height: h + "%" }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.7, delay: 0.1 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
+      <Link to={to} className="block rounded-full bg-amber-500 px-7 py-3 font-semibold text-forest-950 shadow-md hover:bg-amber-400">
+        {children}
+      </Link>
+    </motion.div>
   );
 }
 
@@ -155,7 +122,7 @@ export default function Home() {
   const { user } = useAuth();
 
   useEffect(() => {
-    document.title = "NIRMAAN | AI-written websites and online ordering for Nepali businesses";
+    document.title = "NIRMAAN | Websites and daily tools for businesses and schools in Nepal";
     let meta = document.querySelector('meta[name="description"]');
     if (!meta) {
       meta = document.createElement("meta");
@@ -164,218 +131,230 @@ export default function Home() {
     }
     meta.setAttribute(
       "content",
-      "Describe your business and NIRMAAN writes your website, adds your menu and takes orders by cash on delivery and WhatsApp."
+      "Describe your business and NIRMAAN writes your website. Take orders and enquiries, mark attendance, and for schools, share marks, report cards and notices with parents."
     );
   }, []);
 
   const wa = WHATSAPP.replace(/[^0-9]/g, "");
   const cta = user ? "/dashboard" : "/register";
+  const ctaText = user ? "Open my dashboard" : "Get started";
 
   return (
     <div className="bg-cream text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-sage-200 bg-cream/85 backdrop-blur">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-slate-900 focus:shadow-lg"
+      >
+        Skip to content
+      </a>
+
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-forest-950/90 text-white backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-forest-900 font-bold text-amber-400">N</span>
-            <span className="text-lg font-bold tracking-wide text-forest-900">NIRMAAN</span>
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950">N</span>
+            <span className="text-lg font-bold tracking-wide">NIRMAAN</span>
           </Link>
-          <nav className="hidden gap-6 text-sm text-slate-600 md:flex">
-            <a href="#how" className="hover:text-slate-900">How it works</a>
-            <a href="#features" className="hover:text-slate-900">Features</a>
-            <a href="#assistant" className="hover:text-slate-900">AI assistant</a>
-            <a href="#roadmap" className="hover:text-slate-900">Roadmap</a>
-            <a href="#faq" className="hover:text-slate-900">FAQ</a>
+          <nav aria-label="Homepage sections" className="hidden gap-6 text-sm text-slate-300 lg:flex">
+            {NAV.map(([href, label]) => (
+              <a key={href} href={href} className="hover:text-white">{label}</a>
+            ))}
           </nav>
           <div className="flex items-center gap-3 text-sm">
             {user ? (
-              <Link to="/dashboard" className="rounded-full bg-forest-900 px-5 py-2 font-medium text-white hover:bg-forest-800">Dashboard</Link>
+              <Link to="/dashboard" className="rounded-full bg-amber-500 px-5 py-2 font-semibold text-forest-950 hover:bg-amber-400">Dashboard</Link>
             ) : (
               <>
-                <Link to="/login" className="font-medium text-slate-700 hover:text-slate-900">Log in</Link>
-                <Link to="/register" className="rounded-full bg-forest-900 px-5 py-2 font-medium text-white hover:bg-forest-800">Get started</Link>
+                <Link to="/login" className="font-medium text-slate-200 hover:text-white">Log in</Link>
+                <Link to="/register" className="rounded-full bg-amber-500 px-5 py-2 font-semibold text-forest-950 hover:bg-amber-400">Get started</Link>
               </>
             )}
           </div>
         </div>
       </header>
 
-      <section className="relative overflow-hidden px-5 py-16 md:py-24">
-        <motion.span
-          className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-amber-300/30 blur-3xl"
-          animate={{ scale: [1, 1.15, 1] }}
-          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 md:grid-cols-2">
-          <Stagger className="space-y-6">
-            <Item><span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Early access · Made in Nepal</span></Item>
-            <Item><h1 className="text-4xl font-extrabold leading-tight tracking-tight md:text-5xl">Your business website, <span className="text-forest-700">written by AI.</span></h1></Item>
-            <Item>
-              <p className="text-lg text-slate-600">
-                Describe what you sell. NIRMAAN writes your website, adds your menu and takes orders by cash on delivery
-                and WhatsApp. Built for local businesses in Nepal.
-              </p>
-            </Item>
-            <Item className="flex flex-wrap gap-3">
-              <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
-                <Link to={cta} className="block rounded-full bg-amber-500 px-7 py-3 font-semibold text-forest-950 shadow-md hover:bg-amber-400">
-                  {user ? "Open my dashboard" : "Get started"}
-                </Link>
-              </motion.div>
-              <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
-                <a href="#how" className="block rounded-full border border-sage-300 bg-white px-7 py-3 font-semibold hover:bg-sage-100">See how it works</a>
-              </motion.div>
-            </Item>
-            <Item><p className="text-xs text-slate-500">Cafes and restaurants first. More business types are coming.</p></Item>
-          </Stagger>
-          <div className="space-y-3">
-            <SiteMock />
-            <p className="text-center text-xs text-slate-500">Sample site layout</p>
+      <main id="main">
+        <section className="relative overflow-hidden bg-forest-950 px-5 pb-20 pt-14 text-white md:pb-28 md:pt-20">
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-amber-500/25 blur-3xl"
+            animate={{ scale: [1, 1.15, 1] }}
+            transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-48 -left-32 h-96 w-96 rounded-full bg-forest-600/40 blur-3xl" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-14 md:grid-cols-2">
+            <Stagger className="space-y-6">
+              <Item>
+                <span className="inline-block rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-amber-300">
+                  Early access · Made in Nepal
+                </span>
+              </Item>
+              <Item>
+                <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight md:text-5xl lg:text-6xl">
+                  Your business online, <span className="text-amber-400">and run from one place.</span>
+                </h1>
+              </Item>
+              <Item>
+                <p className="max-w-xl text-lg text-slate-300">
+                  Describe your business and NIRMAAN&apos;s AI writes your website. Then take orders and enquiries, mark
+                  attendance and, for schools, share marks and report cards with parents.
+                </p>
+              </Item>
+              <Item className="flex flex-wrap gap-3">
+                <MainButton to={cta}>{ctaText}</MainButton>
+                <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
+                  <a href="#how" className="block rounded-full border border-white/20 bg-white/5 px-7 py-3 font-semibold text-white hover:bg-white/10">
+                    See how it works
+                  </a>
+                </motion.div>
+              </Item>
+              <Item>
+                <p className="text-sm text-slate-300">For restaurants, cafes, shops, schools, colleges, coaching centres and consultancies.</p>
+              </Item>
+            </Stagger>
+            <div className="space-y-3">
+              <SiteMock />
+              <p className="text-center text-xs text-slate-300">Sample site layout</p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="how" className="border-y border-sage-200 bg-white px-5 py-20">
-        <div className="mx-auto max-w-6xl space-y-12">
-          <Reveal className="space-y-2 text-center">
-            <h2 className="text-3xl font-bold tracking-tight">From idea to live website in three steps</h2>
-            <p className="text-slate-600">No developer, no design skills.</p>
-          </Reveal>
-          <Stagger onView className="grid gap-6 md:grid-cols-3">
-            {STEPS.map((s) => (
-              <Item key={s.n} className="space-y-3 rounded-3xl border border-sage-200 bg-cream p-7">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-forest-900 font-bold text-amber-400">{s.n}</span>
-                <h3 className="text-lg font-semibold">{s.title}</h3>
-                <p className="text-sm text-slate-600">{s.text}</p>
-              </Item>
-            ))}
-          </Stagger>
-        </div>
-      </section>
+        <section id="for-you" className="scroll-mt-16 px-5 py-20">
+          <div className="mx-auto max-w-6xl space-y-10">
+            <Reveal className="space-y-2 text-center">
+              <h2 className="text-3xl font-bold tracking-tight">Made for the way you work</h2>
+              <p className="text-slate-600">Pick your type of business to see what you get today.</p>
+            </Reveal>
+            <IndustryTabs industries={INDUSTRIES} />
+          </div>
+        </section>
 
-      <section id="features" className="px-5 py-20">
-        <div className="mx-auto max-w-6xl space-y-12">
-          <Reveal className="space-y-2 text-center">
-            <h2 className="text-3xl font-bold tracking-tight">What you get today</h2>
-            <p className="text-slate-600">Everything below works now.</p>
-          </Reveal>
-          <Stagger onView className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map((f) => (
-              <Item key={f.title}>
-                <HoverCard className="h-full">
-                  <div className="h-full space-y-3 rounded-3xl border border-sage-200 bg-white p-6 shadow-sm">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-forest-900 text-amber-400">
-                      <f.icon className="h-5 w-5" />
-                    </span>
-                    <h3 className="font-semibold">{f.title}</h3>
-                    <p className="text-sm text-slate-600">{f.text}</p>
-                  </div>
-                </HoverCard>
-              </Item>
-            ))}
-          </Stagger>
-        </div>
-      </section>
-
-      <section className="px-5 pb-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-5">
-          <Reveal className="space-y-4 md:col-span-2">
-            <h2 className="text-3xl font-bold tracking-tight">Run your orders from one clear dashboard.</h2>
-            <p className="text-slate-600">
-              See today&apos;s orders, what needs your attention and your sales at a glance. New orders show up with a sound
-              alert while the page is open.
-            </p>
-            <p className="text-xs text-slate-500">Sample data shown.</p>
-          </Reveal>
-          <Reveal className="md:col-span-3" delay={0.1}>
-            <DashMock />
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="assistant" className="bg-forest-950 px-5 py-20 text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
-          <Reveal className="space-y-5">
-            <span className="inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-semibold text-black">Coming soon</span>
-            <h2 className="text-3xl font-bold tracking-tight">An AI assistant that talks to your customers.</h2>
-            <p className="text-sage-200">
-              Customers ask questions in English or Nepali. The assistant answers from your menu and prices, and sends
-              the order to your dashboard. The conversation on the right is a sample of how it will work. It is not a
-              live chat yet.
-            </p>
-            <ul className="space-y-2 text-sm text-sage-100">
-              {["Answers from your own menu and prices", "Understands English and Nepali", "Orders land in your orders page"].map((t) => (
-                <li key={t} className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-400" /> {t}</li>
+        <section id="how" className="scroll-mt-16 border-y border-sage-200 bg-white px-5 py-20">
+          <div className="mx-auto max-w-6xl space-y-12">
+            <Reveal className="space-y-2 text-center">
+              <h2 className="text-3xl font-bold tracking-tight">From idea to live website in three steps</h2>
+              <p className="text-slate-600">No developer, no design skills.</p>
+            </Reveal>
+            <Stagger onView className="grid gap-6 md:grid-cols-3">
+              {STEPS.map((s) => (
+                <Item key={s.n} className="space-y-3 rounded-3xl border border-sage-200 bg-cream p-7">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-forest-900 font-bold text-amber-400">{s.n}</span>
+                  <h3 className="text-lg font-semibold">{s.title}</h3>
+                  <p className="text-sm text-slate-600">{s.text}</p>
+                </Item>
               ))}
-            </ul>
-          </Reveal>
-          <Reveal delay={0.1}><ChatDemo /></Reveal>
-        </div>
-      </section>
-
-      <section id="roadmap" className="px-5 py-20">
-        <div className="mx-auto max-w-6xl space-y-12">
-          <Reveal className="space-y-2 text-center">
-            <h2 className="text-3xl font-bold tracking-tight">What we are building next</h2>
-            <p className="text-slate-600">Planned, not promised. The order may change as we learn from real shops.</p>
-          </Reveal>
-          <Stagger onView className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {ROADMAP.map((r) => (
-              <Item key={r.title} className="space-y-2 rounded-3xl border border-dashed border-sage-300 bg-white p-6">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Planned</span>
-                <h3 className="font-semibold">{r.title}</h3>
-                <p className="text-sm text-slate-600">{r.text}</p>
-              </Item>
-            ))}
-          </Stagger>
-        </div>
-      </section>
-
-      <section id="faq" className="border-y border-sage-200 bg-white px-5 py-20">
-        <div className="mx-auto max-w-3xl space-y-8">
-          <Reveal><h2 className="text-center text-3xl font-bold tracking-tight">Questions</h2></Reveal>
-          <Stagger onView className="space-y-3">
-            {FAQ.map((f) => (
-              <Item key={f.q}>
-                <details className="group rounded-2xl border border-sage-200 bg-cream px-6 py-4">
-                  <summary className="cursor-pointer list-none font-semibold">
-                    <span className="flex items-center justify-between gap-4">
-                      {f.q}
-                      <span className="text-xl text-forest-700 transition-transform group-open:rotate-45">+</span>
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-sm text-slate-600">{f.a}</p>
-                </details>
-              </Item>
-            ))}
-          </Stagger>
-        </div>
-      </section>
-
-      <section className="px-5 py-24 text-center">
-        <Reveal className="mx-auto max-w-2xl space-y-5">
-          <h2 className="text-3xl font-bold tracking-tight">Ready to put your business online?</h2>
-          <p className="text-slate-600">Create your account, describe your business, and review your first website today.</p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
-              <Link to={cta} className="block rounded-full bg-amber-500 px-7 py-3 font-semibold text-forest-950 shadow-md hover:bg-amber-400">
-                {user ? "Open my dashboard" : "Get started"}
-              </Link>
-            </motion.div>
-            {wa && (
-              <a href={"https://wa.me/" + wa} target="_blank" rel="noreferrer" className="rounded-full border border-sage-300 bg-white px-7 py-3 font-semibold hover:bg-sage-100">
-                Talk to us on WhatsApp
-              </a>
-            )}
+            </Stagger>
           </div>
-        </Reveal>
-      </section>
+        </section>
 
-      <footer className="border-t border-sage-200 bg-white px-5 py-8 text-sm text-slate-500">
+        <section id="features" className="scroll-mt-16 px-5 py-20">
+          <div className="mx-auto max-w-6xl space-y-12">
+            <Reveal className="space-y-2 text-center">
+              <h2 className="text-3xl font-bold tracking-tight">Every business gets</h2>
+              <p className="text-slate-600">Everything below works today.</p>
+            </Reveal>
+            <Stagger onView className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {FEATURES.map((f) => (
+                <Item key={f.title}>
+                  <HoverCard className="h-full">
+                    <div className="h-full space-y-3 rounded-3xl border border-sage-200 bg-white p-6 shadow-sm">
+                      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-forest-900 text-amber-400">
+                        <f.icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <h3 className="font-semibold">{f.title}</h3>
+                      <p className="text-sm text-slate-600">{f.text}</p>
+                    </div>
+                  </HoverCard>
+                </Item>
+              ))}
+            </Stagger>
+          </div>
+        </section>
+
+        <section id="assistant" className="scroll-mt-16 bg-forest-950 px-5 py-20 text-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
+            <Reveal className="space-y-5">
+              <span className="inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-semibold text-black">Coming soon</span>
+              <h2 className="text-3xl font-bold tracking-tight">An AI assistant that talks to your customers.</h2>
+              <p className="text-slate-300">
+                Customers ask questions in English or Nepali. The assistant answers from your menu and prices, and sends
+                the order to your dashboard. The conversation on the right is a sample of how it will work. It is not a
+                live chat yet.
+              </p>
+              <ul className="space-y-2 text-sm text-slate-200">
+                {["Answers from your own menu and prices", "Understands English and Nepali", "Orders land in your orders page"].map((t) => (
+                  <li key={t} className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-400" aria-hidden="true" /> {t}</li>
+                ))}
+              </ul>
+            </Reveal>
+            <Reveal delay={0.1}><ChatDemo /></Reveal>
+          </div>
+        </section>
+
+        <section id="roadmap" className="scroll-mt-16 px-5 py-20">
+          <div className="mx-auto max-w-6xl space-y-12">
+            <Reveal className="space-y-2 text-center">
+              <h2 className="text-3xl font-bold tracking-tight">What we are building next</h2>
+              <p className="text-slate-600">Planned, not promised. The order may change as we learn from real businesses and schools.</p>
+            </Reveal>
+            <Stagger onView className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {ROADMAP.map((r) => (
+                <Item key={r.title} className="space-y-2 rounded-3xl border border-dashed border-sage-300 bg-white p-6">
+                  <span className={"text-xs font-semibold uppercase tracking-wide " + (r.tag === "Coming next" ? "text-amber-800" : "text-slate-500")}>
+                    {r.tag}
+                  </span>
+                  <h3 className="font-semibold">{r.title}</h3>
+                  <p className="text-sm text-slate-600">{r.text}</p>
+                </Item>
+              ))}
+            </Stagger>
+          </div>
+        </section>
+
+        <section id="faq" className="scroll-mt-16 border-y border-sage-200 bg-white px-5 py-20">
+          <div className="mx-auto max-w-3xl space-y-8">
+            <Reveal><h2 className="text-center text-3xl font-bold tracking-tight">Questions</h2></Reveal>
+            <Stagger onView className="space-y-3">
+              {FAQ.map((f) => (
+                <Item key={f.q}>
+                  <details className="group rounded-2xl border border-sage-200 bg-cream px-6 py-4">
+                    <summary className="cursor-pointer list-none font-semibold">
+                      <span className="flex items-center justify-between gap-4">
+                        {f.q}
+                        <span className="text-xl text-forest-700 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                      </span>
+                    </summary>
+                    <p className="mt-3 text-sm text-slate-600">{f.a}</p>
+                  </details>
+                </Item>
+              ))}
+            </Stagger>
+          </div>
+        </section>
+
+        <section className="relative overflow-hidden bg-forest-950 px-5 py-24 text-center text-white">
+          <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-72 w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-500/20 blur-3xl" />
+          <Reveal className="relative mx-auto max-w-2xl space-y-5">
+            <h2 className="text-3xl font-bold tracking-tight">Ready to put your business online?</h2>
+            <p className="text-slate-300">Create your account, describe your business, and review your first website today.</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <MainButton to={cta}>{ctaText}</MainButton>
+              {wa && (
+                <a href={"https://wa.me/" + wa} target="_blank" rel="noreferrer" className="rounded-full border border-white/20 bg-white/5 px-7 py-3 font-semibold text-white hover:bg-white/10">
+                  Talk to us on WhatsApp
+                </a>
+              )}
+            </div>
+          </Reveal>
+        </section>
+      </main>
+
+      {/* Bottom padding keeps the links clear of the floating "Ask NIRMAAN" button. */}
+      <footer className="border-t border-white/10 bg-forest-950 px-5 pb-24 pt-8 text-sm text-slate-300">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <span>&copy; {new Date().getFullYear()} NIRMAAN</span>
           <div className="flex gap-4">
-            <Link to="/privacy" className="underline">Privacy notice</Link>
-            <Link to="/login" className="underline">Log in</Link>
+            <Link to="/privacy" className="underline hover:text-white">Privacy notice</Link>
+            <Link to="/login" className="underline hover:text-white">Log in</Link>
           </div>
         </div>
       </footer>
