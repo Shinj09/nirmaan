@@ -4,6 +4,8 @@ import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
 import { supabase } from "../lib/supabase.js";
 import { buildSiteFromProfile } from "../templates/buildSiteFromProfile.js";
+import { studioError } from "../lib/websiteStudio.js";
+import { deleteFreedImages } from "../utils/imageUpload.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
 import AccountCard from "../components/settings/AccountCard.jsx";
 import TeamCard from "../components/settings/TeamCard.jsx";
@@ -60,7 +62,10 @@ export default function Settings() {
   }
 
   async function handleBuildWebsite() {
-    if (website && !window.confirm("This replaces your current website with a basic one built from your profile. Your AI or editor changes will be lost. Continue?")) return;
+    const ask = website?.is_published
+      ? "This puts a basic website built from your profile in the editor, as a draft. Visitors keep seeing your live website until you publish. Changes you have not published are replaced. Continue?"
+      : "This replaces your website with a basic one built from your profile. Your AI or editor changes will be lost. Continue?";
+    if (website && !window.confirm(ask)) return;
     setWBusy(true);
     setWMessage("");
     const built = buildSiteFromProfile(business);
@@ -68,37 +73,36 @@ export default function Settings() {
       setWBusy(false);
       return setWMessage("Error: " + built.errors.join("; "));
     }
-    const { data, error } = await supabase
-      .from("websites")
-      .upsert(
-        { business_id: business.id, config: built.data, updated_at: new Date().toISOString() },
-        { onConflict: "business_id" }
-      )
-      .select("id, is_published")
-      .single();
+    const saved = await supabase.rpc("save_website_draft", { p_business_id: business.id, p_config: built.data });
+    const { data, error } = saved.error
+      ? saved
+      : await supabase.from("websites").select("id, is_published").eq("business_id", business.id).single();
     setWBusy(false);
-    if (error) return setWMessage("Error: " + error.message);
+    if (error) return setWMessage("Error: " + studioError(error, "Could not make the website. Please try again."));
+    deleteFreedImages(saved.data?.freed_images);
     setWebsite(data);
-    setWMessage("Basic website created from your profile.");
+    setWMessage(
+      data.is_published && saved.data?.has_draft
+        ? "A basic website is saved as a draft. Open the editor to check it and publish."
+        : "Basic website created from your profile."
+    );
   }
 
   async function handleTogglePublish() {
     setWBusy(true);
     setWMessage("");
     const publish = !website.is_published;
-    const { data, error } = await supabase
-      .from("websites")
-      .update({
-        is_published: publish,
-        published_at: publish ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", website.id)
-      .select("id, is_published")
-      .single();
+    // Publishing goes through publish_website, which also puts any saved draft live and keeps a copy in the history.
+    const result = publish
+      ? await supabase.rpc("publish_website", { p_business_id: business.id })
+      : await supabase
+          .from("websites")
+          .update({ is_published: false, published_at: null, updated_at: new Date().toISOString() })
+          .eq("id", website.id);
     setWBusy(false);
-    if (error) return setWMessage("Error: " + error.message);
-    setWebsite(data);
+    if (result.error) return setWMessage("Error: " + studioError(result.error, "Could not change that. Please try again."));
+    if (publish) deleteFreedImages(result.data?.freed_images);
+    setWebsite({ ...website, is_published: publish });
     setWMessage(publish ? "Published! Visitors can open your website." : "Unpublished. Visitors can no longer see it.");
   }
 
@@ -170,7 +174,7 @@ export default function Settings() {
           <h2 className="font-semibold">Your website</h2>
           <p className="mt-1 text-sm text-slate-600">
             {website
-              ? website.is_published ? "Published: visitors can see it." : "Draft: only you can see it."
+              ? website.is_published ? "Published: visitors can see it." : "Not published: only your team can see it."
               : "You do not have a website yet. Use the AI writer to create one, or build a basic one here."}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">

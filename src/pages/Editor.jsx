@@ -9,8 +9,12 @@ import LogoUploader from "../components/editor/LogoUploader.jsx";
 import SectionFields from "../components/editor/SectionFields.jsx";
 import SiteThemePicker from "../components/editor/SiteThemePicker.jsx";
 import SocialFields from "../components/editor/SocialFields.jsx";
-import { deleteBusinessImage } from "../utils/imageUpload.js";
+import SectionOutline from "../components/builder/SectionOutline.jsx";
+import WebsiteHistory from "../components/builder/WebsiteHistory.jsx";
+import PreviewLink from "../components/builder/PreviewLink.jsx";
+import { deleteFreedImages } from "../utils/imageUpload.js";
 import { INDUSTRIES, INDUSTRY_IDS } from "../templates/industries.js";
+import { moveAt, reorderSections, sectionKey, sectionKeys, studioError, studioStatus } from "../lib/websiteStudio.js";
 
 const SECTION_LABEL = {
   hero: "Top banner",
@@ -122,25 +126,23 @@ function friendly(err) {
   return path.join(" ") + ": " + msg;
 }
 
-// Every uploaded photo used by a website (logo, banner photo, gallery photos).
-function collectImageUrls(config) {
-  const urls = new Set();
-  if (!config) return urls;
-  if (config.brand?.logoUrl) urls.add(config.brand.logoUrl);
-  for (const s of config.sections || []) {
-    if ((s.type === "hero" || s.type === "about") && s.imageUrl) urls.add(s.imageUrl);
-    if (s.type === "team") {
-      for (const m of s.members || []) {
-        if (m.photoUrl) urls.add(m.photoUrl);
-      }
-    }
-    if (s.type === "gallery") {
-      for (const im of s.images || []) {
-        if (im.url) urls.add(im.url);
-      }
-    }
-  }
-  return urls;
+// Preview sizes. A preview wider than the column is scaled down, so the layout is the real one for that screen.
+const DEVICES = [
+  ["desktop", "Desktop", 1280],
+  ["tablet", "Tablet", 768],
+  ["mobile", "Mobile", 390],
+];
+
+const STATUS_TONE = {
+  warn: "bg-amber-100 text-amber-800",
+  info: "bg-blue-100 text-blue-800",
+  good: "bg-green-100 text-green-800",
+  neutral: "bg-slate-100 text-slate-700",
+};
+
+function sectionLabel(s) {
+  const name = SECTION_LABEL[s.type] || s.type;
+  return s.heading ? name + ": " + s.heading : name;
 }
 
 export default function Editor() {
@@ -149,6 +151,16 @@ export default function Editor() {
   const [website, setWebsite] = useState(null);
   const [config, setConfig] = useState(null);
   const [saved, setSaved] = useState("");
+  // What visitors see, exactly as stored. Throwing away a draft saves this back.
+  const [live, setLive] = useState(null);
+  const [hasDraft, setHasDraft] = useState(false);
+  const [previewToken, setPreviewToken] = useState(null);
+  // One key per section, so a section keeps its identity while it moves.
+  const [keys, setKeys] = useState([]);
+  const [historyKey, setHistoryKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [frame, setFrame] = useState(null);
+  const [frameWidth, setFrameWidth] = useState(0);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -174,16 +186,24 @@ export default function Editor() {
         setBusiness(b);
         const siteRes = await supabase
           .from("websites")
-          .select("id, is_published, config")
+          .select("id, is_published, config, draft_config, preview_token")
           .eq("business_id", b.id)
           .maybeSingle();
+        if (siteRes.error) setMessage("Error: " + studioError(siteRes.error, "Could not load your website. Please reload the page."));
         if (siteRes.data) {
-          setWebsite({ id: siteRes.data.id, is_published: siteRes.data.is_published });
+          const row = siteRes.data;
+          setWebsite({ id: row.id, is_published: row.is_published });
+          setLive(row.config);
+          setHasDraft(row.draft_config != null);
+          setPreviewToken(row.preview_token || null);
+          // The editor shows the saved draft, or the live website when there is no draft.
           // Fill in defaults for settings added after this website was saved (industry, button style...).
-          const checked = validateSite(siteRes.data.config);
-          const loaded = checked.ok ? checked.data : siteRes.data.config;
+          const working = row.draft_config ?? row.config;
+          const checked = validateSite(working);
+          const loaded = checked.ok ? checked.data : working;
           setConfig(loaded);
           setSaved(JSON.stringify(loaded));
+          setKeys(sectionKeys(loaded.sections?.length || 0));
         }
         const prodRes = await supabase
           .from("products")
@@ -197,7 +217,15 @@ export default function Editor() {
       setLoading(false);
     }
     load();
-  }, [user.id]);
+  }, [user.id, reloadKey]);
+
+  // Scale wide previews down to the column's width.
+  useEffect(() => {
+    if (!frame || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setFrameWidth(entry.contentRect.width));
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [frame]);
 
   const dirty = config !== null && JSON.stringify(config) !== saved;
 
@@ -221,31 +249,36 @@ export default function Editor() {
       sections: c.sections.map((s, idx) => (idx === i ? { ...s, [field]: value } : s)),
     }));
   }
+  // Sections and their keys always change together.
   function moveSection(i, dir) {
-    setConfig((c) => {
-      const j = i + dir;
-      if (j < 0 || j >= c.sections.length) return c;
-      const next = [...c.sections];
-      [next[i], next[j]] = [next[j], next[i]];
-      return { ...c, sections: next };
-    });
+    setConfig((c) => ({ ...c, sections: moveAt(c.sections, i, dir) }));
+    setKeys((k) => moveAt(k, i, dir));
+  }
+  function reorder(nextKeys) {
+    const next = reorderSections(config.sections, keys, nextKeys);
+    if (!next) return;
+    setConfig((c) => ({ ...c, sections: next }));
+    setKeys(nextKeys);
   }
   function removeSection(i) {
     if (!window.confirm("Remove this section from your website?")) return;
     setConfig((c) => ({ ...c, sections: c.sections.filter((_, idx) => idx !== i) }));
+    setKeys((k) => k.filter((_, idx) => idx !== i));
   }
   function addSection(section) {
-    setConfig((c) => {
-      if (c.sections.length >= 24) return c;
-      // Insert before the contact section if there is one.
-      const at = c.sections.findIndex((s) => s.type === "contact");
-      const next = [...c.sections];
-      next.splice(at === -1 ? next.length : at, 0, section);
-      return { ...c, sections: next };
-    });
+    if (config.sections.length >= 24) return;
+    // Insert before the contact section if there is one.
+    const at = config.sections.findIndex((s) => s.type === "contact");
+    const pos = at === -1 ? config.sections.length : at;
+    const key = sectionKey();
+    setConfig((c) => ({ ...c, sections: [...c.sections.slice(0, pos), section, ...c.sections.slice(pos)] }));
+    setKeys((k) => [...k.slice(0, pos), key, ...k.slice(pos)]);
+  }
+  function jumpTo(key) {
+    document.getElementById("section-" + key)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  /** Saves the website. Returns true when it is saved (or there was nothing to save). */
+  /** Saves the changes as a draft (visitors do not see it yet). Returns true when it is saved. */
   async function handleSave() {
     setMessage("");
     setErrors([]);
@@ -255,45 +288,58 @@ export default function Editor() {
       return false;
     }
     setSaving(true);
-    const { error } = await supabase
-      .from("websites")
-      .update({ config: result.data, updated_at: new Date().toISOString() })
-      .eq("id", website.id);
+    const { data, error } = await supabase.rpc("save_website_draft", { p_business_id: business.id, p_config: result.data });
     setSaving(false);
     if (error) {
-      setMessage("Error: " + error.message);
+      setMessage("Error: " + studioError(error, "Could not save. Please try again."));
       return false;
     }
-
-    // Delete photo files that are no longer used anywhere on the website.
-    const before = collectImageUrls(saved ? JSON.parse(saved) : null);
-    const after = collectImageUrls(result.data);
-    for (const url of before) {
-      if (!after.has(url)) deleteBusinessImage(url);
-    }
-
+    deleteFreedImages(data?.freed_images);
     setConfig(result.data);
     setSaved(JSON.stringify(result.data));
-    setMessage(website.is_published ? "Saved. Your live website is updated." : "Saved.");
+    setHasDraft(Boolean(data?.has_draft));
+    setMessage(!website.is_published ? "Saved." : data?.has_draft ? "Draft saved. Visitors still see the published version." : "Saved. It is the same as your live website.");
     return true;
   }
 
-  // Saves any changes first, so visitors never see an older version than the editor shows.
+  // Saves any changes first, so visitors get exactly what the editor shows.
   async function handlePublish() {
     if (dirty && !(await handleSave())) return;
     setPublishing(true);
-    const now = new Date().toISOString();
-    const { data, error } = await supabase
-      .from("websites")
-      .update({ is_published: true, published_at: now, updated_at: now })
-      .eq("id", website.id)
-      .select("id, is_published")
-      .single();
+    const { data, error } = await supabase.rpc("publish_website", { p_business_id: business.id });
     setPublishing(false);
-    if (error) return setMessage("Error: " + error.message);
-    setWebsite(data);
-    setMessage("Published! Visitors can now open your website.");
+    if (error) return setMessage("Error: " + studioError(error, "Could not publish. Please try again."));
+    deleteFreedImages(data?.freed_images);
+    setWebsite((w) => ({ ...w, is_published: true }));
+    setHasDraft(false);
+    setReloadKey((k) => k + 1);
+    setHistoryKey((k) => k + 1);
+    setMessage("Published! Visitors now see this version.");
   }
+
+  async function handleDiscard() {
+    if (!window.confirm("Throw away the changes you have not published? The editor goes back to what visitors see now.")) return;
+    setSaving(true);
+    setMessage("");
+    // Saving the live website as the draft clears the draft.
+    const { data, error } = await supabase.rpc("save_website_draft", { p_business_id: business.id, p_config: live });
+    setSaving(false);
+    if (error) return setMessage("Error: " + studioError(error, "Could not throw the changes away. Please try again."));
+    deleteFreedImages(data?.freed_images);
+    setReloadKey((k) => k + 1);
+    setMessage("Changes thrown away. The editor shows your live website.");
+  }
+
+  function handleRestored(result) {
+    deleteFreedImages(result?.freed_images);
+    setReloadKey((k) => k + 1);
+    setHistoryKey((k) => k + 1);
+    setMessage(result?.is_published === false ? "Version restored. Publish when you want visitors to see it." : "Version restored. Visitors see it now.");
+  }
+
+  const status = studioStatus({ dirty, hasDraft, isPublished: Boolean(website?.is_published) });
+  const deviceWidth = DEVICES.find(([key]) => key === device)?.[2] || 1280;
+  const fit = frameWidth > 0 && frameWidth < deviceWidth ? frameWidth / deviceWidth : 1;
 
   if (loading) return <p className="p-6">Loading...</p>;
 
@@ -312,11 +358,17 @@ export default function Editor() {
         <div className="flex items-center gap-4">
           <Link to="/dashboard" className="text-sm underline">&larr; Dashboard</Link>
           <h1 className="font-bold">Website editor</h1>
-          {dirty && <span className="text-xs bg-amber-100 text-amber-800 rounded-full px-2 py-0.5">Unsaved changes</span>}
+          <span className={"text-xs rounded-full px-2 py-0.5 " + STATUS_TONE[status.tone]}>{status.label}</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {message && (
-            <span className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</span>
+            <span role="status" className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</span>
+          )}
+          {website.is_published && (
+            <a href={"/s/" + business.slug} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm underline">
+              View live site <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
           )}
           <button
             type="button"
@@ -324,28 +376,17 @@ export default function Editor() {
             disabled={saving || publishing || !dirty}
             className="min-h-11 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? "Saving..." : dirty ? "Save" : "Saved"}
+            {saving ? "Saving..." : !dirty ? "Saved" : website.is_published ? "Save draft" : "Save"}
           </button>
-          {website.is_published ? (
-            <a
-              href={"/s/" + business.slug}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-green-100 px-4 py-2 text-sm font-semibold text-green-800 hover:underline"
-            >
-              <Globe className="h-4 w-4" aria-hidden="true" /> Live <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">(opens your website in a new tab)</span>
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={handlePublish}
-              disabled={saving || publishing}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-forest-900 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800 disabled:opacity-50"
-            >
-              <Globe className="h-4 w-4" aria-hidden="true" /> {publishing ? "Publishing..." : dirty ? "Save and publish" : "Publish"}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handlePublish}
+            disabled={saving || publishing || (website.is_published && !dirty && !hasDraft)}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-forest-900 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800 disabled:opacity-50"
+          >
+            <Globe className="h-4 w-4" aria-hidden="true" />
+            {publishing ? "Publishing..." : dirty ? "Save and publish" : !website.is_published ? "Publish" : hasDraft ? "Publish changes" : "Published"}
+          </button>
         </div>
       </header>
 
@@ -362,11 +403,12 @@ export default function Editor() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6 p-4">
-        <div className={(tab === "edit" ? "block" : "hidden") + " lg:block space-y-5"}>
+        {/* min-w-0: a wide preview must never widen its column; it is scaled down to fit instead. */}
+        <div className={(tab === "edit" ? "block" : "hidden") + " min-w-0 lg:block space-y-5"}>
           {website.is_published && (
             <p className="text-sm bg-blue-100 text-blue-800 rounded-md p-3">
-              Your website is published. When you click Save, the live website changes right away. To take it offline, use{" "}
-              <Link to="/settings" className="font-semibold underline">Settings</Link>.
+              Your website is live. Changes are saved as a draft first: visitors see them only after you click Publish changes.
+              To take the website offline, use <Link to="/settings" className="font-semibold underline">Settings</Link>.
             </p>
           )}
           {errors.length > 0 && (
@@ -377,6 +419,29 @@ export default function Editor() {
               </ul>
             </div>
           )}
+
+          <section className="bg-white border rounded-xl p-5 space-y-5">
+            <h2 className="font-semibold">Publishing</h2>
+            {hasDraft && website.is_published && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-blue-50 p-3 text-sm text-blue-900">
+                <p className="flex-1">You have saved changes that are not live yet.</p>
+                <button type="button" onClick={handleDiscard} disabled={saving || publishing || dirty} className="font-medium underline disabled:opacity-50">
+                  Throw these changes away
+                </button>
+              </div>
+            )}
+            <PreviewLink businessId={business.id} token={previewToken} onChange={setPreviewToken} />
+            <div className="border-t pt-4">
+              <WebsiteHistory
+                businessId={business.id}
+                refreshKey={historyKey}
+                products={products}
+                isPublished={website.is_published}
+                disabled={dirty || saving || publishing}
+                onRestored={handleRestored}
+              />
+            </div>
+          </section>
 
           <section className="bg-white border rounded-xl p-5 space-y-4">
             <h2 className="font-semibold">Brand</h2>
@@ -426,8 +491,12 @@ export default function Editor() {
 
           <section className="space-y-3">
             <h2 className="font-semibold">Sections</h2>
+            <div className="space-y-2 rounded-xl border bg-white p-3">
+              <p className="text-xs text-slate-500">Page order. Drag a row by its handle or use the arrows. Click a name to edit that section.</p>
+              <SectionOutline keys={keys} labels={config.sections.map(sectionLabel)} onReorder={reorder} onMove={moveSection} onJump={jumpTo} />
+            </div>
             {config.sections.map((s, i) => (
-              <div key={i} className="bg-white border rounded-xl p-5 space-y-3">
+              <div key={keys[i] ?? i} id={"section-" + keys[i]} className="scroll-mt-40 bg-white border rounded-xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="font-medium text-sm">{i + 1}. {SECTION_LABEL[s.type] || s.type}</p>
                   <div className="flex gap-3 text-sm">
@@ -488,23 +557,27 @@ export default function Editor() {
           </section>
         </div>
 
-        <div className={(tab === "preview" ? "block" : "hidden") + " lg:block lg:sticky lg:top-38 lg:self-start space-y-3"}>
-          <div className="flex gap-2">
-            {[["desktop", "Desktop"], ["mobile", "Mobile"]].map(([key, label]) => (
+        <div className={(tab === "preview" ? "block" : "hidden") + " min-w-0 lg:block lg:sticky lg:top-38 lg:self-start space-y-3"}>
+          <div className="flex flex-wrap items-center gap-2">
+            {DEVICES.map(([key, label, width]) => (
               <button
                 key={key}
+                type="button"
+                aria-pressed={device === key}
                 onClick={() => setDevice(key)}
                 className={"px-3 py-1 rounded-md text-sm border " + (device === key ? "bg-slate-900 text-white" : "bg-white")}
               >
-                {label}
+                {label} <span className="sr-only">({width} pixels wide)</span>
               </button>
             ))}
-            <span className="text-xs text-slate-500 self-center">Live preview</span>
+            <span className="text-xs text-slate-500">
+              Preview of your changes{fit < 1 ? ", shown at " + Math.round(fit * 100) + "% size" : ""}
+            </span>
           </div>
-          <div className="max-h-[75vh] overflow-y-auto border rounded-xl bg-slate-200">
+          <div ref={setFrame} className="max-h-[75vh] overflow-y-auto overflow-x-hidden border rounded-xl bg-slate-200">
             <div
               className="mx-auto bg-white"
-              style={{ maxWidth: device === "mobile" ? "390px" : "100%", transform: "translateZ(0)" }}
+              style={{ width: deviceWidth + "px", maxWidth: fit < 1 ? "none" : "100%", zoom: fit, transform: "translateZ(0)" }}
             >
               <SiteRenderer site={config} products={products} />
             </div>

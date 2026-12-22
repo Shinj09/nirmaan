@@ -4,6 +4,8 @@ import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { validateSite } from "../templates/schema.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
+import { studioError } from "../lib/websiteStudio.js";
+import { deleteFreedImages } from "../utils/imageUpload.js";
 
 const clip = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const hex = (v, d) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -106,8 +108,9 @@ export default function AiWriter() {
       if (data && data.length > 0 && data[0].businesses) {
         const b = data[0].businesses;
         setBusiness(b);
-        const siteRes = await supabase.from("websites").select("config").eq("business_id", b.id).maybeSingle();
-        if (siteRes.data) setExisting(siteRes.data.config);
+        // The working copy: the saved draft, or the live website when there is no draft.
+        const siteRes = await supabase.from("websites").select("config, draft_config").eq("business_id", b.id).maybeSingle();
+        if (siteRes.data) setExisting(siteRes.data.draft_config ?? siteRes.data.config);
         const prodRes = await supabase
           .from("products")
           .select("id, name, description, price, category, image_url")
@@ -161,14 +164,11 @@ export default function AiWriter() {
     }
     setSaving(true);
     setError("");
-    const { error: saveError } = await supabase
-      .from("websites")
-      .upsert(
-        { business_id: business.id, config: draft, updated_at: new Date().toISOString() },
-        { onConflict: "business_id" }
-      );
+    // Saved as a draft: visitors see it only after the owner publishes it in the editor.
+    const { data, error: saveError } = await supabase.rpc("save_website_draft", { p_business_id: business.id, p_config: draft });
     setSaving(false);
-    if (saveError) return setError("Error: " + saveError.message);
+    if (saveError) return setError("Error: " + studioError(saveError, "Could not save. Please try again."));
+    deleteFreedImages(data?.freed_images);
     setExisting(draft);
     setSaved(true);
   }
@@ -242,7 +242,7 @@ export default function AiWriter() {
               </button>
               {saved && (
                 <span className="text-sm text-green-700">
-                  Saved. <Link to="/editor" className="underline">Open the editor</Link> to fine-tune it.
+                  Saved as a draft. <Link to="/editor" className="underline">Open the editor</Link> to check it and publish.
                 </span>
               )}
             </div>

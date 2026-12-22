@@ -8,7 +8,8 @@ import { validateSite } from "../../templates/schema.js";
 import { polishSite, auditSite } from "../../templates/designPolish.js";
 import { assemble } from "../../templates/assembleSite.js";
 import { applyLinks, describeChanges, findLinks, placePhotos, siteSummary } from "../../templates/chatBuild.js";
-import { prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
+import { deleteFreedImages, prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
+import { studioError } from "../../lib/websiteStudio.js";
 import { SITE_THEMES } from "../../templates/siteThemes.js";
 import { SOCIAL_SITES } from "../../templates/social.js";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
@@ -427,11 +428,13 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
     if (existing && !window.confirm("This replaces your banner text, text sections, colours and links with this version. Your logo, banner photo, gallery, menu items and orders are kept. Continue?")) return;
     setSaving(true);
     setError("");
-    const { error: saveError } = await supabase
-      .from("websites")
-      .upsert({ business_id: business.id, config: draft, updated_at: new Date().toISOString() }, { onConflict: "business_id" });
+    // Saved as a draft, then published, so the version history keeps a copy to go back to.
+    const saved = await supabase.rpc("save_website_draft", { p_business_id: business.id, p_config: draft });
+    const published = saved.error ? saved : await supabase.rpc("publish_website", { p_business_id: business.id });
     setSaving(false);
-    if (saveError) return setError("Error: " + saveError.message);
+    if (published.error) return setError("Error: " + studioError(published.error, "Could not publish. Please try again."));
+    deleteFreedImages(saved.data?.freed_images);
+    deleteFreedImages(published.data?.freed_images);
     setExisting(draft);
     setSaved(true);
   }

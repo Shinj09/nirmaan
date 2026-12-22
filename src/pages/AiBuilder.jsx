@@ -182,7 +182,9 @@ export default function AiBuilder() {
 
   useEffect(() => {
     if (!business) return;
-    supabase.from("websites").select("config").eq("business_id", business.id).maybeSingle().then(({ data }) => setExisting(data?.config || null));
+    // The working copy: the saved draft, or the live website when there is no draft.
+    supabase.from("websites").select("config, draft_config").eq("business_id", business.id).maybeSingle()
+      .then(({ data }) => setExisting(data ? data.draft_config ?? data.config : null));
     loadProducts();
   }, [business, loadProducts]);
 
