@@ -4,18 +4,24 @@ import { AnimatePresence, motion } from "motion/react";
 import { Phone, Plus, Search, UserRound, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { SCHOOL_CLASSES, byRoll, classOrder, cleanPerson, isSchool, peopleWords, positionsFor } from "../lib/people.js";
-import { uploadBusinessImage, validateImageFile } from "../utils/imageUpload.js";
+import { deleteStaffPhoto, uploadStaffPhoto, validateImageFile } from "../utils/imageUpload.js";
+import { useStaffPhotoLinks } from "../lib/staffPhotos.js";
 import { Badge } from "../components/ui/Card.jsx";
 import GuardianAccess from "../components/school/GuardianAccess.jsx";
 
 // Employees for every business; schools also keep students by class. Owners and admins edit here.
 // Students do not log in, and we keep no date of birth or student photos.
+// Staff photos are private files: only the team can open them, through short-lived links (migration 0022).
 
 const input = "w-full rounded-xl border border-sage-300 bg-white px-3 py-2 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
 const EMPTY = { full_name: "", position: "", class_name: "", section: "", roll_no: "", phone: "", guardian_name: "", guardian_phone: "", joined_on: "", notes: "", photo_url: null, active: true };
 
-function Initials({ person }) {
-  if (person.photo_url) return <img src={person.photo_url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />;
+function Initials({ person, photo, onPhotoError }) {
+  // The address that failed to load: show the letters instead (a new link is asked for once).
+  const [failed, setFailed] = useState("");
+  if (photo && photo !== failed) {
+    return <img src={photo} alt="" onError={() => { setFailed(photo); onPhotoError?.(person); }} className="h-10 w-10 shrink-0 rounded-full object-cover" />;
+  }
   const letters = person.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-sm font-semibold text-forest-800">{letters || <UserRound className="h-4 w-4" />}</span>;
 }
@@ -38,7 +44,9 @@ function PersonForm({ business, kind, person, classes, team = [], linkedBy = new
     const row = { ...checked.row };
     if (file) {
       try {
-        row.photo_url = (await uploadBusinessImage(business.id, file, 400)).url;
+        // A private file. A photo saved before migration 0022 had a public link: it is no longer used.
+        row.photo_path = await uploadStaffPhoto(business.id, file, 400);
+        row.photo_url = null;
       } catch (err) {
         setBusy(false);
         return setError("Could not upload the photo: " + (err?.message || "try again."));
@@ -49,9 +57,12 @@ function PersonForm({ business, kind, person, classes, team = [], linkedBy = new
       : await supabase.from("people").insert({ ...row, business_id: business.id });
     setBusy(false);
     if (res.error) {
+      if (row.photo_path) deleteStaffPhoto(row.photo_path); // nothing was saved, so nothing uses the new file
       if (res.error.code === "23505") return setError("That login is already linked to someone else.");
       return setError("Not saved: " + res.error.message);
     }
+    // The private photo it replaces is no longer used by anyone.
+    if (row.photo_path && person?.photo_path && person.photo_path !== row.photo_path) deleteStaffPhoto(person.photo_path);
     onSaved(person ? "Saved." : (kind === "student" ? "Student" : words.staffOne[0].toUpperCase() + words.staffOne.slice(1)) + " added.");
   }
 
@@ -63,6 +74,7 @@ function PersonForm({ business, kind, person, classes, team = [], linkedBy = new
     setBusy(false);
     // A student with fee records (migration 0019) cannot be deleted, so the money history stays complete.
     if (err) return setError(err.code === "23503" ? "Not deleted: this " + (kind === "student" ? "student" : "person") + " has fee records. Mark them as left instead." : "Not deleted: " + err.message);
+    deleteStaffPhoto(person.photo_path); // their photo goes with them
     onSaved("Deleted.");
   }
 
@@ -189,6 +201,7 @@ export default function People() {
   }, [load]);
 
   const kind = school && tab === "students" ? "student" : "staff";
+  const { photoFor, retry: retryPhoto } = useStaffPhotoLinks(people);
   const linkedBy = useMemo(() => new Map(people.filter((p) => p.user_id).map((p) => [p.user_id, p])), [people]);
   const classes = useMemo(() => [...new Set(people.filter((p) => p.kind === "student" && p.class_name).map((p) => p.class_name))].sort(classOrder), [people]);
   const shown = useMemo(() => {
@@ -278,7 +291,7 @@ export default function People() {
             <ul className="glass divide-y divide-black/5 overflow-hidden rounded-2xl">
               {list.map((p) => (
                 <li key={p.id} className={"flex items-center gap-3 px-4 py-3 " + (p.active ? "" : "opacity-55")}>
-                  {p.kind === "staff" ? <Initials person={p} /> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-xs font-semibold text-forest-800">{p.roll_no || "–"}</span>}
+                  {p.kind === "staff" ? <Initials person={p} photo={photoFor(p)} onPhotoError={retryPhoto} /> :<span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-xs font-semibold text-forest-800">{p.roll_no || "–"}</span>}
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 font-medium">
                       <span className="truncate">{p.full_name}</span>

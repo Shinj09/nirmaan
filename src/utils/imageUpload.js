@@ -105,6 +105,32 @@ export async function uploadChatPhoto(threadId, file, maxSize = 1600) {
   return path;
 }
 
+// Staff photos go to a private bucket, in the business's own folder (migration 0022).
+// Only the business's team can open them, through short-lived links (see src/lib/staffPhotos.js).
+export const STAFF_BUCKET = "staff-photos";
+
+/**
+ * Uploads a staff photo and returns its file name in the private bucket (saved in people.photo_path).
+ * @param {string} businessId
+ * @param {File} file
+ */
+export async function uploadStaffPhoto(businessId, file, maxSize = 400) {
+  const blob = await prepareImage(file, maxSize);
+  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  const path = businessId + "/" + crypto.randomUUID() + "." + ext;
+  const { error } = await supabase.storage.from(STAFF_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
+  if (error) throw new Error(/row-level security|Unauthorized|403/i.test(error.message) ? "Only the owner or an admin can add staff photos." : error.message);
+  return path;
+}
+
+/**
+ * Best effort: removes a staff photo nothing uses any more (it was replaced, or its person was deleted).
+ * @param {string | null | undefined} path
+ */
+export async function deleteStaffPhoto(path) {
+  if (path) await supabase.storage.from(STAFF_BUCKET).remove([path]);
+}
+
 // Best effort: removes the old file when a photo is replaced or removed.
 /**
  * Deletes website photos that the server reported as unused by the live website, the draft and every kept version
