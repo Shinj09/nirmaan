@@ -106,6 +106,17 @@ export async function uploadChatPhoto(threadId, file, maxSize = 1600) {
 }
 
 // Best effort: removes the old file when a photo is replaced or removed.
+/**
+ * Deletes website photos that the server reported as unused by the live website, the draft and every kept version
+ * (save_website_draft, publish_website and restore_website_version return them).
+ * @param {unknown} urls
+ */
+export function deleteFreedImages(urls) {
+  for (const url of Array.isArray(urls) ? urls : []) {
+    if (typeof url === "string") deleteBusinessImage(url);
+  }
+}
+
 export async function deleteBusinessImage(url) {
   if (!url) return;
   const marker = "/storage/v1/object/public/" + BUCKET + "/";
