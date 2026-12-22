@@ -306,17 +306,17 @@ function ProductCard({ p, theme, ordering, qty, onAdd, onRemove, soldOutText }) 
           )}
           {ordering && available &&
             (qty ? (
-              <div className="flex items-center gap-2">
-                <button onClick={() => onRemove(p.id)} className="border rounded-full p-1" aria-label="Remove one">
+              <div className="flex items-center gap-1">
+                <button onClick={() => onRemove(p.id)} className="grid h-10 w-10 place-items-center border rounded-full" aria-label="Remove one">
                   <Minus className="w-4 h-4" />
                 </button>
                 <span className="w-5 text-center text-sm">{qty}</span>
-                <button onClick={() => onAdd(p.id)} className="border rounded-full p-1" aria-label="Add one">
+                <button onClick={() => onAdd(p.id)} className="grid h-10 w-10 place-items-center border rounded-full" aria-label="Add one">
                   <Plus className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <button onClick={() => onAdd(p.id)} style={look.style} className={"text-sm px-4 py-1.5 " + look.className}>
+              <button onClick={() => onAdd(p.id)} style={look.style} className={"text-sm min-h-11 px-5 " + look.className}>
                 Add
               </button>
             ))}
@@ -651,7 +651,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnqu
               <a
                 key={l.href}
                 href={l.href}
-                className={l.href === "#enquire" || l.href === "#contact" || links.length <= 3 ? "" : "hidden @2xl:inline"}
+                className={"min-h-11 items-center " + (l.href === "#enquire" || l.href === "#contact" || links.length <= 3 ? "inline-flex" : "hidden @2xl:inline-flex")}
               >
                 {l.label}
               </a>

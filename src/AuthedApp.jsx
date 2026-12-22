@@ -5,6 +5,8 @@ import ProtectedRoute from "./components/common/ProtectedRoute.jsx";
 const AppShell = lazy(() => import("./components/app/AppShell.jsx"));
 const Home = lazy(() => import("./pages/Home.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword.jsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 const Register = lazy(() => import("./pages/Register.jsx"));
 const Privacy = lazy(() => import("./pages/Privacy.jsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
@@ -40,6 +42,8 @@ export default function AuthedApp() {
       <Routes>
         <Route path="/" element={<><Home /><LandingAssistant /></>} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/register" element={<Register />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/join/:code" element={<Join />} />
