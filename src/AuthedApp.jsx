@@ -24,6 +24,7 @@ const Preview = lazy(() => import("./pages/Preview.jsx"));
 const Share = lazy(() => import("./pages/Share.jsx"));
 const Join = lazy(() => import("./pages/Join.jsx"));
 const Family = lazy(() => import("./pages/Family.jsx"));
+const Messages = lazy(() => import("./pages/Messages.jsx"));
 const LandingAssistant = lazy(() => import("./components/assistant/LandingAssistant.jsx"));
 
 import PageLoading from "./components/common/PageLoading.jsx";
@@ -56,6 +57,7 @@ export default function AuthedApp() {
           <Route path="/marks" element={<Marks />} />
           <Route path="/notices" element={<Notices />} />
           <Route path="/calendar" element={<SchoolCalendar />} />
+          <Route path="/messages" element={<Messages />} />
           <Route path="/editor" element={<Editor />} />
           <Route path="/ai" element={<AiBuilder />} />
           <Route path="/share" element={<Share />} />

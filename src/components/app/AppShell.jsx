@@ -53,7 +53,7 @@ function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
           </span>
           {count > 0 && (
             <span className={(iconsOnly ? "absolute right-1.5 top-1 px-1.5 " : "relative ml-auto px-2 py-0.5 ") + "rounded-full bg-red-500 text-[11px] font-semibold text-white"}>
-              {count}
+              {count > 99 ? "99+" : count}
             </span>
           )}
         </>
@@ -164,6 +164,7 @@ export default function AppShell() {
   const [ready, setReady] = useState(false);
   const [newOrders, setNewOrders] = useState(0);
   const [newEnquiries, setNewEnquiries] = useState(0);
+  const [newMessages, setNewMessages] = useState(0);
   const [open, setOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
@@ -192,24 +193,33 @@ export default function AppShell() {
     loadBusiness();
   }, [loadBusiness]);
 
-  // The red numbers on "Orders" and "Enquiries": checked on every page change and every 30 seconds.
+  // The red numbers on "Orders", "Enquiries" and "Messages": checked on every page change, every 30 seconds,
+  // and right after messages are read (the Messages page sends "nirmaan:recount").
   useEffect(() => {
     if (!business) return;
     let cancelled = false;
+    const school = industryFromType(business.business_type) === "school";
     const countOf = (table) =>
       supabase.from(table).select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "new");
     async function countNew() {
-      const [orders, enquiries] = await Promise.all([countOf("orders"), countOf("enquiries")]);
+      const [orders, enquiries, messages] = await Promise.all([
+        countOf("orders"),
+        countOf("enquiries"),
+        school ? supabase.rpc("chat_unread_total", { p_business_id: business.id }) : Promise.resolve({ data: 0, error: null }),
+      ]);
       if (cancelled) return;
       setNewOrders(orders.count || 0);
-      // Before the enquiries migration is applied the table is missing: show no number.
+      // Before a migration is applied its table or function is missing: show no number.
       setNewEnquiries(enquiries.error ? 0 : enquiries.count || 0);
+      setNewMessages(messages.error ? 0 : Number(messages.data) || 0);
     }
     countNew();
     const timer = setInterval(countNew, 30000);
+    window.addEventListener("nirmaan:recount", countNew);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      window.removeEventListener("nirmaan:recount", countNew);
     };
   }, [business, location.pathname]);
 
@@ -222,10 +232,10 @@ export default function AppShell() {
     navigate("/login");
   }
 
-  const badges = { orders: newOrders, enquiries: newEnquiries };
+  const badges = { orders: newOrders, enquiries: newEnquiries, messages: newMessages };
 
-  // "(3) NIRMAAN" in the browser tab, so new orders and enquiries are seen from other tabs too.
-  const waiting = newOrders + newEnquiries;
+  // "(3) NIRMAAN" in the browser tab, so new orders, enquiries and messages are seen from other tabs too.
+  const waiting = newOrders + newEnquiries + newMessages;
   useEffect(() => {
     document.title = (waiting > 0 ? "(" + waiting + ") " : "") + "NIRMAAN";
   }, [waiting]);
@@ -403,7 +413,8 @@ export default function AppShell() {
       <FloatingAiButton
         label={assistantSide ? "Close the assistant" : "Open the assistant"}
         onOpen={(side) => setAssistantSide((open) => (open ? null : side))}
-        hidden={location.pathname === "/ai"}
+        // Hidden where it would sit on top of the page's own controls (the AI builder, the chat box).
+        hidden={location.pathname === "/ai" || location.pathname === "/messages"}
       />
       <AnimatePresence>
         {assistantSide && business && location.pathname !== "/ai" && (
