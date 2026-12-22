@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, LogOut, Megaphone, MessageCircle, Pin, Plus, UserCheck } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, LogOut, Megaphone, MessageCircle, Pin, Plus, UserCheck, Wallet } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { STATUSES, localDay } from "../lib/people.js";
@@ -10,11 +10,14 @@ import { REDEEM_TEXT, attendanceCounts, childCard, cleanGuardianCode, termsWithM
 import { BS_MONTHS, bsMonthDays, formatBS, formatBoth, shiftBSMonth, toBS } from "../lib/bsDate.js";
 import { badgeText, chatError } from "../lib/chat.js";
 import ChatThread from "../components/chat/ChatThread.jsx";
+import { balanceInfo } from "../lib/fees.js";
+import FeeStatement from "../components/fees/FeeStatement.jsx";
 
 // /family: parents and guardians see their own child's attendance, marks, notices and calendar,
 // and write privately to the class teacher and the school office.
 // Everything comes from the child_* and chat database functions, which check the connection first
-// (migrations 0017 and 0018). Guardians are not team members and see nothing else.
+// (migrations 0017 and 0018), and the child's fee statement from child_fees (migration 0019).
+// Guardians are not team members and see nothing else.
 
 const input = "w-full rounded-xl border border-sage-300 bg-white px-3 py-2 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
 const card = "rounded-2xl border border-sage-200 bg-white p-4 shadow-sm";
@@ -296,6 +299,41 @@ function MessagesTab({ child, userId, onRead }) {
   );
 }
 
+/** The child's bills and payments, read only. Hidden until the school has made a bill or recorded a payment. */
+function FeesCard({ child }) {
+  const [data, setData] = useState(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    supabase.rpc("child_fees", { p_person_id: child.person_id }).then(({ data: d, error: e }) => {
+      if (live) setData(e ? null : d);
+    });
+    return () => {
+      live = false;
+    };
+  }, [child.person_id]);
+  if (!data || (data.bills.length === 0 && data.payments.length === 0)) return null;
+  const info = balanceInfo(data.balance);
+  return (
+    <section className={card}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-3 text-left">
+        <Wallet className="h-5 w-5 shrink-0 text-forest-800" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Fees</span>
+          <span className={"block text-sm " + (info.tone === "due" ? "font-semibold text-red-700" : "text-slate-600")}>{info.text}</span>
+        </span>
+        <span className="flex items-center gap-1 text-sm text-slate-600">{open ? "Hide" : "Statement"} <ChevronDown className={"h-4 w-4 transition " + (open ? "rotate-180" : "")} /></span>
+      </button>
+      {open && (
+        <div className="mt-3 border-t border-sage-200 pt-1">
+          <FeeStatement bills={data.bills} payments={data.payments} />
+          <p className="mt-2 text-xs text-slate-500">Payments show here once the school records them. Ask the school office about anything that looks wrong.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Family() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -385,6 +423,7 @@ export default function Family() {
               )}
             </div>
             {adding && <ConnectChild onCancel={() => setAdding(false)} onConnected={(id) => { setAdding(false); load(id); }} />}
+            <FeesCard key={child.person_id} child={child} />
 
             <nav className="grid grid-cols-5 gap-1 rounded-2xl bg-sage-100 p-1" aria-label="Sections">
               {TABS.map((t) => {
