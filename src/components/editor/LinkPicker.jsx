@@ -14,9 +14,9 @@ const PLACEHOLDER = {
 /**
  * Picks what a website button does. The owner chooses WhatsApp, a phone call, a social page and so on,
  * then types only the part they know (a phone number, a page name). Saves a ready link through onChange.
- * @param {{label?: string, value: string, onChange: (link: string) => void, hasEnquiry?: boolean}} props
+ * @param {{label?: string, value: string, onChange: (link: string) => void, hasEnquiry?: boolean, hasProducts?: boolean}} props
  */
-export default function LinkPicker({ label = "When someone taps the button", value, onChange, hasEnquiry = false }) {
+export default function LinkPicker({ label = "When someone taps the button", value, onChange, hasEnquiry = false, hasProducts = false }) {
   const id = useId();
   const [f, setF] = useState(() => parseLink(value));
   const last = useRef(value);
@@ -37,7 +37,10 @@ export default function LinkPicker({ label = "When someone taps the button", val
     onChange(link);
   }
 
-  const kinds = LINK_KINDS.filter((k) => k.id !== "enquire" || hasEnquiry || f.kind === "enquire");
+  // Jumps are offered only to parts the page has (or a link that is already saved).
+  const kinds = LINK_KINDS.filter(
+    (k) => (k.id !== "enquire" || hasEnquiry || f.kind === "enquire") && (k.id !== "products" || hasProducts || f.kind === "products")
+  );
   const phone = f.kind === "whatsapp" || f.kind === "call";
   const problem = phone && f.number !== "" ? numberProblem(f.number) : "";
   const country = COUNTRIES.find((c) => c.code === f.country);
@@ -92,7 +95,7 @@ export default function LinkPicker({ label = "When someone taps the button", val
         </label>
       )}
 
-      {buildLink(f) && f.kind !== "contact" && f.kind !== "enquire" && (
+      {buildLink(f) && f.kind !== "contact" && f.kind !== "enquire" && f.kind !== "products" && (
         <p className="break-all text-xs text-slate-500">Opens: {buildLink(f)}</p>
       )}
     </div>

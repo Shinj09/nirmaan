@@ -82,6 +82,40 @@ describe("validateSite", () => {
     expect(validateSite(site).ok).toBe(false);
   });
 
+  describe("shop sections", () => {
+    const withSections = (sections) => {
+      const site = sample();
+      site.sections = sections;
+      return validateSite(site);
+    };
+
+    it("accepts the item list, category tiles and offer banner, and fills in their defaults", () => {
+      const result = withSections([
+        { type: "productGrid", heading: "Shop all" },
+        { type: "categoryTiles", heading: "Browse" },
+        { type: "promoBanner", heading: "Festival offer" },
+      ]);
+      expect(result.ok).toBe(true);
+      const [grid, , banner] = /** @type {any[]} */ (result.data.sections);
+      expect(grid).toMatchObject({ intro: "", search: true, filters: true });
+      expect(banner).toMatchObject({ text: "", buttonText: "", buttonLink: "#menu", imageUrl: "" });
+    });
+
+    it("blocks dangerous offer-banner links and photos", () => {
+      const banner = (patch) => withSections([{ type: "promoBanner", heading: "Offer", buttonText: "Go", ...patch }]).ok;
+      expect(banner({ buttonLink: "javascript:alert(1)" })).toBe(false);
+      expect(banner({ buttonLink: "http://insecure.example.com" })).toBe(false);
+      expect(banner({ imageUrl: "http://insecure.example.com/a.png" })).toBe(false);
+      expect(banner({ buttonLink: "#menu" })).toBe(true);
+    });
+
+    it("keeps the offer text and item-list intro short", () => {
+      expect(withSections([{ type: "promoBanner", heading: "Offer", text: "x".repeat(241) }]).ok).toBe(false);
+      expect(withSections([{ type: "productGrid", heading: "Shop", intro: "x".repeat(301) }]).ok).toBe(false);
+      expect(withSections([{ type: "productGrid", heading: "" }]).ok).toBe(false);
+    });
+  });
+
   it("requires at least one section", () => {
     const site = sample();
     site.sections = [];

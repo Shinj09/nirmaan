@@ -1,9 +1,10 @@
 import { Fragment, useState } from "react";
-import { Mail, MessageCircle, Minus, Phone, Plus, ShoppingBag } from "lucide-react";
+import { Mail, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag } from "lucide-react";
 import CartCheckout from "./CartCheckout.jsx";
 import { buttonLook, digits, EMAIL_RE, safeImage } from "./siteLook.js";
 import { Cta, Enquiry, Faq, Notices, Services, Stats, Steps, Team, Testimonials } from "./IndustrySections.jsx";
 import { industryInfo } from "../../templates/industries.js";
+import { badgeLabel, inStock, onSale, productPhotos, salePercent, soldOutLabel } from "../../lib/products.js";
 import { SOCIAL_SITES, isSocialUrl } from "../../templates/social.js";
 
 const FONTS = {
@@ -224,8 +225,8 @@ function ItemList({ section, theme }) {
   );
 }
 
-// Menu built from the products table. Shows Add buttons when ordering is enabled.
-function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove, heading }) {
+// Items grouped by category, in the owner's order: [{ key: "Drinks", items: [...] }]. Items without one have key "".
+function categoryGroups(products) {
   const groups = [];
   for (const p of products) {
     const key = p.category || "";
@@ -236,56 +237,257 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove, heading
     }
     g.items.push(p);
   }
+  return groups;
+}
+
+// Where a category starts in the plain item list, so a category tile can jump there.
+const groupAnchor = (i) => "menu-group-" + i;
+
+// One item: photos, brand, price with a crossed-out was-price, badges, and the Add button when ordering is on.
+// A sold-out item stays on the page, greyed out, with no Add button.
+function ProductCard({ p, theme, ordering, qty, onAdd, onRemove, soldOutText }) {
+  const photos = productPhotos(p).map(safeImage).filter(Boolean);
+  const [picked, setShown] = useState(0);
+  const shown = picked < photos.length ? picked : 0; // the owner may remove photos while the preview is open
+  const img = photos[shown] || "";
+  const available = inStock(p);
+  const sale = onSale(p.price, p.compare_at_price);
+  const pct = salePercent(p.price, p.compare_at_price);
+  const badge = badgeLabel(p.badge);
+  const hasChips = sale || badge !== "" || !available;
+  const chips = (
+    <>
+      {sale && <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-semibold text-white">{pct >= 1 ? pct + "% off" : "Sale"}</span>}
+      {badge && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200">{badge}</span>}
+      {!available && <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-white">{soldOutText}</span>}
+    </>
+  );
+  const look = buttonLook(theme);
+  return (
+    <div className={"bg-white border rounded-2xl overflow-hidden flex flex-col transition" + (available ? " hover:-translate-y-0.5 hover:shadow-lg" : "")}>
+      {img && (
+        <div className="relative">
+          <img src={img} alt={p.name} loading="lazy" className={"w-full h-40 object-cover" + (available ? "" : " opacity-60 grayscale")} />
+          {hasChips && <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">{chips}</div>}
+        </div>
+      )}
+      {photos.length > 1 && (
+        <div className="flex gap-1.5 px-5 pt-3">
+          {photos.map((u, i) => (
+            <button
+              key={u}
+              type="button"
+              onClick={() => setShown(i)}
+              aria-label={"Photo " + (i + 1) + " of " + p.name}
+              aria-pressed={i === shown}
+              style={i === shown ? { outline: "2px solid " + theme.primaryColor, outlineOffset: "1px" } : undefined}
+              className={"h-10 w-10 overflow-hidden rounded-md border" + (i === shown ? "" : " opacity-70 hover:opacity-100")}
+            >
+              <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={"p-5 flex justify-between gap-4 flex-1" + (available ? "" : " text-slate-500")}>
+        <div>
+          {p.brand && <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{p.brand}</p>}
+          <h4 className="font-semibold text-lg">{p.name}</h4>
+          {!img && hasChips && <div className="mt-1.5 flex flex-wrap gap-1.5">{chips}</div>}
+          {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
+        </div>
+        <div className="flex flex-col items-end gap-1.5">
+          <span style={available ? { color: theme.primaryColor } : undefined} className="font-bold whitespace-nowrap">
+            {formatPrice(p.price)}
+          </span>
+          {sale && (
+            <span className="text-sm text-slate-500 line-through whitespace-nowrap">
+              <span className="sr-only">Was </span>{formatPrice(p.compare_at_price)}
+            </span>
+          )}
+          {ordering && available &&
+            (qty ? (
+              <div className="flex items-center gap-2">
+                <button onClick={() => onRemove(p.id)} className="border rounded-full p-1" aria-label="Remove one">
+                  <Minus className="w-4 h-4" />
+                </button>
+                <span className="w-5 text-center text-sm">{qty}</span>
+                <button onClick={() => onAdd(p.id)} className="border rounded-full p-1" aria-label="Add one">
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <button onClick={() => onAdd(p.id)} style={look.style} className={"text-sm px-4 py-1.5 " + look.className}>
+                Add
+              </button>
+            ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The plain item list from the products table, drawn before the contact section when the website has no
+// item-list (productGrid) section of its own.
+function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove, heading, soldOutText }) {
   return (
     <section id="menu" className="px-6 py-16 bg-slate-50">
       <div className="max-w-4xl mx-auto space-y-10">
         <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{heading}</h2>
-        {groups.map((g) => (
-          <div key={g.key} className="space-y-4">
+        {categoryGroups(products).map((g, gi) => (
+          <div key={g.key} id={g.key ? groupAnchor(gi) : undefined} className="space-y-4 scroll-mt-24">
             {g.key && <h3 className="text-xl font-semibold">{g.key}</h3>}
             <div className="grid gap-4 @md:grid-cols-2">
-              {g.items.map((p) => {
-                const img = safeImage(p.image_url);
-                return (
-                  <div key={p.id} className="bg-white border rounded-2xl overflow-hidden flex flex-col transition hover:-translate-y-0.5 hover:shadow-lg">
-                    {img && <img src={img} alt={p.name} loading="lazy" className="w-full h-40 object-cover" />}
-                    <div className="p-5 flex justify-between gap-4 flex-1">
-                      <div>
-                        <h4 className="font-semibold text-lg">{p.name}</h4>
-                        {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
-                      </div>
-                      <div className="flex flex-col items-end gap-2">
-                        <span style={{ color: theme.primaryColor }} className="font-bold whitespace-nowrap">
-                          {formatPrice(p.price)}
-                        </span>
-                        {ordering &&
-                          (cart[p.id] ? (
-                            <div className="flex items-center gap-2">
-                              <button onClick={() => onRemove(p.id)} className="border rounded-full p-1" aria-label="Remove one">
-                                <Minus className="w-4 h-4" />
-                              </button>
-                              <span className="w-5 text-center text-sm">{cart[p.id]}</span>
-                              <button onClick={() => onAdd(p.id)} className="border rounded-full p-1" aria-label="Add one">
-                                <Plus className="w-4 h-4" />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => onAdd(p.id)}
-                              style={buttonLook(theme).style}
-                              className={"text-sm px-4 py-1.5 " + buttonLook(theme).className}
-                            >
-                              Add
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {g.items.map((p) => (
+                <ProductCard key={p.id} p={p} theme={theme} ordering={ordering} qty={cart[p.id] || 0}
+                  onAdd={onAdd} onRemove={onRemove} soldOutText={soldOutText} />
+              ))}
             </div>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+// The item list as a shop grid, with a search box and category buttons (each can be switched off).
+function ProductGrid({ section, products, theme, ordering, cart, onAdd, onRemove, soldOutText, category, setCategory }) {
+  const [query, setQuery] = useState("");
+  const categories = categoryGroups(products).map((g) => g.key).filter(Boolean);
+  const q = query.trim().toLowerCase();
+  const picked = categories.includes(category) ? category : "";
+  const shown = products.filter(
+    (p) =>
+      (!picked || p.category === picked) &&
+      (!q || [p.name, p.brand, p.category, p.description].some((t) => String(t || "").toLowerCase().includes(q)))
+  );
+  const showFilters = section.filters && categories.length > 1;
+  return (
+    <section id="menu" className="px-6 py-16 bg-slate-50 scroll-mt-20">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <div className="text-center space-y-2">
+          <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
+          {section.intro && <p className="text-slate-600">{section.intro}</p>}
+        </div>
+        {section.search && (
+          <label className="relative mx-auto block max-w-md">
+            <span className="sr-only">Search {section.heading}</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              maxLength={60}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search"
+              className="w-full rounded-full border bg-white py-2.5 pl-9 pr-4 text-sm"
+            />
+          </label>
+        )}
+        {showFilters && (
+          <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Categories">
+            {["", ...categories].map((c) => (
+              <button
+                key={c || "all"}
+                type="button"
+                onClick={() => setCategory(c)}
+                aria-pressed={picked === c}
+                style={picked === c ? { backgroundColor: theme.primaryColor, borderColor: theme.primaryColor } : undefined}
+                className={"min-h-9 rounded-full border px-4 py-1.5 text-sm" + (picked === c ? " text-white" : " bg-white text-slate-700 hover:bg-slate-100")}
+              >
+                {c || "All"}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* A category tile can pick a category even when the buttons are off: say so, and offer a way back. */}
+        {picked && !showFilters && (
+          <p className="text-center text-sm text-slate-600">
+            Showing {picked}.{" "}
+            <button type="button" className="underline" onClick={() => setCategory("")}>
+              Show all
+            </button>
+          </p>
+        )}
+        {shown.length === 0 ? (
+          <p className="text-center text-slate-600">
+            Nothing matches your search.{" "}
+            <button type="button" className="underline" onClick={() => { setQuery(""); setCategory(""); }}>
+              Show everything
+            </button>
+          </p>
+        ) : (
+          <div className="grid gap-4 @md:grid-cols-2 @4xl:grid-cols-3">
+            {shown.map((p) => (
+              <ProductCard key={p.id} p={p} theme={theme} ordering={ordering} qty={cart[p.id] || 0}
+                onAdd={onAdd} onRemove={onRemove} soldOutText={soldOutText} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// One tile per category, with the first photo in it. With an item-list section a tile shows that category there;
+// without one it jumps to the category in the plain list.
+function CategoryTiles({ section, products, theme, hasGrid, onPick }) {
+  const tiles = categoryGroups(products)
+    .map((g, gi) => ({
+      name: g.key,
+      count: g.items.length,
+      anchor: hasGrid ? "#menu" : "#" + groupAnchor(gi),
+      image: g.items.map((p) => safeImage(productPhotos(p)[0] || "")).find(Boolean) || "",
+    }))
+    .filter((t) => t.name)
+    .slice(0, 12);
+  if (tiles.length === 0) return null;
+  return (
+    <section className="px-6 py-14 bg-white">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @4xl:grid-cols-4">
+          {tiles.map((t) => (
+            <a
+              key={t.name}
+              href={t.anchor}
+              onClick={() => hasGrid && onPick(t.name)}
+              style={t.image ? undefined : { backgroundColor: theme.primaryColor }}
+              className="group relative block aspect-[4/3] overflow-hidden rounded-2xl border"
+            >
+              {t.image && (
+                <img src={t.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+              )}
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 text-left text-white">
+                <span className="block font-semibold">{t.name}</span>
+                <span className="block text-xs opacity-90">{t.count} item{t.count > 1 ? "s" : ""}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// An offer band: heading, text, one button and an optional photo.
+function PromoBanner({ section, theme }) {
+  const img = safeImage(section.imageUrl);
+  const btn = buttonLook(theme);
+  return (
+    <section className="px-6 py-12">
+      <div
+        style={{ background: "linear-gradient(135deg, " + theme.primaryColor + ", " + theme.primaryColor + "e6 60%, " + theme.accentColor + ")" }}
+        className={"max-w-5xl mx-auto overflow-hidden rounded-3xl text-white shadow-xl grid" + (img ? " @2xl:grid-cols-2" : "")}
+      >
+        <div className={"space-y-3 self-center px-8 py-10" + (img ? "" : " text-center")}>
+          <h2 className="text-3xl font-bold text-balance">{section.heading}</h2>
+          {section.text && <p className="opacity-90">{section.text}</p>}
+          {section.buttonText && (
+            <a href={section.buttonLink} style={btn.style} className={"mt-3 inline-block px-7 py-3.5 " + btn.className}>
+              {section.buttonText}
+            </a>
+          )}
+        </div>
+        {img && <img src={img} alt="" loading="lazy" className="h-56 w-full object-cover @2xl:h-full" />}
       </div>
     </section>
   );
@@ -335,6 +537,8 @@ const SECTION_COMPONENTS = {
   notices: Notices,
   cta: Cta,
   enquiry: Enquiry,
+  promoBanner: PromoBanner,
+  // productGrid and categoryTiles need the items and the cart, so SiteRenderer draws them itself.
 };
 
 // Header links, in page order, for the sections that have an anchor. At most six, so the bar stays tidy.
@@ -347,6 +551,7 @@ function navLinks(sections, info, hasProducts) {
     if (s.type === "about") add("#about", "About");
     else if (s.type === "services" && s.items.length) add("#services", info.itemsNav);
     else if (s.type === "itemList") add("#menu", info.itemsNav);
+    else if (s.type === "productGrid" && hasProducts) add("#menu", info.itemsNav);
     else if (s.type === "team" && s.members.length) add("#team", "Team");
     else if (s.type === "notices" && s.items.length) add("#notices", "Notices");
     else if (s.type === "gallery" && s.images.some((im) => safeImage(im.url))) add("#gallery", "Gallery");
@@ -375,8 +580,12 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnqu
 
   const [cart, setCart] = useState({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [category, setCategory] = useState(""); // picked in the item list or on a category tile
+  const soldOutText = soldOutLabel(site.industry);
 
+  // Sold-out items never go in the cart. (The database refuses them too.)
   function addOne(id) {
+    if (!products.some((p) => p.id === id && inStock(p))) return;
     setCart((c) => ({ ...c, [id]: Math.min((c[id] || 0) + 1, 50) }));
   }
   function removeOne(id) {
@@ -390,26 +599,33 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnqu
   }
 
   const lines = products
-    .filter((p) => cart[p.id] > 0)
+    .filter((p) => cart[p.id] > 0 && inStock(p))
     .map((p) => ({ id: p.id, name: p.name, price: Number(p.price), qty: cart[p.id] }));
   const itemCount = lines.reduce((sum, l) => sum + l.qty, 0);
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 
   const links = navLinks(sections, info, products.length > 0);
+  // With an item-list section the items are drawn there (the first one only). Without one, before the contact section.
+  const gridAt = sections.findIndex((s) => s.type === "productGrid");
   const firstContact = sections.findIndex((s) => s.type === "contact");
-  const menuAt = firstContact === -1 ? sections.length : firstContact;
+  const menuAt = gridAt !== -1 || products.length === 0 ? -1 : firstContact === -1 ? sections.length : firstContact;
+  const shop = { products, theme, ordering, cart, onAdd: addOne, onRemove: removeOne, soldOutText };
 
-  const menu = (
-    <ProductMenu
-      products={products}
-      theme={theme}
-      ordering={ordering}
-      cart={cart}
-      onAdd={addOne}
-      onRemove={removeOne}
-      heading={info.itemsHeading}
-    />
-  );
+  const menu = <ProductMenu {...shop} heading={info.itemsHeading} />;
+
+  function drawSection(section, i) {
+    if (section.type === "productGrid") {
+      return i === gridAt && products.length > 0 ? (
+        <ProductGrid section={section} {...shop} category={category} setCategory={setCategory} />
+      ) : null;
+    }
+    if (section.type === "categoryTiles") {
+      return <CategoryTiles section={section} products={products} theme={theme} hasGrid={gridAt !== -1} onPick={setCategory} />;
+    }
+    const Component = SECTION_COMPONENTS[section.type];
+    if (!Component) return null; // unknown section types are never drawn
+    return <Component section={section} theme={theme} contact={contact} brandName={brand.name} onEnquire={onEnquire} />;
+  }
 
   return (
     <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="light-zone text-slate-900">
@@ -443,17 +659,13 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnqu
           </nav>
         </header>
 
-        {sections.map((section, i) => {
-          const Component = SECTION_COMPONENTS[section.type];
-          if (!Component) return null; // unknown section types are never drawn
-          return (
-            <Fragment key={i}>
-              {i === menuAt && products.length > 0 && menu}
-              <Component section={section} theme={theme} contact={contact} brandName={brand.name} onEnquire={onEnquire} />
-            </Fragment>
-          );
-        })}
-        {menuAt === sections.length && products.length > 0 && menu}
+        {sections.map((section, i) => (
+          <Fragment key={i}>
+            {i === menuAt && menu}
+            {drawSection(section, i)}
+          </Fragment>
+        ))}
+        {menuAt === sections.length && menu}
 
         <footer className="px-6 py-8 pb-24 space-y-4 text-center text-sm text-slate-500 bg-slate-100">
           <SocialRow contact={contact} theme={theme} size="sm" />

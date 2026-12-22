@@ -60,7 +60,9 @@ function ActionCard({ msg, products, onConfirm, onCancel }) {
             {"price" in a.changes && <li>Price {item ? rs(item.price) : ""} → {rs(a.changes.price)}</li>}
             {"category" in a.changes && <li>Category → {a.changes.category || "none"}</li>}
             {"description" in a.changes && <li>New description</li>}
-            {"is_available" in a.changes && <li>{a.changes.is_available ? "Available again" : "Sold out (hidden from orders)"}</li>}
+            {"in_stock" in a.changes && (
+              <li>{a.changes.in_stock ? "Available again" : "Sold out: stays on your website, greyed out, and cannot be ordered"}</li>
+            )}
           </ul>
         </div>
       )}
@@ -101,7 +103,7 @@ export default function AssistantPanel({ business, role, side = "right", onClose
   const nextId = useRef(1);
 
   async function loadProducts() {
-    const { data } = await supabase.from("products").select("id, name, price, category, is_available").eq("business_id", business.id);
+    const { data } = await supabase.from("products").select("id, name, price, category, is_available, in_stock").eq("business_id", business.id);
     setProducts(data ?? []);
     return data ?? [];
   }

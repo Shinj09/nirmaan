@@ -101,12 +101,14 @@ const LABEL = {
   hours: "opening hours", contact: "contact section", services: "services", steps: "steps", team: "team",
   testimonials: "reviews", faq: "questions and answers", stats: "key numbers", notices: "notices",
   cta: "call to action", enquiry: "enquiry form",
+  productGrid: "item list with search", categoryTiles: "category tiles", promoBanner: "offer banner",
 };
 const NE_LABEL = {
   hero: "ब्यानर", about: "हाम्रोबारे खण्ड", highlights: "विशेषताहरू", gallery: "फोटो ग्यालरी", itemList: "मूल्य सूची",
   hours: "खुल्ने समय", contact: "सम्पर्क खण्ड", services: "सेवाहरू", steps: "चरणहरू", team: "टिम",
   testimonials: "समीक्षाहरू", faq: "प्रश्नोत्तर", stats: "मुख्य अंकहरू", notices: "सूचनाहरू",
   cta: "आह्वान", enquiry: "सोधपुछ फारम",
+  productGrid: "खोजसहितको सूची", categoryTiles: "श्रेणी टाइलहरू", promoBanner: "अफर ब्यानर",
 };
 const SOCIAL_LABEL = { facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", email: "email" };
 

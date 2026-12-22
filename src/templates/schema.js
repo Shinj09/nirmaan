@@ -161,9 +161,39 @@ const enquiry = z.object({
   askPreferredTime: z.boolean().default(false),
 });
 
+// ---------- Shop sections (shop upgrade) ----------
+// The items themselves come from the products table: these sections hold only their own words.
+
+// The item list with a search box and category buttons. A website that has one draws its items here,
+// not before the contact section. Only the first one is drawn.
+const productGrid = z.object({
+  type: z.literal("productGrid"),
+  heading,
+  intro: text(300),
+  search: z.boolean().default(true),
+  filters: z.boolean().default(true),
+});
+
+// One tile per category, with the first photo in it. Tapping a tile shows that category's items.
+const categoryTiles = z.object({
+  type: z.literal("categoryTiles"),
+  heading,
+});
+
+// An offer band with a photo and one button: "Dashain offer: kurtas from Rs. 1,999".
+const promoBanner = z.object({
+  type: z.literal("promoBanner"),
+  heading,
+  text: text(240),
+  buttonText: text(40),
+  buttonLink: safeLink.default("#menu"),
+  imageUrl: imageUrl.default(""),
+});
+
 export const SECTION_TYPES = [
   "hero", "about", "itemList", "highlights", "gallery", "hours", "contact",
   "services", "steps", "team", "testimonials", "faq", "stats", "notices", "cta", "enquiry",
+  "productGrid", "categoryTiles", "promoBanner",
 ];
 
 export const siteSchema = z.object({
@@ -200,6 +230,7 @@ export const siteSchema = z.object({
     .array(z.discriminatedUnion("type", [
         hero, about, itemList, highlights, gallery, hours, contact,
         services, steps, team, testimonials, faq, stats, notices, cta, enquiry,
+        productGrid, categoryTiles, promoBanner,
       ]))
     .min(1)
     .max(24),

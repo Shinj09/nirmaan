@@ -1,42 +1,52 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
-import { useAuth } from "../contexts/AuthContext.jsx";
-import { itemWords } from "../templates/industries.js";
+import { industryFromType, itemWords } from "../templates/industries.js";
 import { uploadBusinessImage, deleteBusinessImage, validateImageFile } from "../utils/imageUpload.js";
+import { BADGES, MAX_PHOTOS, badgeLabel, inStock, onSale, productPhotos, productSaveError, salePercent, soldOutLabel } from "../lib/products.js";
 
-const EMPTY = { name: "", price: "", category: "", description: "" };
+const EMPTY = { name: "", price: "", compareAt: "", brand: "", badge: "", category: "", description: "" };
+const inputCls = "w-full border rounded-md px-3 py-2";
 
 function formatPrice(p) {
   return "Rs. " + Number(p).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
+// Deletes the photos that nothing uses any more: no other item, not the website, its draft or a kept version.
+// The server decides. If it cannot be asked, nothing is deleted: a spare file is better than a missing photo.
+async function deleteUnusedPhotos(businessId, urls) {
+  const candidates = [...new Set(urls.filter(Boolean))];
+  if (candidates.length === 0) return;
+  const { data, error } = await supabase.rpc("unused_business_images", { p_business_id: businessId, p_candidates: candidates });
+  if (error || !Array.isArray(data)) return;
+  await Promise.all(data.map((url) => deleteBusinessImage(url).catch(() => {})));
+}
+
+let lastKey = 0;
+const savedPhoto = (url) => ({ key: ++lastKey, url, file: null, preview: "" });
+
+function Field({ label, hint = "", children }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+    </label>
+  );
+}
+
 export default function Menu() {
-  const { user } = useAuth();
-  const [business, setBusiness] = useState(null);
+  const { business, role, ready } = useOutletContext();
+  const canEdit = role === "owner" || role === "admin";
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-
-  // Photo state
-  const [file, setFile] = useState(null);
-  const [filePreview, setFilePreview] = useState("");
-  const [currentImage, setCurrentImage] = useState("");
-  const [removeImage, setRemoveImage] = useState(false);
-  const [fileKey, setFileKey] = useState(0);
-
-  useEffect(() => {
-    if (!file) {
-      setFilePreview("");
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setFilePreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  // The item's photos in order, the main one first. Saved photos have a url; new ones a file and a preview.
+  const [photos, setPhotos] = useState(/** @type {{key: number, url: string, file: File | null, preview: string}[]} */ ([]));
+  const previews = useRef(new Set());
 
   async function loadProducts(businessId) {
     const { data, error } = await supabase
@@ -49,69 +59,81 @@ export default function Menu() {
     else setProducts(data);
   }
 
-  useEffect(() => {
-    async function load() {
-      const { data, error } = await supabase
-        .from("memberships")
-        .select("businesses(*)")
-        .eq("user_id", user.id)
-        .limit(1);
-      if (error) {
-        setMessage("Error: " + error.message);
-      } else if (data.length > 0 && data[0].businesses) {
-        setBusiness(data[0].businesses);
-        await loadProducts(data[0].businesses.id);
-      }
-      setLoading(false);
-    }
-    load();
-  }, [user.id]);
-
-  // The assistant can add or change items while this page is open: show its changes at once.
+  // Load the list, and show the assistant's changes at once when it adds or changes items while this page is open.
   useEffect(() => {
     if (!business) return;
+    loadProducts(business.id).then(() => setLoading(false));
     const refresh = () => loadProducts(business.id);
     window.addEventListener("nirmaan:items-changed", refresh);
     return () => window.removeEventListener("nirmaan:items-changed", refresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [business?.id]);
 
+  useEffect(() => {
+    const open = previews.current;
+    return () => open.forEach((u) => URL.revokeObjectURL(u));
+  }, []);
+
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
   }
 
-  function resetImageState() {
-    setFile(null);
-    setCurrentImage("");
-    setRemoveImage(false);
-    setFileKey((k) => k + 1);
+  function dropPreview(photo) {
+    if (!photo.preview) return;
+    URL.revokeObjectURL(photo.preview);
+    previews.current.delete(photo.preview);
   }
 
-  function handleFile(e) {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const problem = validateImageFile(f);
-    if (problem) {
-      e.target.value = "";
-      return setMessage("Error: " + problem);
-    }
+  function clearPhotos() {
+    photos.forEach(dropPreview);
+    setPhotos([]);
+  }
+
+  function handleFiles(e) {
+    const chosen = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (chosen.length === 0) return;
     setMessage("");
-    setFile(f);
-    setRemoveImage(false);
+    const next = [];
+    for (const f of chosen) {
+      const problem = validateImageFile(f);
+      if (problem) {
+        setMessage("Error: " + problem);
+        continue;
+      }
+      if (photos.length + next.length >= MAX_PHOTOS) {
+        setMessage("Error: an item can have up to " + MAX_PHOTOS + " photos.");
+        break;
+      }
+      const preview = URL.createObjectURL(f);
+      previews.current.add(preview);
+      next.push({ key: ++lastKey, url: "", file: f, preview });
+    }
+    if (next.length) setPhotos((ps) => [...ps, ...next]);
+  }
+
+  function removePhoto(photo) {
+    dropPreview(photo);
+    setPhotos((ps) => ps.filter((x) => x.key !== photo.key));
+  }
+
+  function makeMain(photo) {
+    setPhotos((ps) => [photo, ...ps.filter((x) => x.key !== photo.key)]);
   }
 
   function startEdit(p) {
+    clearPhotos();
     setEditingId(p.id);
     setForm({
       name: p.name,
       price: String(p.price),
+      compareAt: p.compare_at_price === null || p.compare_at_price === undefined ? "" : String(p.compare_at_price),
+      brand: p.brand || "",
+      badge: p.badge || "",
       category: p.category || "",
       description: p.description || "",
     });
-    setFile(null);
-    setCurrentImage(p.image_url || "");
-    setRemoveImage(false);
-    setFileKey((k) => k + 1);
+    setPhotos(productPhotos(p).map(savedPhoto));
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -119,38 +141,55 @@ export default function Menu() {
   function cancelEdit() {
     setEditingId(null);
     setForm(EMPTY);
-    resetImageState();
+    clearPhotos();
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setMessage("");
     const price = Number(form.price);
-    if (!Number.isFinite(price) || price < 0) {
+    if (form.price.trim() === "" || !Number.isFinite(price) || price < 0) {
       return setMessage("Error: price must be a number like 180");
+    }
+    let compareAt = null;
+    if (form.compareAt.trim() !== "") {
+      compareAt = Number(form.compareAt);
+      if (!Number.isFinite(compareAt) || compareAt <= price) {
+        return setMessage("Error: the was-price must be higher than the price, or leave it empty.");
+      }
     }
     setBusy(true);
 
-    // undefined = leave the photo alone, null = remove it, text = new photo
-    let imageUrl;
-    if (file) {
-      try {
-        imageUrl = (await uploadBusinessImage(business.id, file, 1000)).url;
-      } catch (err) {
-        setBusy(false);
-        return setMessage("Error: " + err.message);
+    // 1) Upload the new photos in order. If one fails, the ones already uploaded are deleted again.
+    const uploaded = [];
+    const urls = [];
+    try {
+      for (const ph of photos) {
+        if (ph.url) urls.push(ph.url);
+        else if (ph.file) {
+          const { url } = await uploadBusinessImage(business.id, ph.file, 1000);
+          uploaded.push(url);
+          urls.push(url);
+        }
       }
-    } else if (removeImage) {
-      imageUrl = null;
+    } catch (err) {
+      uploaded.forEach((u) => deleteBusinessImage(u).catch(() => {}));
+      setBusy(false);
+      return setMessage("Error: " + (err?.message || "a photo could not be uploaded."));
     }
 
     const payload = {
       name: form.name.trim(),
       price,
+      compare_at_price: compareAt,
+      brand: form.brand.trim(),
+      badge: form.badge,
       category: form.category.trim(),
       description: form.description.trim(),
+      image_url: urls[0] ?? null,
+      gallery: urls.slice(1),
     };
-    if (imageUrl !== undefined) payload.image_url = imageUrl;
+    const before = editingId ? productPhotos(products.find((p) => p.id === editingId)) : [];
 
     let result;
     if (editingId) {
@@ -167,24 +206,25 @@ export default function Menu() {
     setBusy(false);
 
     if (result.error) {
-      if (file && imageUrl) deleteBusinessImage(imageUrl); // do not leave an unused file behind
-      return setMessage("Error: " + result.error.message);
+      uploaded.forEach((u) => deleteBusinessImage(u).catch(() => {})); // the save did not happen, so nothing uses them
+      return setMessage("Error: " + productSaveError(result.error));
     }
-    if ((file || removeImage) && currentImage) deleteBusinessImage(currentImage); // remove the replaced photo
+    // 2) Photos this item no longer has are deleted once nothing else uses them.
+    deleteUnusedPhotos(business.id, before.filter((u) => !urls.includes(u)));
 
     setMessage(editingId ? "Item updated." : "Item added.");
     setEditingId(null);
     setForm(EMPTY);
-    resetImageState();
+    clearPhotos();
     await loadProducts(business.id);
   }
 
-  async function toggleAvailable(p) {
+  async function setFlags(p, changes) {
     const { error } = await supabase
       .from("products")
-      .update({ is_available: !p.is_available, updated_at: new Date().toISOString() })
+      .update({ ...changes, updated_at: new Date().toISOString() })
       .eq("id", p.id);
-    if (error) return setMessage("Error: " + error.message);
+    if (error) return setMessage("Error: " + productSaveError(error));
     await loadProducts(business.id);
   }
 
@@ -192,12 +232,12 @@ export default function Menu() {
     if (!window.confirm('Delete "' + p.name + '"? This cannot be undone.')) return;
     const { error } = await supabase.from("products").delete().eq("id", p.id);
     if (error) return setMessage("Error: " + error.message);
-    if (p.image_url) deleteBusinessImage(p.image_url);
+    deleteUnusedPhotos(business.id, productPhotos(p));
     if (editingId === p.id) cancelEdit();
     await loadProducts(business.id);
   }
 
-  if (loading) return <p className="p-6">Loading...</p>;
+  if (!ready || (business && loading)) return <p className="p-6">Loading...</p>;
 
   if (!business) {
     return (
@@ -209,8 +249,11 @@ export default function Menu() {
   }
 
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
-  const shownImage = filePreview || (removeImage ? "" : currentImage);
   const words = itemWords(business.business_type);
+  const soldOut = soldOutLabel(industryFromType(business.business_type));
+  const priceNow = Number(form.price);
+  const wasNow = Number(form.compareAt);
+  const preview = form.compareAt.trim() !== "" && onSale(priceNow, wasNow) ? salePercent(priceNow, wasNow) : null;
 
   return (
     <main className="min-h-screen bg-slate-50 p-6">
@@ -220,99 +263,147 @@ export default function Menu() {
           <Link to="/dashboard" className="text-sm underline">&larr; Back to dashboard</Link>
         </header>
         <p className="text-sm text-slate-600">
-          Items appear on your public website once it is published. Business: {business.name}
+          Items appear on your public website once it is published. Items marked &ldquo;{soldOut}&rdquo; stay on the website, greyed out, and
+          cannot be ordered. Hidden items do not appear at all. Business: {business.name}
         </p>
 
-        <form onSubmit={handleSubmit} className="bg-white border rounded-xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold">{editingId ? "Edit " + words.noun : "Add a " + words.noun}</h2>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Name</span>
-            <input className="w-full border rounded-md px-3 py-2" placeholder={"Name (e.g. " + words.name + ")"}
-            value={form.name} onChange={(e) => update("name", e.target.value)} maxLength={100} required />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Price in Rs.</span>
-            <input className="w-full border rounded-md px-3 py-2" type="number" min="0" step="any"
-            placeholder={"Price in Rs. (e.g. " + words.price.replace(/[^\d,]/g, "") + ")"}
-            value={form.price} onChange={(e) => update("price", e.target.value)} required />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Category</span>
-            <input className="w-full border rounded-md px-3 py-2" list="category-list"
-            placeholder={"Category (e.g. " + words.category + ")"}
-            value={form.category} onChange={(e) => update("category", e.target.value)} maxLength={60} />
-          </label>
-          <datalist id="category-list">
-            {categories.map((c) => <option key={c} value={c} />)}
-          </datalist>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Description (optional)</span>
-            <textarea className="w-full border rounded-md px-3 py-2" rows={2}
-            placeholder={words.description}
-            value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={300} />
-          </label>
+        {!canEdit && (
+          <p className="rounded-lg border bg-white p-4 text-sm text-slate-700">Only the owner and admins can add or change items.</p>
+        )}
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Photo (optional)</p>
-            {shownImage && (
-              <div className="flex items-center gap-3">
-                <img src={shownImage} alt="" className="w-20 h-20 rounded-lg object-cover border" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFile(null);
-                    setRemoveImage(true);
-                    setFileKey((k) => k + 1);
-                  }}
-                  className="text-sm underline text-red-600"
-                >
-                  Remove photo
-                </button>
-              </div>
-            )}
-            <input key={fileKey} type="file" accept="image/png,image/jpeg,image/webp"
-              onChange={handleFile} className="block w-full text-sm text-slate-600 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-sage-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-900 hover:file:bg-sage-200" />
-            <p className="text-xs text-slate-500">JPG, PNG or WebP. Photos are resized automatically.</p>
-          </div>
+        {canEdit && (
+          <form onSubmit={handleSubmit} className="bg-white border rounded-xl p-6 space-y-4">
+            <h2 className="text-lg font-semibold">{editingId ? "Edit " + words.noun : "Add a " + words.noun}</h2>
+            <Field label="Name">
+              <input className={inputCls} placeholder={"Name (e.g. " + words.name + ")"}
+                value={form.name} onChange={(e) => update("name", e.target.value)} maxLength={100} required />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Price in Rs.">
+                <input className={inputCls} type="number" min="0" step="any"
+                  placeholder={"e.g. " + words.price.replace(/[^\d,]/g, "")}
+                  value={form.price} onChange={(e) => update("price", e.target.value)} required />
+              </Field>
+              <Field label="Was-price in Rs. (optional)"
+                hint={preview === null ? "Shown crossed out. Customers pay the price." : preview >= 1 ? "Shows as " + preview + "% off." : "Shows as Sale."}>
+                <input className={inputCls} type="number" min="0" step="any" placeholder="Leave empty if not on sale"
+                  value={form.compareAt} onChange={(e) => update("compareAt", e.target.value)} />
+              </Field>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Brand (optional)">
+                <input className={inputCls} placeholder="e.g. Himalayan Java" value={form.brand}
+                  onChange={(e) => update("brand", e.target.value)} maxLength={60} />
+              </Field>
+              <Field label="Badge (optional)">
+                <select className={inputCls + " bg-white"} value={form.badge} onChange={(e) => update("badge", e.target.value)}>
+                  {BADGES.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+                </select>
+              </Field>
+            </div>
+            <Field label="Category">
+              <input className={inputCls} list="category-list"
+                placeholder={"Category (e.g. " + words.category + ")"}
+                value={form.category} onChange={(e) => update("category", e.target.value)} maxLength={60} />
+            </Field>
+            <datalist id="category-list">
+              {categories.map((c) => <option key={c} value={c} />)}
+            </datalist>
+            <Field label="Description (optional)">
+              <textarea className={inputCls} rows={2}
+                placeholder={words.description}
+                value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={300} />
+            </Field>
 
-          {message && (
-            <p className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</p>
-          )}
-          <div className="flex gap-3">
-            <button disabled={busy} className="bg-slate-900 text-white rounded-md px-4 py-2 disabled:opacity-50">
-              {busy ? "Saving..." : editingId ? "Save changes" : "Add " + words.noun}
-            </button>
-            {editingId && (
-              <button type="button" onClick={cancelEdit} className="border rounded-md px-4 py-2">Cancel</button>
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-slate-700">Photos (optional, up to {MAX_PHOTOS})</p>
+              {photos.length > 0 && (
+                <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+                  {photos.map((ph, i) => (
+                    <li key={ph.key} className="space-y-1">
+                      <div className="relative">
+                        <img src={ph.preview || ph.url} alt={"Photo " + (i + 1)} className="aspect-square w-full rounded-lg object-cover border" />
+                        {i === 0 && <span className="absolute left-1 top-1 rounded bg-slate-900/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">Main</span>}
+                      </div>
+                      <div className="flex flex-col items-start text-xs">
+                        {i > 0 && <button type="button" onClick={() => makeMain(ph)} className="min-h-6 underline">Make main</button>}
+                        <button type="button" onClick={() => removePhoto(ph)} className="min-h-6 underline text-red-600">Remove</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {photos.length < MAX_PHOTOS && (
+                <input type="file" multiple accept="image/png,image/jpeg,image/webp" aria-label="Add photos"
+                  onChange={handleFiles} className="block w-full text-sm text-slate-600 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-sage-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-900 hover:file:bg-sage-200" />
+              )}
+              <p className="text-xs text-slate-500">JPG, PNG or WebP. The first photo is the main one. Photos are resized automatically.</p>
+            </div>
+
+            {message && (
+              <p className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</p>
             )}
-          </div>
-        </form>
+            <div className="flex gap-3">
+              <button disabled={busy} className="bg-slate-900 text-white rounded-md px-4 py-2 disabled:opacity-50">
+                {busy ? "Saving..." : editingId ? "Save changes" : "Add " + words.noun}
+              </button>
+              {editingId && (
+                <button type="button" onClick={cancelEdit} className="border rounded-md px-4 py-2">Cancel</button>
+              )}
+            </div>
+          </form>
+        )}
+        {!canEdit && message && <p className="text-sm text-red-600">{message}</p>}
 
         <section className="bg-white border rounded-xl p-6 space-y-3">
           <h2 className="text-lg font-semibold">Your list ({products.length})</h2>
-          {products.length === 0 && <p className="text-sm text-slate-600">No items yet. Add your first one above.</p>}
-          {products.map((p) => (
-            <div key={p.id} className="border rounded-lg p-3 flex items-start justify-between gap-3">
-              <div className={"flex gap-3 " + (p.is_available ? "" : "opacity-50")}>
-                {p.image_url && (
-                  <img src={p.image_url} alt="" className="w-14 h-14 rounded-md object-cover shrink-0" />
-                )}
-                <div>
-                  <p className="font-medium">{p.name} <span className="text-slate-600">&middot; {formatPrice(p.price)}</span></p>
-                  {p.category && <p className="text-xs text-slate-500">{p.category}</p>}
-                  {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
-                  {!p.is_available && <p className="text-xs text-red-600 mt-1">Hidden from website</p>}
+          {products.length === 0 && <p className="text-sm text-slate-600">No items yet.{canEdit ? " Add your first one above." : ""}</p>}
+          {products.map((p) => {
+            const photoCount = productPhotos(p).length;
+            const pct = salePercent(p.price, p.compare_at_price);
+            return (
+              <div key={p.id} className="border rounded-lg p-3 flex items-start justify-between gap-3">
+                <div className={"flex gap-3 " + (p.is_available && inStock(p) ? "" : "opacity-60")}>
+                  {p.image_url && (
+                    <img src={p.image_url} alt="" className="w-14 h-14 rounded-md object-cover shrink-0" />
+                  )}
+                  <div>
+                    <p className="font-medium">
+                      {p.name} <span className="text-slate-600">&middot; {formatPrice(p.price)}</span>
+                      {onSale(p.price, p.compare_at_price) && (
+                        <span className="ml-1 text-sm text-slate-500 line-through">{formatPrice(p.compare_at_price)}</span>
+                      )}
+                    </p>
+                    {(p.brand || p.category) && (
+                      <p className="text-xs text-slate-500">{[p.brand, p.category].filter(Boolean).join(" · ")}</p>
+                    )}
+                    {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
+                    <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                      {p.badge && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">{badgeLabel(p.badge)}</span>}
+                      {onSale(p.price, p.compare_at_price) && (
+                        <span className="rounded bg-rose-50 px-1.5 py-0.5 text-rose-700">{pct >= 1 ? pct + "% off" : "Sale"}</span>
+                      )}
+                      {photoCount > 1 && <span className="text-slate-500">{photoCount} photos</span>}
+                      {!inStock(p) && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800">{soldOut}</span>}
+                      {!p.is_available && <span className="font-medium text-red-600">Hidden from website</span>}
+                    </div>
+                  </div>
                 </div>
+                {canEdit && (
+                  <div className="flex flex-col gap-1 text-sm items-end shrink-0">
+                    <button onClick={() => startEdit(p)} className="underline">Edit</button>
+                    <button onClick={() => setFlags(p, { in_stock: !inStock(p) })} className="underline">
+                      {inStock(p) ? "Mark as " + soldOut.toLowerCase() : "Available again"}
+                    </button>
+                    <button onClick={() => setFlags(p, { is_available: !p.is_available })} className="underline">
+                      {p.is_available ? "Hide" : "Show"}
+                    </button>
+                    <button onClick={() => remove(p)} className="underline text-red-600">Delete</button>
+                  </div>
+                )}
               </div>
-              <div className="flex flex-col gap-1 text-sm items-end">
-                <button onClick={() => startEdit(p)} className="underline">Edit</button>
-                <button onClick={() => toggleAvailable(p)} className="underline">
-                  {p.is_available ? "Hide" : "Show"}
-                </button>
-                <button onClick={() => remove(p)} className="underline text-red-600">Delete</button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </section>
       </div>
     </main>

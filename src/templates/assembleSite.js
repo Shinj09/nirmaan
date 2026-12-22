@@ -109,7 +109,8 @@ export function assemble(site, business, existing, preset = "") {
       buttonLink,
       imageUrl: oldHero?.imageUrl || "",
     },
-    // Numbers, people, reviews and notices are only ever written by the owner, never by the AI.
+    // Offers, numbers, people, reviews and notices are only ever written by the owner, never by the AI.
+    ...keep("promoBanner"),
     ...keep("stats"),
     {
       type: "about",
@@ -135,6 +136,8 @@ export function assemble(site, business, existing, preset = "") {
   const steps = cleanSteps(s.steps);
   if (steps) sections.push(steps);
   else sections.push(...keep("steps"));
+  // The owner's shop sections stay where the items are: their items come from the products page, not from the AI.
+  sections.push(...keep("categoryTiles"), ...keep("productGrid"));
   sections.push(...keep("team"), ...keep("testimonials"), ...keep("gallery"), ...keep("itemList"), ...keep("notices"));
   const hours = cleanHours(s.hours);
   if (hours) sections.push(hours);

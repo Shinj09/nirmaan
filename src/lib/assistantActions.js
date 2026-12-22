@@ -75,7 +75,9 @@ export function cleanAction(action, { role, products, hasPhoto, pages }) {
     if (c.price !== undefined && price(c.price) !== null) changes.price = price(c.price);
     if (typeof c.category === "string") changes.category = text(c.category, 60);
     if (typeof c.description === "string") changes.description = text(c.description, 300);
-    if (typeof c.available === "boolean") changes.is_available = c.available;
+    // "Out of stock" marks an item sold out: it stays on the website, greyed out, and cannot be ordered.
+    // Hiding an item is left to the products page, so the assistant never takes one off the website.
+    if (typeof c.available === "boolean") changes.in_stock = c.available;
     if (Object.keys(changes).length === 0) return null;
     return { type: "edit_item", itemId: action.itemId, changes };
   }

@@ -26,6 +26,7 @@ export const COUNTRIES = [
 export const LINK_KINDS = [
   { id: "contact", label: "Go to the Contact section" },
   { id: "enquire", label: "Go to the Enquiry form" },
+  { id: "products", label: "Go to your menu or products" },
   { id: "whatsapp", label: "Chat on WhatsApp" },
   { id: "call", label: "Phone call" },
   { id: "facebook", label: "Facebook page" },
@@ -74,6 +75,7 @@ export function parseLink(link) {
   const empty = { country: "977", number: "", value: "" };
   if (l === "" || l === "#contact") return { ...empty, kind: "contact" };
   if (l === "#enquire") return { ...empty, kind: "enquire" };
+  if (l === "#menu") return { ...empty, kind: "products" };
   if (l.startsWith("tel:")) return { ...empty, kind: "call", ...splitNumber(l) };
   if (l.startsWith("mailto:")) return { ...empty, kind: "email", value: l.slice(7) };
   try {
@@ -103,6 +105,8 @@ export function buildLink(f) {
   switch (f.kind) {
     case "contact":
       return "#contact";
+    case "products":
+      return "#menu";
     case "enquire":
       return "#enquire";
     case "whatsapp":

@@ -28,8 +28,16 @@ describe("assistant suggestions", () => {
   it("changes only items of this business, and only known fields", () => {
     expect(cleanAction({ type: "edit_item", itemId: "someone-elses", changes: { price: 1 } }, owner)).toBeNull();
     expect(cleanAction({ type: "edit_item", itemId: products[0].id, changes: { available: false, business_id: "x", image_url: "javascript:x" } }, owner)).toEqual({
-      type: "edit_item", itemId: products[0].id, changes: { is_available: false },
+      type: "edit_item", itemId: products[0].id, changes: { in_stock: false },
     });
+  });
+
+  it("marks an item sold out or back in stock, and never hides it from the website", () => {
+    expect(cleanAction({ type: "edit_item", itemId: products[0].id, changes: { available: true } }, owner)).toEqual({
+      type: "edit_item", itemId: products[0].id, changes: { in_stock: true },
+    });
+    expect(cleanAction({ type: "edit_item", itemId: products[0].id, changes: { is_available: false } }, owner)).toBeNull();
+    expect(cleanAction({ type: "edit_item", itemId: products[0].id, changes: { in_stock: false } }, owner)).toBeNull();
   });
 
   it("gives staff no changes, and only their own pages", () => {

@@ -37,4 +37,18 @@ describe("assemble", () => {
   it("builds a valid site from an empty answer", () => {
     expect(validateSite(assemble({}, business, null)).ok).toBe(true);
   });
+
+  it("keeps the owner's shop sections when the AI rebuilds the website", () => {
+    const banner = { type: "promoBanner", heading: "Festival offer", text: "", buttonText: "See products", buttonLink: "#menu", imageUrl: "" };
+    const tiles = { type: "categoryTiles", heading: "Browse" };
+    const grid = { type: "productGrid", heading: "Shop all", intro: "", search: true, filters: false };
+    const existing = { contact: {}, sections: [{ type: "hero", heading: "Old" }, grid, tiles, banner] };
+    const site = assemble(ai, business, existing);
+    const types = site.sections.map((s) => s.type);
+    expect(types[1]).toBe("promoBanner"); // the offer stays right under the banner
+    expect(types.indexOf("categoryTiles")).toBeLessThan(types.indexOf("productGrid"));
+    expect(site.sections.find((s) => s.type === "productGrid")).toEqual(grid);
+    expect(site.sections.find((s) => s.type === "promoBanner")).toEqual(banner);
+    expect(validateSite(site).ok).toBe(true);
+  });
 });
