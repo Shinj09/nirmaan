@@ -5,6 +5,7 @@ import { ArrowUp, Check, ImagePlus, Loader2, X } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { callAssistant } from "../../lib/assistantApi.js";
 import { cleanAction } from "../../lib/assistantActions.js";
+import { navGroupsFor } from "../app/nav.js";
 import { itemWords } from "../../templates/industries.js";
 import { isSchool } from "../../lib/people.js";
 import { prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
@@ -153,7 +154,9 @@ export default function AssistantPanel({ business, role, side = "right", onClose
     setBusy(false);
     if (res.error) return setMessages((l) => [...l, { id: nextId.current++, role: "assistant", text: res.error }]);
     const list = res.data.action?.type === "edit_item" ? await loadProducts() : products;
-    const action = cleanAction(res.data.action, { role, products: list, hasPhoto: !!sentPhoto });
+    // The pages in this person's own menu, so "open" never leads to a page they don't have.
+    const pages = new Set(navGroupsFor(business, role).flatMap((g) => g.items.map((i) => i.to)));
+    const action = cleanAction(res.data.action, { role, products: list, hasPhoto: !!sentPhoto, pages });
     setMessages((l) => [
       ...l,
       {

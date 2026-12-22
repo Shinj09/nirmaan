@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cleanAction } from "./assistantActions.js";
+import { navGroupsFor } from "../components/app/nav.js";
+
+// The paths in a person's real dashboard menu, as the assistant panel passes them.
+const menu = (business_type, role) => new Set(navGroupsFor({ business_type }, role).flatMap((g) => g.items.map((i) => i.to)));
 
 const products = [{ id: "11111111-1111-4111-8111-111111111111" }];
 const owner = { role: "owner", products, hasPhoto: true };
@@ -35,6 +39,23 @@ describe("assistant suggestions", () => {
     expect(cleanAction({ type: "open", page: "people" }, staff)).toBeNull();
     expect(cleanAction({ type: "open", page: "attendance" }, staff)).toEqual({ type: "open", page: "attendance", path: "/attendance" });
     expect(cleanAction({ type: "open", page: "orders" }, staff)).toEqual({ type: "open", page: "orders", path: "/orders" });
+  });
+
+  it("opens school pages only where the person's own menu has them", () => {
+    const schoolOwner = { ...owner, pages: menu("school", "owner") };
+    const teacher = { ...staff, pages: menu("school", "staff") };
+    const cafeOwner = { ...owner, pages: menu("cafe", "owner") };
+    expect(cleanAction({ type: "open", page: "fees" }, schoolOwner)).toEqual({ type: "open", page: "fees", path: "/fees" });
+    expect(cleanAction({ type: "open", page: "admissions" }, schoolOwner)).toEqual({ type: "open", page: "admissions", path: "/admissions" });
+    expect(cleanAction({ type: "open", page: "notices" }, schoolOwner)).toEqual({ type: "open", page: "notices", path: "/notices" });
+    expect(cleanAction({ type: "open", page: "orders" }, schoolOwner)).toBeNull(); // schools take no orders
+    expect(cleanAction({ type: "open", page: "marks" }, teacher)).toEqual({ type: "open", page: "marks", path: "/marks" });
+    expect(cleanAction({ type: "open", page: "messages" }, teacher)).toEqual({ type: "open", page: "messages", path: "/messages" });
+    expect(cleanAction({ type: "open", page: "fees" }, teacher)).toBeNull(); // fees are for the owner and admins
+    expect(cleanAction({ type: "open", page: "admissions" }, teacher)).toBeNull();
+    expect(cleanAction({ type: "open", page: "fees" }, cafeOwner)).toBeNull(); // a cafe has no fees page
+    expect(cleanAction({ type: "open", page: "calendar" }, cafeOwner)).toBeNull();
+    expect(cleanAction({ type: "open", page: "orders" }, cafeOwner)).toEqual({ type: "open", page: "orders", path: "/orders" });
   });
 
   it("ignores unknown actions and pages", () => {

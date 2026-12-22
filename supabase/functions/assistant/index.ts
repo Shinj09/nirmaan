@@ -14,7 +14,11 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const PAGES = ["dashboard", "orders", "enquiries", "items", "people", "attendance", "editor", "ai", "settings", "share"];
+// Must match PAGE_PATHS in src/lib/assistantActions.js; the app also drops pages the person's menu lacks.
+const PAGES = [
+  "dashboard", "orders", "enquiries", "items", "people", "attendance", "editor", "ai", "settings", "share",
+  "messages", "classes", "marks", "notices", "calendar", "fees", "admissions",
+];
 
 const SYSTEM = `You are the NIRMAAN assistant inside a small business's dashboard in Nepal. You help the owner and their team.
 Reply ONLY with JSON: { "reply": "...", "quickReplies": ["..."], "action": null or one action }.
@@ -37,7 +41,7 @@ Rules:
 - <staff_today> lists each employee or teacher with today's attendance ("not marked" means nobody has marked them yet; never call that absent).
 - <students_today> has only COUNTS per class. You never see student names: for names, offer to open "attendance".
 - To add or edit people, or mark attendance, offer to open "people" or "attendance"; you cannot do these yourself yet.
-- Schedules, notices and fees are not in the app yet; say they are coming soon.
+- Schools (and colleges and coaching centres) also have pages for messages (the staff room, class chats and parent chats), classes, marks, notices, the school calendar, fees and admissions; fees and admissions are for the owner and admins only. You cannot see what is in these pages: offer to open the right one. Never offer them to a business that is not a school.
 - You do not see customer names, phones or addresses; for those, offer to open Orders or Enquiries.
 - quickReplies: 0 to 3 short follow-ups (max 4 words each).`;
 

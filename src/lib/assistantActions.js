@@ -12,8 +12,16 @@ export const PAGE_PATHS = {
   ai: "/ai",
   settings: "/settings",
   share: "/share",
+  // School pages. Only schools have them, so cleanAction also checks the person's own menu.
+  messages: "/messages",
+  classes: "/classes",
+  marks: "/marks",
+  notices: "/notices",
+  calendar: "/calendar",
+  fees: "/fees",
+  admissions: "/admissions",
 };
-const ADMIN_PAGES = new Set(["items", "people", "editor", "ai", "share"]);
+const ADMIN_PAGES = new Set(["items", "people", "editor", "ai", "share", "fees", "admissions"]);
 
 const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
@@ -26,17 +34,20 @@ function price(v) {
 
 /**
  * @param {any} action what the server sent
- * @param {{ role: string|null, products: {id: string}[], hasPhoto: boolean }} ctx
+ * @param {{ role: string|null, products: {id: string}[], hasPhoto: boolean, pages?: Set<string> }} ctx
+ *   pages: the paths in the person's own dashboard menu; when given, "open" goes only there.
  * @returns {null | {type: "add_item", name: string, price: number, category: string, description: string, usePhoto: boolean}
  *   | {type: "edit_item", itemId: string, changes: Record<string, any>} | {type: "open", page: string, path: string}}
  */
-export function cleanAction(action, { role, products, hasPhoto }) {
+export function cleanAction(action, { role, products, hasPhoto, pages }) {
   if (!action || typeof action !== "object") return null;
   const admin = role === "owner" || role === "admin";
 
   if (action.type === "open") {
     const path = PAGE_PATHS[action.page];
     if (!path || (!admin && ADMIN_PAGES.has(action.page))) return null;
+    // A shop has no Fees page and a school has no Orders page: offer only what their menu shows.
+    if (pages && !pages.has(path)) return null;
     return { type: "open", page: action.page, path };
   }
   if (!admin) return null;
