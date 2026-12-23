@@ -7,6 +7,7 @@ import ChatDemo from "../components/marketing/ChatDemo.jsx";
 import IndustryTabs from "../components/marketing/IndustryTabs.jsx";
 import { DashMock, EnquiryMock, SchoolMock, SiteMock } from "../components/marketing/ProductMocks.jsx";
 import { Reveal, Stagger, Item, HoverCard } from "../components/ui/motion.jsx";
+import { LogoMark, LogoWords } from "../components/ui/Logo.jsx";
 
 // Optional: your WhatsApp number, digits only with country code (for example 9779812345678).
 // When set, a "Talk to us" button appears.
@@ -154,8 +155,8 @@ export default function Home() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-forest-950/90 text-white backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950">N</span>
-            <span className="text-lg font-bold tracking-wide">NIRMAAN</span>
+            <LogoMark className="h-7 sm:h-8" />
+            <LogoWords className="h-3.5 sm:h-4" />
           </Link>
           <nav aria-label="Homepage sections" className="hidden gap-6 text-sm text-slate-300 lg:flex">
             {NAV.map(([href, label]) => (

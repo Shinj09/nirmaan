@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { BellRing } from "lucide-react";
+import { LogoMark } from "../ui/Logo.jsx";
 
 // Pictures of the product for the homepage. Everything in them is SAMPLE data, and the page says so
 // under each one. They are decorative (aria-hidden) and have no buttons, so nothing looks clickable.
@@ -72,7 +73,7 @@ export function DashMock() {
     <div className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-xl" aria-hidden="true">
       <div className="flex">
         <div className="hidden w-36 shrink-0 bg-forest-900 p-4 text-sage-200 sm:block">
-          <p className="mb-4 text-sm font-bold text-white">NIRMAAN</p>
+          <LogoMark className="mb-4 h-5" />
           {["Overview", "Orders", "Menu", "Website", "Enquiries"].map((t, i) => (
             <p key={t} className={"mb-1 rounded-lg px-3 py-1.5 text-xs " + (i === 1 ? "bg-amber-500 font-semibold text-forest-950" : "")}>{t}</p>
           ))}

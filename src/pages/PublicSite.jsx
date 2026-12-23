@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { publicFunction, publicRpc } from "../lib/publicApi.js";
 import { applyPath } from "../lib/admissions.js";
 import { validateSite } from "../templates/schema.js";
+import { safeImage } from "../components/builder/siteLook.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 
 export default function PublicSite() {
@@ -21,6 +22,9 @@ export default function PublicSite() {
       const result = validateSite(siteRes.data); // validate again before drawing
       if (!result.ok) return setState({ status: "notfound", site: null, products: [] });
       document.title = result.data.seo.title || result.data.brand.name;
+      // The browser tab shows the business's own logo, when it has one, instead of NIRMAAN's.
+      const logo = safeImage(result.data.brand.logoUrl);
+      if (logo) for (const link of document.querySelectorAll('link[rel="icon"]')) link.setAttribute("href", logo);
       const products = !productsRes.error && Array.isArray(productsRes.data) ? productsRes.data : [];
       setState({ status: "ok", site: result.data, products });
       if (result.data.industry === "school") {

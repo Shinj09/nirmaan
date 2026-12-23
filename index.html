@@ -4,8 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#25282e" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>NIRMAAN</title>
     <script>
+      // Offer "Install app" only for NIRMAAN itself, never on a business's own website.
+      if (!/^\/(s|preview)\//.test(location.pathname)) {
+        document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="/manifest.webmanifest" />');
+      }
       // Apply the saved dashboard theme before anything is drawn (see src/lib/appearance.js).
       try {
         var a = JSON.parse(localStorage.getItem("nirmaan.appearance") || "{}") || {};
