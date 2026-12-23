@@ -12,6 +12,7 @@ import { badgeText, chatError } from "../lib/chat.js";
 import ChatThread from "../components/chat/ChatThread.jsx";
 import { balanceInfo } from "../lib/fees.js";
 import FeeStatement from "../components/fees/FeeStatement.jsx";
+import { LogoMark, LogoWords } from "../components/ui/Logo.jsx";
 
 // /family: parents and guardians see their own child's attendance, marks, notices and calendar,
 // and write privately to the class teacher and the school office.
@@ -380,7 +381,8 @@ export default function Family() {
     <div className="min-h-screen bg-cream">
       <header className="border-b border-sage-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <span className="font-display text-lg font-bold text-forest-900">NIRMAAN</span>
+          <LogoMark className="h-6" />
+          <LogoWords className="h-3.5 text-forest-900" />
           <span className="text-sm text-slate-500">Family</span>
           <span className="ml-auto hidden truncate text-xs text-slate-500 sm:inline">{user?.email}</span>
           <button type="button" onClick={logout} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm hover:bg-sage-100">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
+import { LogoMark, LogoWords } from "../ui/Logo.jsx";
 
 const SLIDES = [
   { title: "Your website, written by AI", text: "Describe your business and get a full website to review in minutes." },
@@ -30,8 +31,11 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
           transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
         />
         <Link to="/" className="relative flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-amber-500 text-lg font-bold text-forest-950">N</span>
-          <span className="text-xl font-bold tracking-wide">NIRMAAN</span>
+          <LogoMark className="h-11" />
+          <span>
+            <LogoWords className="h-5" />
+            <span className="mt-2 block text-[11px] uppercase tracking-[0.25em] text-sage-300">Create · Manage · Grow</span>
+          </span>
         </Link>
 
         <div className="relative max-w-md">
@@ -66,8 +70,8 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
 
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12">
         <Link to="/" className="mb-8 flex items-center gap-2 lg:hidden">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950">N</span>
-          <span className="font-bold tracking-wide text-forest-900">NIRMAAN</span>
+          <LogoMark className="h-8" />
+          <LogoWords className="h-4 text-forest-900" />
         </Link>
         <motion.div
           className="mx-auto w-full max-w-sm"

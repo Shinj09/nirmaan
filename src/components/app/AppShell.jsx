@@ -18,6 +18,7 @@ import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
+import { LogoMark, LogoWords } from "../ui/Logo.jsx";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const SHORTCUT = isMac ? "⌘K" : "Ctrl K";
@@ -68,11 +69,11 @@ function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogo
   return (
     <div className="light-zone glass-dark flex h-full flex-col border-r text-sage-100">
       <div className={"flex items-center gap-3 pb-5 pt-6 " + (iconsOnly ? "justify-center px-3" : "px-6")}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500 font-bold text-forest-950" aria-hidden="true">N</span>
+        <LogoMark className={iconsOnly ? "h-7" : "h-8"} />
         {!iconsOnly && (
           <div className="min-w-0 flex-1">
-            <p className="font-bold leading-tight tracking-wide text-white">NIRMAAN</p>
-            <p className="text-xs text-sage-300">Business dashboard</p>
+            <LogoWords className="h-3.5 text-white" />
+            <p className="mt-1.5 text-xs text-sage-300">Business dashboard</p>
           </div>
         )}
       </div>
@@ -317,7 +318,10 @@ export default function AppShell() {
         <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
           <MenuIcon className="h-6 w-6" aria-hidden="true" />
         </button>
-        <span className="flex-1 truncate px-1 font-bold tracking-wide">NIRMAAN</span>
+        <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden px-1">
+          <LogoMark className="h-6" />
+          <LogoWords className="hidden h-3 min-[400px]:block" />
+        </span>
         <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search pages and actions" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
           <Search className="h-5 w-5" aria-hidden="true" />
         </button>
