@@ -13,22 +13,13 @@ import { Stagger, Item, HoverCard, CountUp } from "../components/ui/motion.jsx";
 import SchoolOverview from "../components/dashboard/SchoolOverview.jsx";
 import { Card } from "../components/ui/Card.jsx";
 import { isSchool } from "../lib/people.js";
+import { ORDER_STATUS, isSale } from "../lib/payments.js";
 
 
 function makeSlug(name) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "business";
   return base + "-" + Math.random().toString(36).slice(2, 6);
 }
-
-const STATUS_LABEL = { new: "New", confirmed: "Confirmed", preparing: "Preparing", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled" };
-const STATUS_STYLE = {
-  new: "bg-amber-100 text-amber-800",
-  confirmed: "bg-blue-100 text-blue-800",
-  preparing: "bg-purple-100 text-purple-800",
-  ready: "bg-teal-100 text-teal-800",
-  delivered: "bg-green-100 text-green-800",
-  cancelled: "bg-slate-200 text-slate-600",
-};
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 const dayKey = (d) => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
@@ -46,7 +37,7 @@ function buildDays(orders) {
     return { date: d, key: dayKey(d), count: 0, revenue: 0 };
   });
   for (const o of orders) {
-    if (o.status === "cancelled") continue;
+    if (!isSale(o.status)) continue;
     const day = days.find((x) => x.key === dayKey(new Date(o.created_at)));
     if (day) {
       day.count += 1;
@@ -206,12 +197,13 @@ export default function Dashboard() {
           .from("orders")
           .select("id, order_no, status, total, created_at, customer_name")
           .eq("business_id", business.id)
+          .neq("status", "awaiting_payment") // not an order yet: nobody has paid
           .gte("created_at", since.toISOString())
           .order("created_at", { ascending: false })
           .limit(500),
         supabase.from("products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
         supabase.from("websites").select("id, is_published").eq("business_id", business.id).maybeSingle(),
-        supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).neq("status", "awaiting_payment"),
       ]);
       if (cancelled) return;
       setStats({
@@ -288,7 +280,7 @@ export default function Dashboard() {
           tone="bg-amber-100 text-amber-700"
           label="Waiting for you"
           value={newOrders}
-          caption={newOrders > 0 ? "New orders to confirm" : "No new orders right now"}
+          caption={newOrders > 0 ? "Orders to confirm or check" : "No new orders right now"}
         />
         <Kpi
           icon={Banknote}
@@ -296,7 +288,7 @@ export default function Dashboard() {
           label="Sales today"
           value={today.revenue}
           format={(n) => money(n)}
-          caption="Cash on delivery, cancelled excluded"
+          caption="Without cancelled or unconfirmed QR orders"
         />
         <Kpi
           icon={UtensilsCrossed}
@@ -404,7 +396,7 @@ export default function Dashboard() {
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="font-semibold">{money(o.total)}</span>
-                      <span className={"rounded-full px-3 py-1 text-xs font-medium " + STATUS_STYLE[o.status]}>{STATUS_LABEL[o.status]}</span>
+                      <span className={"rounded-full px-3 py-1 text-xs font-medium " + ORDER_STATUS[o.status]?.style}>{ORDER_STATUS[o.status]?.name ?? o.status}</span>
                     </div>
                   </li>
                 ))}

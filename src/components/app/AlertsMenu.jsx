@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Bell, CalendarClock, Inbox, ShoppingBag } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { timeAgo } from "../../lib/search.js";
+import { NEEDS_YOU } from "../../lib/payments.js";
 import { clock, isSalon, nepalDay, nepalTime, shortDay } from "../../lib/booking.js";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -47,8 +48,8 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
     (async () => {
       const [orders, enquiries, bookings] = await Promise.all([
         ordering
-          ? supabase.from("orders").select("id, order_no, customer_name, total, created_at")
-              .eq("business_id", business.id).eq("status", "new").order("created_at", { ascending: false }).limit(5)
+          ? supabase.from("orders").select("id, order_no, customer_name, total, status, created_at")
+              .eq("business_id", business.id).in("status", NEEDS_YOU).order("created_at", { ascending: false }).limit(5)
           : Promise.resolve({ data: [], error: null }),
         supabase.from("enquiries").select("id, kind, name, subject, created_at")
           .eq("business_id", business.id).eq("status", "new").order("created_at", { ascending: false }).limit(5),
@@ -62,7 +63,7 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
       const list = [
         ...(orders.data ?? []).map((o) => ({
           id: "o" + o.id, to: "/orders", icon: ShoppingBag, at: o.created_at,
-          title: "New order #" + o.order_no, detail: o.customer_name + " · " + money(o.total),
+          title: (o.status === "payment_check" ? "Check payment for order #" : "New order #") + o.order_no, detail: o.customer_name + " · " + money(o.total),
         })),
         // Missing enquiries table (older database): show orders only.
         ...(enquiries.error ? [] : enquiries.data ?? []).map((q) => ({

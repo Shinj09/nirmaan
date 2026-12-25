@@ -571,8 +571,8 @@ function navLinks(sections, info, hasProducts) {
 // Pass admission ({session, href}) when a school's online admissions are open: a bar above the header links to the form.
 // Pass booking ({href}) when a salon takes online bookings: a bar above the header links to the booking page.
 // Pass onEnquire to make the enquiry form send (public site only).
-/** @param {{ site: any, products?: any[], onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, animated?: boolean }} props */
-export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnquire, admission = null, booking = null }) {
+/** @param {{ site: any, products?: any[], payments?: {cod: boolean, qr: boolean}, onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, animated?: boolean }} props */
+export default function SiteRenderer({ site, products = [], payments = undefined, onPlaceOrder, onEnquire, admission = null, booking = null }) {
   const { brand, theme, sections, contact } = site;
   const info = industryInfo(site.industry);
   // Schools and consultancies take enquiries, not orders, so they never show a cart.
@@ -713,6 +713,7 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnqu
           onChangeQty={(id, delta) => (delta > 0 ? addOne(id) : removeOne(id))}
           onClose={() => setCheckoutOpen(false)}
           onPlaceOrder={onPlaceOrder}
+          payments={payments}
           onDone={() => setCart({})}
         />
       )}
