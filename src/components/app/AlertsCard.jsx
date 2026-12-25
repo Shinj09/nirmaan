@@ -5,7 +5,7 @@ import { alertStatus, turnOffAlerts, turnOnAlerts } from "../../lib/pushAlerts.j
 
 const IOS = typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
 
-// "Alerts on this device": a phone or computer notification for every new enquiry,
+// "Alerts on this device": a phone or computer notification for every new enquiry or booking request,
 // even when NIRMAAN is closed. Each device is turned on separately.
 /** @param {{ businessId: string }} props */
 export default function AlertsCard({ businessId }) {
@@ -42,8 +42,8 @@ export default function AlertsCard({ businessId }) {
   if (status === "loading") return null;
   const isOn = status === "on";
 
-  let text = "Get a notification on this phone or computer for every new enquiry, even when NIRMAAN is closed.";
-  if (isOn) text = "This device gets a notification for every new enquiry.";
+  let text = "Get a notification on this phone or computer for every new enquiry or booking request, even when NIRMAAN is closed.";
+  if (isOn) text = "This device gets a notification for every new enquiry or booking request.";
   if (status === "blocked") text = "Notifications are blocked for this site. Allow them in your browser's site settings, then reload.";
   if (status === "unsupported")
     text = IOS

@@ -2,15 +2,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, Inbox, ShoppingBag } from "lucide-react";
+import { Bell, CalendarClock, Inbox, ShoppingBag } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { timeAgo } from "../../lib/search.js";
+import { clock, isSalon, nepalDay, nepalTime, shortDay } from "../../lib/booking.js";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const KIND = { admission: "Admission enquiry", appointment: "Appointment request", enquiry: "Enquiry" };
 
 /**
- * The bell: the newest orders and enquiries that nobody has handled yet (status "new"), read from the
+ * The bell: the newest orders, enquiries and salon booking requests that nobody has handled yet (status "new"), read from the
  * database when it opens. The number is the same one as on the sidebar. Opening it changes nothing;
  * an order stops being new when someone updates it on the Orders page.
  */
@@ -23,6 +24,7 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
   const wrap = useRef(null);
   const panel = useRef(null);
   const location = useLocation();
+  const salon = isSalon(business?.business_type);
 
   useEffect(() => setOpen(false), [location.pathname]);
 
@@ -43,13 +45,17 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
     let cancelled = false;
     setFailed(false);
     (async () => {
-      const [orders, enquiries] = await Promise.all([
+      const [orders, enquiries, bookings] = await Promise.all([
         ordering
           ? supabase.from("orders").select("id, order_no, customer_name, total, created_at")
               .eq("business_id", business.id).eq("status", "new").order("created_at", { ascending: false }).limit(5)
           : Promise.resolve({ data: [], error: null }),
         supabase.from("enquiries").select("id, kind, name, subject, created_at")
           .eq("business_id", business.id).eq("status", "new").order("created_at", { ascending: false }).limit(5),
+        salon
+          ? supabase.from("bookings").select("id, customer_name, service_name, starts_at, created_at")
+              .eq("business_id", business.id).eq("status", "new").order("created_at", { ascending: false }).limit(5)
+          : Promise.resolve({ data: [], error: null }),
       ]);
       if (cancelled) return;
       if (orders.error) setFailed(true);
@@ -63,13 +69,17 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
           id: "q" + q.id, to: "/enquiries", icon: Inbox, at: q.created_at,
           title: KIND[q.kind] ?? "Enquiry", detail: q.name + (q.subject ? " · " + q.subject : ""),
         })),
+        ...(bookings.error ? [] : bookings.data ?? []).map((b) => ({
+          id: "b" + b.id, to: "/bookings", icon: CalendarClock, at: b.created_at,
+          title: "Booking request", detail: `${b.customer_name} · ${b.service_name}, ${shortDay(nepalDay(b.starts_at))} ${clock(nepalTime(b.starts_at))}`,
+        })),
       ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 8);
       setItems(list);
     })();
     return () => {
       cancelled = true;
     };
-  }, [open, business, ordering]);
+  }, [open, business, ordering, salon]);
 
   const label = count > 0 ? `Alerts, ${count} new` : "Alerts";
   const buttonTone = tone === "dark" ? "text-white hover:bg-forest-800" : "text-slate-600 hover:bg-sage-100";
@@ -123,7 +133,7 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
               {items === null && <p className="px-3 py-6 text-center text-sm text-slate-500">Loading…</p>}
               {items !== null && failed && <p className="px-3 py-6 text-center text-sm text-red-600">Could not load alerts. Check your connection.</p>}
               {items !== null && !failed && items.length === 0 && (
-                <p className="px-3 py-6 text-center text-sm text-slate-500">All caught up. New {ordering ? "orders and " : ""}enquiries will show here.</p>
+                <p className="px-3 py-6 text-center text-sm text-slate-500">All caught up. New {salon ? "bookings, " : ""}{ordering ? "orders and " : ""}enquiries will show here.</p>
               )}
               {items?.length > 0 && (
                 <ul>
@@ -149,6 +159,7 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
             </div>
 
             <div className="flex gap-2 border-t border-sage-200 p-2">
+              {salon && <Link to="/bookings" className="flex min-h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium text-slate-700 hover:bg-sage-100">All bookings</Link>}
               {ordering && <Link to="/orders" className="flex min-h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium text-slate-700 hover:bg-sage-100">All orders</Link>}
               <Link to="/enquiries" className="flex min-h-11 flex-1 items-center justify-center rounded-xl text-sm font-medium text-slate-700 hover:bg-sage-100">All enquiries</Link>
             </div>

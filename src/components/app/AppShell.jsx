@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 import { supabase } from "../../lib/supabase.js";
+import { isSalon } from "../../lib/booking.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { takePendingInvite } from "../../lib/team.js";
 import { resolveMode } from "../../lib/appearance.js";
@@ -167,6 +168,7 @@ export default function AppShell() {
   const [newEnquiries, setNewEnquiries] = useState(0);
   const [newMessages, setNewMessages] = useState(0);
   const [newAdmissions, setNewAdmissions] = useState(0);
+  const [newBookings, setNewBookings] = useState(0);
   const [open, setOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
@@ -195,7 +197,7 @@ export default function AppShell() {
     loadBusiness();
   }, [loadBusiness]);
 
-  // The red numbers on "Orders", "Enquiries", "Messages" and "Admissions": checked on every page change, every 30 seconds,
+  // The red numbers on "Orders", "Enquiries", "Messages", "Admissions" and "Bookings": checked on every page change, every 30 seconds,
   // and right after messages are read (the Messages page sends "nirmaan:recount").
   useEffect(() => {
     if (!business) return;
@@ -205,12 +207,13 @@ export default function AppShell() {
       supabase.from(table).select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "new");
     const none = Promise.resolve({ data: 0, count: 0, error: null });
     async function countNew() {
-      const [orders, enquiries, messages, admissions] = await Promise.all([
+      const [orders, enquiries, messages, admissions, bookings] = await Promise.all([
         countOf("orders"),
         countOf("enquiries"),
         school ? supabase.rpc("chat_unread_total", { p_business_id: business.id }) : none,
         // Only the owner and admins can read applications.
         school && role !== "staff" ? countOf("admission_applications") : none,
+        isSalon(business.business_type) ? countOf("bookings") : none,
       ]);
       if (cancelled) return;
       setNewOrders(orders.count || 0);
@@ -218,6 +221,7 @@ export default function AppShell() {
       setNewEnquiries(enquiries.error ? 0 : enquiries.count || 0);
       setNewMessages(messages.error ? 0 : Number(messages.data) || 0);
       setNewAdmissions(admissions.error ? 0 : admissions.count || 0);
+      setNewBookings(bookings.error ? 0 : bookings.count || 0);
     }
     countNew();
     const timer = setInterval(countNew, 30000);
@@ -238,10 +242,10 @@ export default function AppShell() {
     navigate("/login");
   }
 
-  const badges = { orders: newOrders, enquiries: newEnquiries, messages: newMessages, admissions: newAdmissions };
+  const badges = { orders: newOrders, enquiries: newEnquiries, messages: newMessages, admissions: newAdmissions, bookings: newBookings };
 
   // "(3) NIRMAAN" in the browser tab, so new orders, enquiries and messages are seen from other tabs too.
-  const waiting = newOrders + newEnquiries + newMessages + newAdmissions;
+  const waiting = newOrders + newEnquiries + newMessages + newAdmissions + newBookings;
   useEffect(() => {
     document.title = (waiting > 0 ? "(" + waiting + ") " : "") + "NIRMAAN";
   }, [waiting]);
@@ -326,7 +330,7 @@ export default function AppShell() {
           <Search className="h-5 w-5" aria-hidden="true" />
         </button>
         <ThemeToggle />
-        <AlertsMenu business={business} ordering={ordering} count={newOrders + newEnquiries} />
+        <AlertsMenu business={business} ordering={ordering} count={newOrders + newEnquiries + newBookings} />
       </header>
 
       <AnimatePresence>
@@ -367,7 +371,7 @@ export default function AppShell() {
           {searchButton}
           <div className="ml-auto flex items-center gap-1 text-slate-600">
             <ThemeToggle className="hover:!bg-sage-100" />
-            <AlertsMenu business={business} ordering={ordering} count={newOrders + newEnquiries} tone="light" />
+            <AlertsMenu business={business} ordering={ordering} count={newOrders + newEnquiries + newBookings} tone="light" />
           </div>
         </header>
         <div className="app-content">

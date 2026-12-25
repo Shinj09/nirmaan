@@ -1,10 +1,11 @@
 // @ts-nocheck
-// Sends a phone/computer alert (Web Push) to a business's team when a new enquiry arrives.
+// Sends a phone/computer alert (Web Push) to a business's team when a new enquiry or salon booking request arrives.
 //
-// Called by the public website right after submit_enquiry succeeds, with only the new enquiry's id.
+// Called by the public website right after submit_enquiry or request_booking succeeds, with only the new row's id
+// ({id} for an enquiry, {booking} for a booking request).
 // Safe to call without a login because:
 //  - the id is a random UUID that only the sender's browser knows;
-//  - claim_enquiry_alert() works once per enquiry and only within 10 minutes of it being sent;
+//  - claim_enquiry_alert() and claim_booking_alert() work once per row and only within 10 minutes of it being sent;
 //  - the reply never says whether anything was sent, and contains no enquiry data.
 // It also answers {"action":"key"} with the PUBLIC VAPID key the dashboard needs to subscribe.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -40,11 +41,13 @@ Deno.serve(async (req: Request) => {
     return publicKey ? reply({ publicKey }) : reply({ error: "Alerts are not set up yet." }, 503);
   }
   if (!publicKey || !privateKey) return reply({ ok: true }); // not set up: the enquiry itself is already saved
-  if (typeof input?.id !== "string" || !UUID.test(input.id)) return reply({ error: "Bad request" }, 400);
+  const booking = input?.booking !== undefined;
+  const id = booking ? input.booking : input?.id;
+  if (typeof id !== "string" || !UUID.test(id)) return reply({ error: "Bad request" }, 400);
 
   try {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: alert, error } = await admin.rpc("claim_enquiry_alert", { p_id: input.id });
+    const { data: alert, error } = await admin.rpc(booking ? "claim_booking_alert" : "claim_enquiry_alert", { p_id: id });
     if (error) {
       console.error("claim error", error.message);
       return reply({ ok: true });
@@ -53,10 +56,10 @@ Deno.serve(async (req: Request) => {
 
     webpush.setVapidDetails(subject, publicKey, privateKey);
     const payload = JSON.stringify({
-      title: TITLES[alert.kind] ?? TITLES.enquiry,
-      body: [alert.name, alert.subject].filter(Boolean).join(" · ").slice(0, 140),
-      url: "/enquiries",
-      tag: "enquiry-" + input.id,
+      title: booking ? "New booking request" : TITLES[alert.kind] ?? TITLES.enquiry,
+      body: (booking ? [alert.name, alert.service, alert.at] : [alert.name, alert.subject]).filter(Boolean).join(" · ").slice(0, 140),
+      url: booking ? "/bookings" : "/enquiries",
+      tag: (booking ? "booking-" : "enquiry-") + id,
     });
 
     const gone: string[] = [];

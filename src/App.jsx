@@ -7,6 +7,7 @@ import PageLoading from "./components/common/PageLoading.jsx";
 const PublicSite = lazy(() => import("./pages/PublicSite.jsx"));
 const PreviewSite = lazy(() => import("./pages/PreviewSite.jsx"));
 const PublicApply = lazy(() => import("./pages/PublicApply.jsx"));
+const PublicBook = lazy(() => import("./pages/PublicBook.jsx"));
 const AuthedApp = lazy(() => import("./AuthedApp.jsx"));
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
       <Routes>
         <Route path="/s/:slug" element={<PublicSite />} />
         <Route path="/s/:slug/apply" element={<PublicApply />} />
+        <Route path="/s/:slug/book" element={<PublicBook />} />
         <Route path="/preview/:token" element={<PreviewSite />} />
         <Route path="*" element={<AuthedApp />} />
       </Routes>

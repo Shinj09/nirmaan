@@ -1,8 +1,9 @@
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
-  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus,
+  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus, CalendarClock,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
+import { isSalon } from "../../lib/booking.js";
 
 // The dashboard's pages, grouped the same way in the sidebar, the phone bar and Ctrl+K search.
 // `keywords` are other words people might type to find a page.
@@ -10,7 +11,7 @@ import { industryFromType, industryInfo } from "../../templates/industries.js";
 const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap, consultancy: Briefcase, general: LayoutGrid };
 
 /**
- * @typedef {{ to: string, label: string, icon: any, badge?: "orders" | "enquiries" | "messages" | "admissions", keywords?: string }} NavItem
+ * @typedef {{ to: string, label: string, icon: any, badge?: "orders" | "enquiries" | "messages" | "admissions" | "bookings", keywords?: string }} NavItem
  * @typedef {{ label: string | null, items: NavItem[] }} NavGroup
  */
 
@@ -25,6 +26,7 @@ export function navGroupsFor(business, role) {
   const school = industry === "school";
 
   const daily = [
+    ...(isSalon(business?.business_type) ? [{ to: "/bookings", label: "Bookings", icon: CalendarClock, badge: /** @type {const} */ ("bookings"), keywords: "appointments salon times services opening hours" }] : []),
     ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: /** @type {const} */ ("orders"), keywords: "sales cod delivery customers" }] : []),
     { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: /** @type {const} */ ("enquiries"), keywords: "messages leads admissions contact" },
     { to: "/attendance", label: "Attendance", icon: CalendarCheck, keywords: "present absent register" },

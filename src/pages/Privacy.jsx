@@ -56,6 +56,17 @@ export default function Privacy() {
         </section>
 
         <section className="space-y-2">
+          <h2 className="font-semibold text-base">When you book a time at a salon</h2>
+          <p>
+            The booking page sends your name, phone number, the service, the day and time you choose and an optional note
+            to that salon. The salon&apos;s team can see them; other visitors only see which times are free. To stop
+            spam, a salon accepts at most 3 online requests a day from the same phone number. The salon keeps a booking
+            until it deletes it. Bookings are never sent to AI services. The booking page also shows the names the salon
+            chooses to publish for the staff who take bookings.
+          </p>
+        </section>
+
+        <section className="space-y-2">
           <h2 className="font-semibold text-base">Staff lists</h2>
           <p>
             A business can keep a list of its staff with each person&apos;s name, position, phone number and daily
