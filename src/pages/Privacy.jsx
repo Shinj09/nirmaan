@@ -24,7 +24,9 @@ export default function Privacy() {
           <h2 className="font-semibold text-base">What we collect when you place an order</h2>
           <p>
             Your name, phone number, delivery address, an optional note, and the items and total of your order. We do not
-            collect card or bank details. Payment is cash on delivery.
+            collect card or bank details. You pay cash on delivery, or pay the store directly with its own payment QR. For a QR
+            payment we keep the transaction number you type, so the store can find your payment. Your order has a secret
+            link: anyone who has it can see the items, total and status, but not your name, phone number or address.
           </p>
         </section>
 

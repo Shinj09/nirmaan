@@ -2,25 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { NEEDS_YOU, ORDER_STATUS } from "../lib/payments.js";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-const STATUS_LABEL = {
-  new: "New",
-  confirmed: "Confirmed",
-  preparing: "Preparing",
-  ready: "Ready",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-const STATUS_STYLE = {
-  new: "bg-amber-100 text-amber-800",
-  confirmed: "bg-blue-100 text-blue-800",
-  preparing: "bg-purple-100 text-purple-800",
-  ready: "bg-teal-100 text-teal-800",
-  delivered: "bg-green-100 text-green-800",
-  cancelled: "bg-slate-200 text-slate-600",
-};
 const NEXT = { new: "confirmed", confirmed: "preparing", preparing: "ready", ready: "delivered" };
 const NEXT_LABEL = {
   new: "Confirm order",
@@ -28,7 +13,7 @@ const NEXT_LABEL = {
   preparing: "Mark ready",
   ready: "Mark delivered",
 };
-const ACTIVE = ["new", "confirmed", "preparing", "ready"];
+const ACTIVE = ["payment_check", "new", "confirmed", "preparing", "ready"];
 const POLL_MS = 15000;
 
 // Three short tones. Browsers only allow sound after the owner has clicked something on the page.
@@ -53,6 +38,7 @@ export default function Orders() {
   const { user } = useAuth();
   const [business, setBusiness] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [unpaid, setUnpaid] = useState([]);
   const [filter, setFilter] = useState("active");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -80,24 +66,25 @@ export default function Orders() {
   }, []);
 
   const loadOrders = useCallback(async (businessId) => {
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*, order_items(*)")
-      .eq("business_id", businessId)
-      .order("created_at", { ascending: false })
-      .limit(100);
+    const list = () => supabase.from("orders").select("*, order_items(*)").eq("business_id", businessId).order("created_at", { ascending: false });
+    // Unpaid orders are read apart, so a pile of them can never push real orders off the page.
+    const [{ data, error }, waiting] = await Promise.all([
+      list().neq("status", "awaiting_payment").limit(100),
+      list().eq("status", "awaiting_payment").limit(50),
+    ]);
     if (error) {
       setMessage("Error: " + error.message);
       return;
     }
     // The first load only remembers what already exists. Later loads alert on orders we have not seen.
     if (ready.current) {
-      const fresh = data.filter((o) => o.status === "new" && !knownIds.current.has(o.id));
+      const fresh = data.filter((o) => NEEDS_YOU.includes(o.status) && !knownIds.current.has(o.id));
       if (fresh.length > 0) notifyNewOrders(fresh.length);
     }
     knownIds.current = new Set(data.map((o) => o.id));
     ready.current = true;
     setOrders(data);
+    setUnpaid(waiting.data ?? []);
     setMessage("");
   }, [notifyNewOrders]);
 
@@ -134,7 +121,7 @@ export default function Orders() {
     };
   }, [business, loadOrders]);
 
-  const newCount = orders.filter((o) => o.status === "new").length;
+  const newCount = orders.filter((o) => NEEDS_YOU.includes(o.status)).length;
 
   // Show the number of new orders in the browser tab title.
   useEffect(() => {
@@ -164,12 +151,24 @@ export default function Orders() {
   }
 
   async function setStatus(order, status) {
-    if (status === "cancelled" && !window.confirm("Cancel order #" + order.order_no + "?")) return;
+    if (status === "cancelled" && !window.confirm("Cancel order #" + order.order_no + "?" + (order.payment_method === "qr" ? " If the customer paid, you must send the money back yourself." : ""))) return;
     setBusyId(order.id);
     const { error } = await supabase
       .from("orders")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", order.id);
+    setBusyId(null);
+    if (error) return setMessage("Error: " + error.message);
+    await loadOrders(business.id);
+  }
+
+  async function answerPayment(order, received) {
+    const ask = received
+      ? "Did you see " + money(order.total) + " arrive in your own payment app? This confirms order #" + order.order_no + " and cannot be undone."
+      : "Tell the customer that you could not find this payment?";
+    if (!window.confirm(ask)) return;
+    setBusyId(order.id);
+    const { error } = await supabase.rpc("check_payment", { p_order: order.id, p_received: received });
     setBusyId(null);
     if (error) return setMessage("Error: " + error.message);
     await loadOrders(business.id);
@@ -186,7 +185,7 @@ export default function Orders() {
     );
   }
 
-  const visible = orders.filter((o) => {
+  const visible = filter === "unpaid" ? unpaid : orders.filter((o) => {
     if (filter === "active") return ACTIVE.includes(o.status);
     if (filter === "done") return !ACTIVE.includes(o.status);
     return true;
@@ -194,6 +193,7 @@ export default function Orders() {
 
   const tabs = [
     ["active", "Active"],
+    ["unpaid", "Not paid" + (unpaid.length ? " (" + unpaid.length + ")" : "")],
     ["done", "Completed"],
     ["all", "All"],
   ];
@@ -233,7 +233,7 @@ export default function Orders() {
           from the customer is still your most reliable alert.
         </p>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {tabs.map(([key, label]) => (
             <button
               key={key}
@@ -245,6 +245,11 @@ export default function Orders() {
           ))}
         </div>
 
+        {filter === "unpaid" && (
+          <p className="text-sm text-slate-600">
+            These customers have not sent a transaction number. Do not prepare these orders. The payment page closes after 48 hours.
+          </p>
+        )}
         {message && <p className="text-sm text-red-600">{message}</p>}
         {visible.length === 0 && !message && (
           <p className="text-sm text-slate-600">No orders here yet.</p>
@@ -257,8 +262,8 @@ export default function Orders() {
                 <p className="font-semibold">Order #{o.order_no}</p>
                 <p className="text-xs text-slate-500">{new Date(o.created_at).toLocaleString()}</p>
               </div>
-              <span className={"text-xs font-medium rounded-full px-3 py-1 " + STATUS_STYLE[o.status]}>
-                {STATUS_LABEL[o.status]}
+              <span className={"text-xs font-medium rounded-full px-3 py-1 " + ORDER_STATUS[o.status]?.style}>
+                {ORDER_STATUS[o.status]?.name ?? o.status}
               </span>
             </div>
 
@@ -278,10 +283,32 @@ export default function Orders() {
                 </li>
               ))}
               <li className="flex justify-between font-bold border-t pt-2">
-                <span>Total (cash on delivery)</span>
+                <span>Total ({o.payment_method === "qr" ? (o.paid_at ? "paid by QR" : "QR, not confirmed") : "cash on delivery"})</span>
                 <span>{money(o.total)}</span>
               </li>
             </ul>
+
+            {o.payment_ref && <p className="text-sm">Transaction number: <b className="break-all">{o.payment_ref}</b></p>}
+            {o.status === "payment_check" && (
+              <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-800">
+                The customer says they paid {money(o.total)}. Find this transaction in your own eSewa, Khalti or bank app. Do not trust a screenshot.
+              </p>
+            )}
+            {(o.status === "payment_check" || o.status === "awaiting_payment") && (
+              <div className="flex flex-wrap gap-3">
+                <button disabled={busyId === o.id} onClick={() => answerPayment(o, true)} className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50">
+                  Money received
+                </button>
+                {o.status === "payment_check" && (
+                  <button disabled={busyId === o.id} onClick={() => answerPayment(o, false)} className="min-h-11 rounded-md border px-4 py-2 text-sm disabled:opacity-50">
+                    Not found
+                  </button>
+                )}
+                <button disabled={busyId === o.id} onClick={() => setStatus(o, "cancelled")} className="min-h-11 rounded-md border px-4 py-2 text-sm text-red-600 disabled:opacity-50">
+                  Cancel
+                </button>
+              </div>
+            )}
 
             {NEXT[o.status] && (
               <div className="flex gap-3">

@@ -7,6 +7,7 @@ import {
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 import { supabase } from "../../lib/supabase.js";
 import { isSalon } from "../../lib/booking.js";
+import { NEEDS_YOU } from "../../lib/payments.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { takePendingInvite } from "../../lib/team.js";
 import { resolveMode } from "../../lib/appearance.js";
@@ -208,7 +209,7 @@ export default function AppShell() {
     const none = Promise.resolve({ data: 0, count: 0, error: null });
     async function countNew() {
       const [orders, enquiries, messages, admissions, bookings] = await Promise.all([
-        countOf("orders"),
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).in("status", NEEDS_YOU),
         countOf("enquiries"),
         school ? supabase.rpc("chat_unread_total", { p_business_id: business.id }) : none,
         // Only the owner and admins can read applications.

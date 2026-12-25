@@ -35,7 +35,7 @@ const INDUSTRIES = [
       "Mark an item sold out: it stays on your website, greyed out, and cannot be ordered",
       "Was-prices shown crossed out, brand names, and New, Best seller or Limited badges",
       "Item search, category tiles and an offer banner you can add to your website",
-      "Cart and checkout with cash on delivery",
+      "Cart and checkout with cash on delivery, or payment first with the shop's own QR",
       "An orders page: confirm, then move each order from preparing to delivered",
       "A sound alert for new orders, which you turn on when you open the orders page",
       "Customers can also send their order to your WhatsApp",
@@ -95,7 +95,7 @@ const FEATURES = [
 
 const ROADMAP = [
   { tag: "Planned", title: "Hotel room booking", text: "Visitors ask for a free room for the nights they want." },
-  { tag: "Planned", title: "Online payments", text: "eSewa, Khalti and Fonepay. Each needs approval from the payment provider first." },
+  { tag: "Planned", title: "Automatic online payments", text: "eSewa, Khalti and Fonepay payments that confirm themselves. Each needs approval from the payment provider first." },
   { tag: "Planned", title: "Customer chat assistant", text: "An AI that answers customer questions and takes orders, as in the sample above." },
   { tag: "Planned", title: "Nepali dashboard", text: "Switch the whole dashboard and checkout to Nepali." },
   { tag: "Planned", title: "Delivery partners", text: "Send orders to courier services." },
@@ -106,7 +106,7 @@ const FAQ = [
   { q: "Which businesses is NIRMAAN for?", a: "Schools, colleges, restaurants, cafes, hotels, shops and beauty salons in Nepal. Your website and dashboard fit your type of business: a cafe gets a menu and orders, a school gets online admissions, classes, marks, fees and chats with parents." },
   { q: "Do I need technical skills?", a: "No. You answer a few questions, review the website the AI writes, and edit it with simple forms." },
   { q: "What does it cost?", a: "NIRMAAN is in early access and pricing has not been announced yet." },
-  { q: "Can customers pay online?", a: "Not yet. Orders are cash on delivery today, and schools record the fees they receive themselves. Online payments are planned, and each provider has to approve us first." },
+  { q: "Can customers pay online?", a: "A shop can show its own payment QR at checkout. The customer pays the shop directly and types the transaction number, and the shop checks its own payment app before confirming. Payments that confirm themselves are planned, and each provider has to approve us first. Schools record the fees they receive themselves." },
   { q: "Can parents see their child's results?", a: "Yes. The school makes a one-time code for each parent. The parent logs in, enters the code, and then sees that child's attendance, marks, report cards, fees, notices and the school calendar, and can chat privately with the school. They see nothing about other children." },
   { q: "Can I use Nepali?", a: "Yes for the text on your website: the AI can write it in Nepali, and you can edit it yourself. You can also chat with the AI builder and the dashboard assistant in Nepali. Built-in labels such as form fields, buttons and checkout, and the rest of the dashboard, are in English for now. School dates use Bikram Sambat." },
   { q: "Is my data safe?", a: "Each business's data is kept separate by database access rules, and we test this. See our privacy notice for what we collect and who can see it." },

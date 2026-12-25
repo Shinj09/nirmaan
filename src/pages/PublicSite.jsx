@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { publicFunction, publicRpc } from "../lib/publicApi.js";
 import { applyPath } from "../lib/admissions.js";
 import { bookPath } from "../lib/booking.js";
+import { orderPath, paymentOptions } from "../lib/payments.js";
 import { validateSite } from "../templates/schema.js";
 import { safeImage } from "../components/builder/siteLook.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 
 export default function PublicSite() {
   const { slug } = useParams();
-  const [state, setState] = useState({ status: "loading", site: null, products: [] });
+  const navigate = useNavigate();
+  const [state, setState] = useState({ status: "loading", site: null, products: [], payments: paymentOptions(null) });
   // Set when a school has online admissions open: the website then shows an "Apply online" bar.
   const [admission, setAdmission] = useState(/** @type {null | {session: string, href: string}} */ (null));
   // Set when a salon takes online bookings: the website then shows a "Book a time online" bar.
@@ -17,19 +19,20 @@ export default function PublicSite() {
 
   useEffect(() => {
     async function load() {
-      const [siteRes, productsRes] = await Promise.all([
+      const [siteRes, productsRes, payRes] = await Promise.all([
         publicRpc("get_public_site", { p_slug: slug }),
         publicRpc("get_public_products", { p_slug: slug }),
+        publicRpc("payment_options", { p_slug: slug }),
       ]);
-      if (siteRes.error || !siteRes.data) return setState({ status: "notfound", site: null, products: [] });
+      if (siteRes.error || !siteRes.data) return setState({ status: "notfound", site: null, products: [], payments: paymentOptions(null) });
       const result = validateSite(siteRes.data); // validate again before drawing
-      if (!result.ok) return setState({ status: "notfound", site: null, products: [] });
+      if (!result.ok) return setState({ status: "notfound", site: null, products: [], payments: paymentOptions(null) });
       document.title = result.data.seo.title || result.data.brand.name;
       // The browser tab shows the business's own logo, when it has one, instead of NIRMAAN's.
       const logo = safeImage(result.data.brand.logoUrl);
       if (logo) for (const link of document.querySelectorAll('link[rel="icon"]')) link.setAttribute("href", logo);
       const products = !productsRes.error && Array.isArray(productsRes.data) ? productsRes.data : [];
-      setState({ status: "ok", site: result.data, products });
+      setState({ status: "ok", site: result.data, products, payments: paymentOptions(payRes.data) });
       if (result.data.industry === "school") {
         const form = await publicRpc("admission_form", { p_slug: slug });
         if (form.data?.open) setAdmission({ session: String(form.data.session ?? ""), href: applyPath(slug) });
@@ -43,7 +46,7 @@ export default function PublicSite() {
   }, [slug]);
 
   // The browser sends only item IDs and quantities. The database decides the prices.
-  async function placeOrder({ name, phone, address, note, items }) {
+  async function placeOrder({ name, phone, address, note, items, payment }) {
     const { data, error } = await publicRpc("place_order", {
       p_slug: slug,
       p_name: name,
@@ -51,8 +54,16 @@ export default function PublicSite() {
       p_address: address,
       p_note: note,
       p_items: items,
+      // Sent only for QR payment, so cash on delivery also works with a database from before migration 0025.
+      ...(payment === "qr" ? { p_payment: "qr" } : {}),
     });
     if (error) return { ok: false, error: error.message };
+    // Pay first: the customer continues on the order's own page. The store hears about it once they say it is paid.
+    if (data.payment === "qr") {
+      navigate(orderPath(slug, data.token));
+      return { ok: true, orderNo: data.order_no, total: data.total, paying: true };
+    }
+    if (typeof data.token === "string") publicFunction("notify-enquiry", { order: data.token });
     return { ok: true, orderNo: data.order_no, total: data.total };
   }
 
@@ -83,5 +94,5 @@ export default function PublicSite() {
       </main>
     );
   }
-  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} booking={booking} animated />;
+  return <SiteRenderer site={state.site} products={state.products} payments={state.payments} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} booking={booking} animated />;
 }

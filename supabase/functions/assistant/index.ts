@@ -135,9 +135,9 @@ Deno.serve(async (req: Request) => {
     const nepalDay = new Date(Date.now() + 345 * 60000).toISOString().slice(0, 10);
     const [items, orders, ordersNew, ordersToday, enquiries, enquiriesNew, people, marks] = await Promise.all([
       db.from("products").select("id, name, price, category, is_available, in_stock").eq("business_id", businessId).order("sort_order").order("created_at").limit(80),
-      db.from("orders").select("order_no, total, status, created_at").eq("business_id", businessId).order("created_at", { ascending: false }).limit(8),
-      db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "new"),
-      db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).gte("created_at", dayStart.toISOString()),
+      db.from("orders").select("order_no, total, status, created_at").eq("business_id", businessId).neq("status", "awaiting_payment").order("created_at", { ascending: false }).limit(8),
+      db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).in("status", ["new", "payment_check"]),
+      db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).neq("status", "awaiting_payment").gte("created_at", dayStart.toISOString()),
       db.from("enquiries").select("kind, subject, status, created_at").eq("business_id", businessId).order("created_at", { ascending: false }).limit(8),
       db.from("enquiries").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "new"),
       db.from("people").select("id, kind, full_name, position, class_name").eq("business_id", businessId).eq("active", true).limit(3000),

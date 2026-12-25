@@ -6,9 +6,10 @@ const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractio
 const digitsOnly = (s) => (s || "").replace(/[^0-9]/g, "");
 
 export default function CartCheckout({
-  lines, total, theme, whatsapp, onChangeQty, onClose, onPlaceOrder, onDone,
+  lines, total, theme, whatsapp, onChangeQty, onClose, onPlaceOrder, onDone, payments = { cod: true, qr: false },
 }) {
   const [form, setForm] = useState({ name: "", phone: "", address: "", note: "" });
+  const [payment, setPayment] = useState(payments.qr ? "qr" : "cod");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);
@@ -23,10 +24,12 @@ export default function CartCheckout({
     setBusy(true);
     const res = await onPlaceOrder({
       ...form,
+      payment,
       items: lines.map((l) => ({ product_id: l.id, quantity: l.qty })),
     });
     setBusy(false);
     if (!res.ok) return setError(res.error);
+    if (res.paying) return; // the order's own page opens, with the payment QR
     setDone({ orderNo: res.orderNo, total: res.total, lines, name: form.name, address: form.address });
     onDone();
   }
@@ -104,7 +107,19 @@ export default function CartCheckout({
               value={form.address} onChange={(e) => update("address", e.target.value)} maxLength={300} required />
             <input className="w-full border rounded-md px-3 py-2" placeholder="Note (optional)"
               value={form.note} onChange={(e) => update("note", e.target.value)} maxLength={300} />
-            <p className="text-sm text-slate-600">Payment: cash on delivery</p>
+            {payments.cod && payments.qr ? (
+              <fieldset className="space-y-2">
+                <legend className="mb-1 text-sm font-medium">Payment</legend>
+                {[["qr", "Pay now with QR"], ["cod", "Cash on delivery"]].map(([value, label]) => (
+                  <label key={value} className="flex min-h-11 items-center gap-3 rounded-md border px-3 text-sm">
+                    <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+            ) : (
+              <p className="text-sm text-slate-600">{payments.qr ? "Payment: pay now with QR. The next page shows the store's QR." : "Payment: cash on delivery"}</p>
+            )}
             <p className="text-xs text-slate-500">
               By placing this order you agree that the store may use your name, phone number and address to deliver it
               and to contact you about it.{" "}
@@ -116,7 +131,7 @@ export default function CartCheckout({
               style={{ backgroundColor: theme.primaryColor, color: theme.onPrimary || "#ffffff" }}
               className="w-full rounded-md py-3 font-semibold disabled:opacity-50"
             >
-              {busy ? "Placing order..." : "Place order · " + money(total)}
+              {busy ? "Placing order..." : (payment === "qr" ? "Continue to payment · " : "Place order · ") + money(total)}
             </button>
           </form>
         )}

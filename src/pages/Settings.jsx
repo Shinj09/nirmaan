@@ -1,4 +1,4 @@
-import { typeChoices } from "../templates/industries.js";
+import { industryFromType, industryInfo, typeChoices } from "../templates/industries.js";
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
@@ -8,6 +8,7 @@ import { studioError } from "../lib/websiteStudio.js";
 import { deleteFreedImages } from "../utils/imageUpload.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
 import AccountCard from "../components/settings/AccountCard.jsx";
+import PaymentCard from "../components/settings/PaymentCard.jsx";
 import TeamCard from "../components/settings/TeamCard.jsx";
 import { Card } from "../components/ui/Card.jsx";
 
@@ -131,6 +132,12 @@ export default function Settings() {
       </Item>
 
       {isAdmin && (<>
+
+      {industryInfo(industryFromType(business.business_type)).ordering && (
+        <Item>
+          <PaymentCard key={business.id} business={business} role={role} />
+        </Item>
+      )}
 
       <Item>
         <Card>
