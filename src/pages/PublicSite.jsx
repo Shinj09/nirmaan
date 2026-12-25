@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { publicFunction, publicRpc } from "../lib/publicApi.js";
 import { applyPath } from "../lib/admissions.js";
+import { bookPath } from "../lib/booking.js";
 import { validateSite } from "../templates/schema.js";
 import { safeImage } from "../components/builder/siteLook.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
@@ -11,6 +12,8 @@ export default function PublicSite() {
   const [state, setState] = useState({ status: "loading", site: null, products: [] });
   // Set when a school has online admissions open: the website then shows an "Apply online" bar.
   const [admission, setAdmission] = useState(/** @type {null | {session: string, href: string}} */ (null));
+  // Set when a salon takes online bookings: the website then shows a "Book a time online" bar.
+  const [booking, setBooking] = useState(/** @type {null | {href: string}} */ (null));
 
   useEffect(() => {
     async function load() {
@@ -30,6 +33,10 @@ export default function PublicSite() {
       if (result.data.industry === "school") {
         const form = await publicRpc("admission_form", { p_slug: slug });
         if (form.data?.open) setAdmission({ session: String(form.data.session ?? ""), href: applyPath(slug) });
+      } else if (result.data.industry === "store" || result.data.industry === "general") {
+        // Salons are one of these two; for any other business the answer is empty.
+        const page = await publicRpc("booking_page", { p_slug: slug });
+        if (page.data?.open && page.data.services?.length > 0) setBooking({ href: bookPath(slug) });
       }
     }
     load();
@@ -76,5 +83,5 @@ export default function PublicSite() {
       </main>
     );
   }
-  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} animated />;
+  return <SiteRenderer site={state.site} products={state.products} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} booking={booking} animated />;
 }

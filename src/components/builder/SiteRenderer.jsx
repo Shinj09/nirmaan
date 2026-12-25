@@ -569,9 +569,10 @@ function navLinks(sections, info, hasProducts) {
 // IMPORTANT: pass in data that already passed validateSite().
 // Pass onPlaceOrder to turn on the cart and checkout (public site only).
 // Pass admission ({session, href}) when a school's online admissions are open: a bar above the header links to the form.
+// Pass booking ({href}) when a salon takes online bookings: a bar above the header links to the booking page.
 // Pass onEnquire to make the enquiry form send (public site only).
-/** @param {{ site: any, products?: any[], onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, animated?: boolean }} props */
-export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnquire, admission = null }) {
+/** @param {{ site: any, products?: any[], onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, animated?: boolean }} props */
+export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnquire, admission = null, booking = null }) {
   const { brand, theme, sections, contact } = site;
   const info = industryInfo(site.industry);
   // Schools and consultancies take enquiries, not orders, so they never show a cart.
@@ -635,6 +636,12 @@ export default function SiteRenderer({ site, products = [], onPlaceOrder, onEnqu
           <a href={admission.href} style={{ backgroundColor: theme.primaryColor }}
             className="block px-6 py-2.5 text-center text-sm font-semibold text-white hover:underline underline-offset-2">
             Admissions are open{admission.session ? " for " + admission.session : ""}. Apply online →
+          </a>
+        )}
+        {booking && (
+          <a href={booking.href} style={{ backgroundColor: theme.primaryColor }}
+            className="flex min-h-11 items-center justify-center px-6 py-2.5 text-center text-sm font-semibold text-white hover:underline underline-offset-2">
+            Book a time online →
           </a>
         )}
         <header className="sticky top-0 z-30 px-6 py-4 bg-white/85 backdrop-blur-md border-b flex items-center justify-between gap-4">

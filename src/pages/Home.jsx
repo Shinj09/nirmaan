@@ -63,9 +63,10 @@ const INDUSTRIES = [
     id: "services",
     label: "Salons and hotels",
     title: "Show your services and rooms",
-    text: "Put your treatments or rooms online with photos and prices, and let visitors message you. Online booking is planned; for now you confirm times yourself.",
+    text: "Put your treatments or rooms online with photos and prices, and let visitors message you. Salon customers can ask for a free time online, and you confirm it. Booking hotel rooms online is planned.",
     points: [
       "Services or rooms on your website, with photos and prices",
+      "Salons: customers see your free times and ask for one; you confirm, move or decline it",
       "A WhatsApp button and an enquiry form",
       "One Enquiries page, with new requests in the alerts bell",
       "A staff list with daily attendance",
@@ -93,7 +94,7 @@ const FEATURES = [
 ];
 
 const ROADMAP = [
-  { tag: "Planned", title: "Online booking", text: "Visitors ask for a free time at a salon, and later a room at a hotel." },
+  { tag: "Planned", title: "Hotel room booking", text: "Visitors ask for a free room for the nights they want." },
   { tag: "Planned", title: "Online payments", text: "eSewa, Khalti and Fonepay. Each needs approval from the payment provider first." },
   { tag: "Planned", title: "Customer chat assistant", text: "An AI that answers customer questions and takes orders, as in the sample above." },
   { tag: "Planned", title: "Nepali dashboard", text: "Switch the whole dashboard and checkout to Nepali." },
