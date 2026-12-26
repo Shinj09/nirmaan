@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { BellRing, BellOff } from "lucide-react";
 import Button from "../ui/Button.jsx";
 import { alertStatus, turnOffAlerts, turnOnAlerts } from "../../lib/pushAlerts.js";
@@ -57,7 +58,7 @@ export default function AlertsCard({ businessId, parent = false }) {
   if (status === "blocked") text = "Notifications are blocked for this site. Allow them in your browser's site settings, then reload.";
   if (status === "unsupported")
     text = IOS
-      ? "On iPhone, first tap Share, then 'Add to Home Screen', and open NIRMAAN from there to turn on alerts."
+      ? "On iPhone, install NIRMAAN first, then open it from its icon to turn on alerts."
       : "This browser cannot show notifications. Try Chrome on your phone or computer.";
 
   return (
@@ -68,6 +69,7 @@ export default function AlertsCard({ businessId, parent = false }) {
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{isOn ? "Alerts are on" : "Alerts on this device"}</p>
         <p className="text-sm text-slate-600">{text}</p>
+        {status === "unsupported" && IOS && <Link to="/install" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline">Show me how to install it</Link>}
         {note && <p className="mt-1 text-sm text-red-700" role="alert">{note}</p>}
       </div>
       {status === "off" && (

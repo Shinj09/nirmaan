@@ -361,6 +361,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <span>&copy; {new Date().getFullYear()} NIRMAAN</span>
           <div className="flex gap-4">
+            <Link to="/install" className="underline hover:text-white">Install the app</Link>
             <Link to="/privacy" className="underline hover:text-white">Privacy notice</Link>
             <Link to="/login" className="underline hover:text-white">Log in</Link>
           </div>
