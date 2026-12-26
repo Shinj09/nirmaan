@@ -2,7 +2,7 @@
 // Nothing here talks to the server, so the public website and the dashboard can both use it.
 
 /** The columns a website preview needs: the same keys get_public_products sends to visitors. */
-export const PRODUCT_COLUMNS = "id, name, description, price, category, image_url, in_stock, compare_at_price, brand, badge, gallery";
+export const PRODUCT_COLUMNS = "id, name, description, price, category, image_url, in_stock, compare_at_price, brand, badge, gallery, product_variants(id, size, colour, stock, sort_order), size_charts(rows)";
 
 /** One main photo plus up to 4 more. The database checks the same limit. */
 export const MAX_PHOTOS = 5;
@@ -58,9 +58,13 @@ export function soldOutLabel(industry) {
   return "Sold out";
 }
 
-/** An item that is not sold out. Old rows and old servers have no in_stock value: they count as in stock. */
+/**
+ * An item that is not sold out. Old rows and old servers have no in_stock value: they count as in stock.
+ * An item with sizes or colours is also sold out when no pieces are left of any of them.
+ */
 export function inStock(p) {
-  return p?.in_stock !== false;
+  const pieces = p?.options?.map((o) => o.left) ?? p?.product_variants?.map((v) => v.stock) ?? [];
+  return p?.in_stock !== false && (pieces.length === 0 || pieces.some((n) => n > 0));
 }
 
 /**

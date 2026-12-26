@@ -56,9 +56,9 @@ describe("Forgot password", () => {
 });
 
 describe("Business types for new sign-ups", () => {
-  it("offers the six types, and keeps an older business's own type", () => {
-    expect(FOCUS_TYPES).toHaveLength(6);
-    expect(typeChoices("hotel")).toHaveLength(6);
+  it("offers the focus types, and keeps an older business's own type", () => {
+    expect(FOCUS_TYPES).toHaveLength(8);
+    expect(typeChoices("hotel")).toHaveLength(8);
     expect(typeChoices("consultancy").at(-1)).toEqual({ value: "consultancy", label: "Consultancy" });
   });
 });
