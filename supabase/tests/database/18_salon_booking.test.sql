@@ -89,7 +89,7 @@ insert into public.booking_staff (person_id, business_id, public_name) values
   ('5a300000-0000-0000-0000-000000000001', '5a200000-0000-0000-0000-000000000001', 'Asha'),
   ('5a300000-0000-0000-0000-000000000002', '5a200000-0000-0000-0000-000000000001', 'Bina');
 set local role anon;
-select ok(public.booking_page('test-salon')::text not like '%Private%' and public.booking_page('test-salon')::text not like '%98000000%11%'
+select ok(public.booking_page('test-salon')::text not like '%Private%' and public.booking_page('test-salon')::text !~ '98000000(11|12)'
   and public.booking_page('test-salon')::text not like '%Not Listed%', 'full names, staff phones and other staff stay private');
 select is(jsonb_array_length(public.booking_page('test-salon') -> 'people'), 2, 'customers can choose between two people');
 select is(public.booking_slots('test-salon', (select service from t), (select day from t)), '{10:00,10:30,11:00}'::text[], 'a declined request frees its time');
