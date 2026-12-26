@@ -50,7 +50,7 @@ describe("Homepage", () => {
   it("no longer says that only cafes and restaurants are supported", () => {
     renderHome();
     expect(screen.queryByText(/cafes and restaurants first/i)).toBeNull();
-    expect(screen.getByText(/schools, colleges, restaurants, hotels, shops and beauty salons/i)).toBeInTheDocument();
+    expect(screen.getByText(/schools, colleges, restaurants, hotels, shops, clothing stores, boutiques and beauty salons/i)).toBeInTheDocument();
   });
 
   it("shows school features in the Schools tab", () => {

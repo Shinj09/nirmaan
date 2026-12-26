@@ -7,19 +7,24 @@ const { fake } = vi.hoisted(() => {
   const rows = [];
   const calls = { insert: [], update: [], delete: [] };
   const result = { save: { error: null } };
-  const builder = () => {
+  // A save can be awaited directly, or read back with .select("id").single().
+  const saving = () => {
+    const done = Promise.resolve({ data: { id: "new1" }, ...result.save });
+    return Object.assign(done, { select: () => ({ single: () => done }) });
+  };
+  const builder = (table) => {
     const q = {
       select: () => q,
       eq: () => q,
       order: () => q,
       insert: (payload) => {
         calls.insert.push(payload);
-        return Promise.resolve(result.save);
+        return saving();
       },
       update: (payload) => ({
         eq: (_col, id) => {
           calls.update.push({ id, payload });
-          return Promise.resolve(result.save);
+          return saving();
         },
       }),
       delete: () => ({
@@ -28,11 +33,11 @@ const { fake } = vi.hoisted(() => {
           return Promise.resolve({ error: null });
         },
       }),
-      then: (resolve) => resolve({ data: rows.map((r) => ({ ...r })), error: null }),
+      then: (resolve) => resolve({ data: table === "products" ? rows.map((r) => ({ ...r })) : [], error: null }),
     };
     return q;
   };
-  const supabase = { from: vi.fn(() => builder()), rpc: vi.fn(async () => ({ data: [], error: null })) };
+  const supabase = { from: vi.fn((table) => builder(table)), rpc: vi.fn(async () => ({ data: [], error: null })) };
   const images = {
     uploadBusinessImage: vi.fn(),
     deleteBusinessImage: vi.fn(async () => {}),
@@ -162,6 +167,26 @@ describe("Menu page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(fake.supabase.rpc).toHaveBeenCalledTimes(1));
     expect(fake.images.deleteBusinessImage).not.toHaveBeenCalled();
+  });
+
+  it("keeps a new item hidden until its sizes and pieces are saved", async () => {
+    renderMenu();
+    await screen.findByText("Test Momo");
+    fireEvent.change(field("Name"), { target: { value: "Kurta" } });
+    fireEvent.change(field("Price in Rs."), { target: { value: "2000" } });
+    fireEvent.change(screen.getByLabelText("Sizes"), { target: { value: "M, L" } });
+    fireEvent.click(screen.getByRole("button", { name: "Put in the list" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add product$/ }));
+    expect(await screen.findByText(/how many pieces you have of M/)).toBeInTheDocument();
+    expect(fake.calls.insert).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText("Pieces, line 1"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Pieces, line 2"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Add product$/ }));
+    await screen.findByText("Item added.");
+    expect(fake.calls.insert[0].is_available).toBe(false);
+    expect(fake.supabase.rpc).toHaveBeenCalledWith("save_variants", { p_product: "new1", p_items: [{ size: "M", colour: "", stock: 3 }, { size: "L", colour: "", stock: 0 }] });
+    expect(fake.calls.update).toEqual([{ id: "new1", payload: { is_available: true } }]);
   });
 
   it("explains a server without the shop update, and removes the photos it just uploaded", async () => {

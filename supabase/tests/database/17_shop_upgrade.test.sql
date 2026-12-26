@@ -77,7 +77,7 @@ select is((select jsonb_build_object('brand', x -> 'brand', 'badge', x -> 'badge
            from jsonb_array_elements(get_public_products('test-up-shop')) x where x ->> 'name' = 'Up Momo'),
   '{"brand": "Test Brand", "badge": "new", "was": 200.00, "photos": 1}'::jsonb, 'brand, badge, was-price and extra photos reach the website');
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys(get_public_products('test-up-shop') -> 0) k),
-  array['badge', 'brand', 'category', 'compare_at_price', 'description', 'gallery', 'id', 'image_url', 'in_stock', 'name', 'price'],
+  array['badge', 'brand', 'category', 'compare_at_price', 'description', 'gallery', 'id', 'image_url', 'in_stock', 'name', 'options', 'price', 'size_chart'],
   'and nothing else about an item does');
 select is(get_public_products('test-up-other'), '[]'::jsonb, 'a business without a published website lists nothing');
 select is(jsonb_array_length(get_preview_site(repeat('7', 64)) -> 'products'), 3, 'a preview link shows the same items as the website');

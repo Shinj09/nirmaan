@@ -3,6 +3,10 @@ import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { industryFromType, itemWords } from "../templates/industries.js";
 import { uploadBusinessImage, deleteBusinessImage, validateImageFile } from "../utils/imageUpload.js";
+import { optionLine, optionPayload, optionsProblem, sellsSizes } from "../lib/clothing.js";
+import SizeCharts from "../components/shop/SizeCharts.jsx";
+import SizesEditor from "../components/shop/SizesEditor.jsx";
+import StockList from "../components/shop/StockList.jsx";
 import { BADGES, MAX_PHOTOS, badgeLabel, inStock, onSale, productPhotos, productSaveError, salePercent, soldOutLabel } from "../lib/products.js";
 
 const EMPTY = { name: "", price: "", compareAt: "", brand: "", badge: "", category: "", description: "" };
@@ -47,11 +51,17 @@ export default function Menu() {
   // The item's photos in order, the main one first. Saved photos have a url; new ones a file and a preview.
   const [photos, setPhotos] = useState(/** @type {{key: number, url: string, file: File | null, preview: string}[]} */ ([]));
   const previews = useRef(new Set());
+  // Sizes and colours of the item in the form, and the shop's size charts.
+  const [options, setOptions] = useState(/** @type {ReturnType<typeof optionLine>[]} */ ([]));
+  const [chartId, setChartId] = useState("");
+  const [charts, setCharts] = useState([]);
+  const sizes = sellsSizes(business?.business_type);
 
   async function loadProducts(businessId) {
+    if (sizes) supabase.from("size_charts").select("id, name, rows").eq("business_id", businessId).order("created_at").then(({ data }) => setCharts(data ?? []));
     const { data, error } = await supabase
       .from("products")
-      .select("*")
+      .select("*, product_variants(id, size, colour, stock, sort_order)")
       .eq("business_id", businessId)
       .order("sort_order")
       .order("created_at");
@@ -84,9 +94,12 @@ export default function Menu() {
     previews.current.delete(photo.preview);
   }
 
+  // Empties the parts of the form that are not text: photos, sizes and the chart.
   function clearPhotos() {
     photos.forEach(dropPreview);
     setPhotos([]);
+    setOptions([]);
+    setChartId("");
   }
 
   function handleFiles(e) {
@@ -134,6 +147,8 @@ export default function Menu() {
       description: p.description || "",
     });
     setPhotos(productPhotos(p).map(savedPhoto));
+    setOptions([...(p.product_variants ?? [])].sort((a, b) => a.sort_order - b.sort_order).map(optionLine));
+    setChartId(p.size_chart_id ?? "");
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -158,6 +173,8 @@ export default function Menu() {
         return setMessage("Error: the was-price must be higher than the price, or leave it empty.");
       }
     }
+    const problem = optionsProblem(options);
+    if (problem) return setMessage("Error: " + problem);
     setBusy(true);
 
     // 1) Upload the new photos in order. If one fails, the ones already uploaded are deleted again.
@@ -188,6 +205,7 @@ export default function Menu() {
       description: form.description.trim(),
       image_url: urls[0] ?? null,
       gallery: urls.slice(1),
+      ...(sizes ? { size_chart_id: options.length ? chartId || null : null } : {}),
     };
     const before = editingId ? productPhotos(products.find((p) => p.id === editingId)) : [];
 
@@ -196,21 +214,40 @@ export default function Menu() {
       result = await supabase
         .from("products")
         .update({ ...payload, updated_at: new Date().toISOString() })
-        .eq("id", editingId);
+        .eq("id", editingId)
+        .select("id")
+        .single();
     } else {
       const nextOrder = products.length ? Math.max(...products.map((p) => p.sort_order)) + 1 : 0;
       result = await supabase
         .from("products")
-        .insert({ ...payload, business_id: business.id, sort_order: nextOrder });
+        // Hidden until its sizes are saved, so nobody can order it without choosing one.
+        .insert({ ...payload, business_id: business.id, sort_order: nextOrder, is_available: options.length === 0 })
+        .select("id")
+        .single();
     }
-    setBusy(false);
 
     if (result.error) {
+      setBusy(false);
       uploaded.forEach((u) => deleteBusinessImage(u).catch(() => {})); // the save did not happen, so nothing uses them
       return setMessage("Error: " + productSaveError(result.error));
     }
     // 2) Photos this item no longer has are deleted once nothing else uses them.
     deleteUnusedPhotos(business.id, before.filter((u) => !urls.includes(u)));
+
+    // 3) Sizes, colours and pieces. The database adds or takes only what changed here, so new orders still count.
+    const hadOptions = Boolean(products.find((p) => p.id === editingId)?.product_variants?.length);
+    if (options.length || hadOptions) {
+      let { error } = await supabase.rpc("save_variants", { p_product: result.data.id, p_items: optionPayload(options) });
+      if (!error && !editingId) ({ error } = await supabase.from("products").update({ is_available: true }).eq("id", result.data.id));
+      if (error) {
+        setBusy(false);
+        cancelEdit();
+        await loadProducts(business.id);
+        return setMessage("Error: the item was saved" + (editingId ? "" : ", hidden from the website") + ", but its sizes were not. Open it with Edit and try again. " + (error.code === "22023" ? error.message : ""));
+      }
+    }
+    setBusy(false);
 
     setMessage(editingId ? "Item updated." : "Item added.");
     setEditingId(null);
@@ -315,6 +352,8 @@ export default function Menu() {
                 value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={300} />
             </Field>
 
+            {(sizes || options.length > 0) && <SizesEditor key={editingId ?? "new"} lines={options} onChange={setOptions} charts={charts} chartId={chartId} onChart={setChartId} />}
+
             <div className="space-y-2">
               <p className="text-sm font-medium text-slate-700">Photos (optional, up to {MAX_PHOTOS})</p>
               {photos.length > 0 && (
@@ -362,7 +401,8 @@ export default function Menu() {
             const photoCount = productPhotos(p).length;
             const pct = salePercent(p.price, p.compare_at_price);
             return (
-              <div key={p.id} className="border rounded-lg p-3 flex items-start justify-between gap-3">
+              <div key={p.id} className="border rounded-lg p-3">
+              <div className="flex items-start justify-between gap-3">
                 <div className={"flex gap-3 " + (p.is_available && inStock(p) ? "" : "opacity-60")}>
                   {p.image_url && (
                     <img src={p.image_url} alt="" className="w-14 h-14 rounded-md object-cover shrink-0" />
@@ -392,9 +432,12 @@ export default function Menu() {
                 {canEdit && (
                   <div className="flex flex-col gap-1 text-sm items-end shrink-0">
                     <button onClick={() => startEdit(p)} className="underline">Edit</button>
-                    <button onClick={() => setFlags(p, { in_stock: !inStock(p) })} className="underline">
-                      {inStock(p) ? "Mark as " + soldOut.toLowerCase() : "Available again"}
-                    </button>
+                    {/* With no pieces left, only a new count can bring it back. */}
+                    {(p.in_stock === false || inStock(p)) && (
+                      <button onClick={() => setFlags(p, { in_stock: p.in_stock === false })} className="underline">
+                        {p.in_stock === false ? "Available again" : "Mark as " + soldOut.toLowerCase()}
+                      </button>
+                    )}
                     <button onClick={() => setFlags(p, { is_available: !p.is_available })} className="underline">
                       {p.is_available ? "Hide" : "Show"}
                     </button>
@@ -402,9 +445,13 @@ export default function Menu() {
                   </div>
                 )}
               </div>
+              {p.product_variants?.length > 0 && <StockList variants={p.product_variants} onChanged={() => loadProducts(business.id)} />}
+              </div>
             );
           })}
         </section>
+
+        {sizes && canEdit && <SizeCharts businessId={business.id} charts={charts} onChanged={() => loadProducts(business.id)} />}
       </div>
     </main>
   );

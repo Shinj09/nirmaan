@@ -25,7 +25,7 @@ export default function CartCheckout({
     const res = await onPlaceOrder({
       ...form,
       payment,
-      items: lines.map((l) => ({ product_id: l.id, quantity: l.qty })),
+      items: lines.map((l) => ({ product_id: l.productId ?? l.id, quantity: l.qty, ...(l.optionId ? { variant_id: l.optionId } : {}) })),
     });
     setBusy(false);
     if (!res.ok) return setError(res.error);
