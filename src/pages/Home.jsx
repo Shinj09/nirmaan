@@ -33,6 +33,8 @@ const INDUSTRIES = [
     points: [
       "Menu or product list with prices, categories and up to 5 photos for each item",
       "Mark an item sold out: it stays on your website, greyed out, and cannot be ordered",
+      "Clothing stores and boutiques: sizes and colours with counted pieces, so the last one is not sold twice",
+      "Find my size: customers type their measurements and your own size chart suggests a size",
       "Was-prices shown crossed out, brand names, and New, Best seller or Limited badges",
       "Item search, category tiles and an offer banner you can add to your website",
       "Cart and checkout with cash on delivery, or payment first with the shop's own QR",
@@ -104,7 +106,7 @@ const ROADMAP = [
 ];
 
 const FAQ = [
-  { q: "Which businesses is NIRMAAN for?", a: "Schools, colleges, restaurants, cafes, hotels, shops and beauty salons in Nepal. Your website and dashboard fit your type of business: a cafe gets a menu and orders, a school gets online admissions, classes, marks, fees and chats with parents." },
+  { q: "Which businesses is NIRMAAN for?", a: "Schools, colleges, restaurants, cafes, hotels, shops, clothing stores, boutiques and beauty salons in Nepal. Your website and dashboard fit your type of business: a cafe gets a menu and orders, a school gets online admissions, classes, marks, fees and chats with parents." },
   { q: "Do I need technical skills?", a: "No. You answer a few questions, review the website the AI writes, and edit it with simple forms." },
   { q: "What does it cost?", a: "NIRMAAN is in early access and pricing has not been announced yet." },
   { q: "Can customers pay online?", a: "A shop can show its own payment QR at checkout. The customer pays the shop directly and types the transaction number, and the shop checks its own payment app before confirming. Payments that confirm themselves are planned, and each provider has to approve us first. Schools record the fees they receive themselves." },
@@ -214,7 +216,7 @@ export default function Home() {
                 </motion.div>
               </Item>
               <Item>
-                <p className="text-sm text-slate-300">For schools, colleges, restaurants, hotels, shops and beauty salons.</p>
+                <p className="text-sm text-slate-300">For schools, colleges, restaurants, hotels, shops, clothing stores, boutiques and beauty salons.</p>
               </Item>
             </Stagger>
             <div className="space-y-3">

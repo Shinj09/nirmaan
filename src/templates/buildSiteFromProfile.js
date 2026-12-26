@@ -7,6 +7,8 @@ const THEMES = {
   hotel: { primaryColor: "#1e3a5f", accentColor: "#d4a017", fontStyle: "classic" },
   "travel agency": { primaryColor: "#0f766e", accentColor: "#fbbf24", fontStyle: "modern" },
   "beauty salon": { primaryColor: "#9d174d", accentColor: "#f9a8d4", fontStyle: "friendly" },
+  "clothing brand": { primaryColor: "#18181b", accentColor: "#e4e4e7", fontStyle: "modern" },
+  boutique: { primaryColor: "#6b1d3a", accentColor: "#f4a7b9", fontStyle: "classic" },
   "real estate": { primaryColor: "#1e293b", accentColor: "#f59e0b", fontStyle: "classic" },
   default: { primaryColor: "#0f172a", accentColor: "#38bdf8", fontStyle: "modern" },
 };

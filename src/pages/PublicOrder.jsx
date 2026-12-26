@@ -125,6 +125,7 @@ function Pay({ order, token, onSent }) {
       {order.problem && <p role="alert" className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">The store could not find your payment. Check the transaction number and send it again, or call the store. Do not pay twice.</p>}
       <div className="space-y-2 text-center">
         <h2 className="text-lg font-bold">1. Pay {money(order.total)}</h2>
+        {order.hold_until && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">Your items are kept for you until <b>{new Date(order.hold_until).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</b>. After that the order is cancelled, so please do not pay later than this.</p>}
         {picture && <img src={picture} alt={"Payment QR of " + order.pay.payee} className="mx-auto w-64 max-w-full" />}
         <p className="text-sm">To: <b>{order.pay.payee}</b></p>
         <p className="text-xs text-slate-600">Check this name in your payment app before you pay.</p>

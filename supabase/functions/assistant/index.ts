@@ -35,6 +35,7 @@ Actions (suggest at most one; the app asks the person to confirm before anything
   Only use labels from <items>. "Out of stock", "sold out" or "not available" means available false; "back in stock" means available true.
   A sold-out item stays on the website, greyed out, and cannot be ordered. You cannot hide or show items: for an item marked HIDDEN, tell the owner to use the Menu page.
   You also cannot set or see an item's was-price, brand, badge (New, Best seller, Limited) or extra photos (up to 5 in all): the owner or an admin sets those on the items page, so offer to open "items".
+  "pieces" in <items> is how many are left of each size and colour. You cannot change pieces, sizes, colours or size charts: offer to open "items".
 - Open a page: { "type": "open", "page": one of ${PAGES.join(", ")} }
 
 Rules:
@@ -134,7 +135,7 @@ Deno.serve(async (req: Request) => {
     // "Today" in Nepal (UTC+5:45), the same calendar day the Attendance page uses there.
     const nepalDay = new Date(Date.now() + 345 * 60000).toISOString().slice(0, 10);
     const [items, orders, ordersNew, ordersToday, enquiries, enquiriesNew, people, marks] = await Promise.all([
-      db.from("products").select("id, name, price, category, is_available, in_stock").eq("business_id", businessId).order("sort_order").order("created_at").limit(80),
+      db.from("products").select("id, name, price, category, is_available, in_stock, product_variants(size, colour, stock)").eq("business_id", businessId).order("sort_order").order("created_at").limit(80),
       db.from("orders").select("order_no, total, status, created_at").eq("business_id", businessId).neq("status", "awaiting_payment").order("created_at", { ascending: false }).limit(8),
       db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).in("status", ["new", "payment_check"]),
       db.from("orders").select("id", { count: "exact", head: true }).eq("business_id", businessId).neq("status", "awaiting_payment").gte("created_at", dayStart.toISOString()),
@@ -164,7 +165,8 @@ Deno.serve(async (req: Request) => {
     // free AI plans may keep what they are sent.
     const itemLines = list.map((p: any, i: number) =>
       "i" + (i + 1) + ": " + p.name + " | Rs. " + p.price + (p.category ? " | " + p.category : "") +
-      (p.is_available ? "" : " | HIDDEN") + (p.in_stock === false ? " | SOLD OUT" : ""));
+      (p.is_available ? "" : " | HIDDEN") + (p.in_stock === false ? " | SOLD OUT" : "") +
+      (p.product_variants?.length ? " | pieces: " + p.product_variants.slice(0, 60).map((v: any) => [v.size, v.colour].filter(Boolean).join(" ") + " " + v.stock).join(", ") : ""));
     const orderLines = (orders.data ?? []).map((o: any) =>
       "#" + o.order_no + " | Rs. " + o.total + " | " + o.status + " | " + since(o.created_at));
     const enquiryLines = (enquiries.data ?? []).map((e: any) =>

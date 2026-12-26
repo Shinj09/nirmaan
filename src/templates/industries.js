@@ -56,7 +56,7 @@ export const INDUSTRIES = {
 // already store these exact strings.
 export const BUSINESS_TYPES = [
   "restaurant", "cafe", "hotel", "travel agency", "retail shop", "ecommerce",
-  "clothing brand", "beauty salon", "school", "college", "coaching / tuition",
+  "clothing brand", "boutique", "beauty salon", "school", "college", "coaching / tuition",
   "education consultancy", "consultancy", "professional services", "real estate",
   "portfolio", "education", "other",
 ];
@@ -67,6 +67,8 @@ export const FOCUS_TYPES = [
   { value: "restaurant", label: "Restaurant or cafe" },
   { value: "hotel", label: "Hotel" },
   { value: "retail shop", label: "Shop" },
+  { value: "clothing brand", label: "Clothing store" },
+  { value: "boutique", label: "Boutique" },
   { value: "beauty salon", label: "Beauty salon" },
   { value: "school", label: "School" },
   { value: "college", label: "College" },
@@ -83,7 +85,7 @@ const MATCH = [
   ["school", /school|college|academy|campus|coaching|tuition|institute|education(?!.*consult)|montessori|kindergarten/],
   ["consultancy", /consult|professional|agency|legal|law|account|tax|audit|real estate|clinic|advis/],
   ["food", /restaurant|cafe|café|bakery|food|momo|kitchen|hotel|bar\b|catering/],
-  ["store", /shop|store|retail|ecommerce|e-commerce|clothing|fashion|beauty|salon|cosmetic|pharmacy|mart/],
+  ["store", /shop|store|retail|ecommerce|e-commerce|clothing|fashion|boutique|beauty|salon|cosmetic|pharmacy|mart/],
 ];
 
 export function industryFromType(type) {
@@ -112,7 +114,7 @@ const ITEM_WORDS = [
   [/beauty|salon|cosmetic|skin|spa|parlou?r|makeup|nail/, { heading: "Products and services", noun: "product or service", name: "Vitamin C serum, or Bridal makeup", price: "1,850", category: "Skincare, Makeup, Hair", description: "Size, skin type or how long the service takes (optional)" }],
   [/coaching|tuition|class|institute/, { heading: "Courses", noun: "course", name: "SEE Maths preparation", price: "4,500 per month", category: "Grade 10, Bridge course", description: "Days, timing and who teaches it (optional)" }],
   [/school|college|academy|campus|montessori|kindergarten|education(?!.*consult)/, { heading: "Programmes and fees", noun: "programme", name: "Grade 1 to 5, or +2 Science", price: "Monthly fee, e.g. 6,500", category: "Primary, Secondary, +2", description: "What is included: books, transport, lunch (optional)" }],
-  [/clothing|fashion|boutique/, { heading: "Products", noun: "product", name: "Cotton kurta set", price: "2,400", category: "Women, Men, Kids", description: "Sizes and colours (optional)" }],
+  [/clothing|fashion|boutique/, { heading: "Products", noun: "product", name: "Cotton kurta set", price: "2,400", category: "Women, Men, Kids", description: "Fabric, fit and how to wash it (optional)" }],
   [/travel|tour|trek/, { heading: "Packages", noun: "package", name: "Pokhara 3 days 2 nights", price: "12,500 per person", category: "Domestic, International", description: "What is included (optional)" }],
   [/consult|professional|legal|law|account|tax|audit|advis/, { heading: "Services and fees", noun: "service", name: "Visa file preparation", price: "15,000", category: "Study abroad, Tax", description: "What the client gets (optional)" }],
   [/real estate|property/, { heading: "Listings", noun: "listing", name: "2 BHK flat, Baneshwor", price: "35,000 per month", category: "Rent, Sale", description: "Size, floor and facilities (optional)" }],

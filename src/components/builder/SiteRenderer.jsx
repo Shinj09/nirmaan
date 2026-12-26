@@ -1,5 +1,7 @@
 import { Fragment, useState } from "react";
 import { Mail, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag } from "lucide-react";
+import ProductOptions from "./ProductOptions.jsx";
+import { cartKey, cartLine, productOptions } from "../../lib/clothing.js";
 import CartCheckout from "./CartCheckout.jsx";
 import { buttonLook, digits, EMAIL_RE, safeImage } from "./siteLook.js";
 import { Cta, Enquiry, Faq, Notices, Services, Stats, Steps, Team, Testimonials } from "./IndustrySections.jsx";
@@ -245,7 +247,7 @@ const groupAnchor = (i) => "menu-group-" + i;
 
 // One item: photos, brand, price with a crossed-out was-price, badges, and the Add button when ordering is on.
 // A sold-out item stays on the page, greyed out, with no Add button.
-function ProductCard({ p, theme, ordering, qty, onAdd, onRemove, soldOutText }) {
+function ProductCard({ p, theme, ordering, cart, onAdd, onRemove, soldOutText }) {
   const photos = productPhotos(p).map(safeImage).filter(Boolean);
   const [picked, setShown] = useState(0);
   const shown = picked < photos.length ? picked : 0; // the owner may remove photos while the preview is open
@@ -263,6 +265,8 @@ function ProductCard({ p, theme, ordering, qty, onAdd, onRemove, soldOutText }) 
     </>
   );
   const look = buttonLook(theme);
+  const choose = productOptions(p).length > 0; // sizes or colours: the Add button is under the choices
+  const qty = cart[cartKey(p.id)] || 0;
   return (
     <div className={"bg-white border rounded-2xl overflow-hidden flex flex-col transition" + (available ? " hover:-translate-y-0.5 hover:shadow-lg" : "")}>
       {img && (
@@ -304,7 +308,7 @@ function ProductCard({ p, theme, ordering, qty, onAdd, onRemove, soldOutText }) 
               <span className="sr-only">Was </span>{formatPrice(p.compare_at_price)}
             </span>
           )}
-          {ordering && available &&
+          {ordering && available && !choose &&
             (qty ? (
               <div className="flex items-center gap-1">
                 <button onClick={() => onRemove(p.id)} className="grid h-10 w-10 place-items-center border rounded-full" aria-label="Remove one">
@@ -322,6 +326,7 @@ function ProductCard({ p, theme, ordering, qty, onAdd, onRemove, soldOutText }) 
             ))}
         </div>
       </div>
+      {available && choose && <ProductOptions p={p} theme={theme} ordering={ordering} cart={cart} onAdd={onAdd} onRemove={onRemove} />}
     </div>
   );
 }
@@ -338,7 +343,7 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove, heading
             {g.key && <h3 className="text-xl font-semibold">{g.key}</h3>}
             <div className="grid gap-4 @md:grid-cols-2">
               {g.items.map((p) => (
-                <ProductCard key={p.id} p={p} theme={theme} ordering={ordering} qty={cart[p.id] || 0}
+                <ProductCard key={p.id} p={p} theme={theme} ordering={ordering} cart={cart}
                   onAdd={onAdd} onRemove={onRemove} soldOutText={soldOutText} />
               ))}
             </div>
@@ -417,7 +422,7 @@ function ProductGrid({ section, products, theme, ordering, cart, onAdd, onRemove
         ) : (
           <div className="grid gap-4 @md:grid-cols-2 @4xl:grid-cols-3">
             {shown.map((p) => (
-              <ProductCard key={p.id} p={p} theme={theme} ordering={ordering} qty={cart[p.id] || 0}
+              <ProductCard key={p.id} p={p} theme={theme} ordering={ordering} cart={cart}
                 onAdd={onAdd} onRemove={onRemove} soldOutText={soldOutText} />
             ))}
           </div>
@@ -584,10 +589,11 @@ export default function SiteRenderer({ site, products = [], payments = undefined
   const [category, setCategory] = useState(""); // picked in the item list or on a category tile
   const soldOutText = soldOutLabel(site.industry);
 
-  // Sold-out items never go in the cart. (The database refuses them too.)
-  function addOne(id) {
-    if (!products.some((p) => p.id === id && inStock(p))) return;
-    setCart((c) => ({ ...c, [id]: Math.min((c[id] || 0) + 1, 50) }));
+  // Sold-out items never go in the cart. (The database refuses them too.) A key is an item, or an item in one size.
+  function addOne(key) {
+    const line = cartLine(products, key);
+    if (!line) return;
+    setCart((c) => ({ ...c, [key]: Math.min((c[key] || 0) + 1, line.max) }));
   }
   function removeOne(id) {
     setCart((c) => {
@@ -599,9 +605,10 @@ export default function SiteRenderer({ site, products = [], payments = undefined
     });
   }
 
-  const lines = products
-    .filter((p) => cart[p.id] > 0 && inStock(p))
-    .map((p) => ({ id: p.id, name: p.name, price: Number(p.price), qty: cart[p.id] }));
+  const lines = Object.keys(cart).flatMap((key) => {
+    const line = cartLine(products, key);
+    return line ? [{ id: key, productId: line.product.id, optionId: line.option?.id, name: line.name, price: Number(line.product.price), qty: cart[key] }] : [];
+  });
   const itemCount = lines.reduce((sum, l) => sum + l.qty, 0);
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 

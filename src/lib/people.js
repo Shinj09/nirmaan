@@ -10,9 +10,11 @@ const POSITIONS = {
 };
 // Salons, spas and clinics are "general" industries but have their own titles.
 const BEAUTY = ["Manager", "Senior stylist", "Stylist", "Beautician", "Makeup artist", "Nail technician", "Receptionist", "Trainee"];
+const CLOTHING = ["Manager", "Sales staff", "Designer", "Master tailor", "Tailor", "Cashier", "Store keeper", "Delivery rider"];
 
 export function positionsFor(type) {
   if (/beauty|salon|spa|parlou?r|cosmetic|makeup/i.test(type ?? "")) return BEAUTY;
+  if (/boutique|clothing|fashion|tailor/i.test(type ?? "")) return CLOTHING;
   return POSITIONS[industryFromType(type)] ?? POSITIONS.general;
 }
 
