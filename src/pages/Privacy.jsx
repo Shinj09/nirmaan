@@ -92,6 +92,11 @@ export default function Privacy() {
             notices and the school calendar.
           </p>
           <p>
+            <strong>Alerts on your phone.</strong> If you turn on alerts, we keep the address your browser gives us for
+            that device, and the alert passes through your browser&apos;s own message service (for example Google&apos;s or
+            Apple&apos;s). Fee reminders name the school and the bill&apos;s period, never the child. Turn them off on the same page.
+          </p>
+          <p>
             <strong>Admission applications.</strong> When you apply through a school&apos;s online form, we collect what
             the form asks: the child&apos;s name, date of birth, gender, the class applied for and previous school, and
             your name, relationship to the child, phone number, email if you give it, address and message. There are no
