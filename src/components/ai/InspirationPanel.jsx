@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ImagePlus, Link2, Palette, X } from "lucide-react";
 import { callBuilder } from "../../lib/aiBuilderApi.js";
+import { LAYOUT_OPTIONS, cleanLayout, layoutLabel } from "../../templates/siteLayout.js";
 import { prepareImageForAi, validateImageFile } from "../../utils/imageUpload.js";
 
 const MAX_SHOTS = 2;
@@ -12,6 +13,18 @@ const SECTION_NAMES = {
   itemList: "Menu list",
   hours: "Hours",
   contact: "Contact",
+  services: "Services",
+  steps: "Steps",
+  team: "Team",
+  testimonials: "Reviews",
+  faq: "Questions",
+  stats: "Key numbers",
+  notices: "Notices",
+  cta: "Call to action",
+  enquiry: "Enquiry form",
+  productGrid: "Item list",
+  categoryTiles: "Category tiles",
+  promoBanner: "Offer banner",
 };
 
 // Optional: "I like this website". The AI studies its STYLE (colours, mood, layout) from a link or
@@ -58,12 +71,15 @@ export default function InspirationPanel({ business, brief, setBrief }) {
 
   const input = "rounded-xl border border-sage-300 bg-cream px-3 py-2 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
 
+  const layout = cleanLayout(brief?.layout);
+  const looks = LAYOUT_OPTIONS.filter((o) => layout[o.key]).map((o) => [o.label, layoutLabel(o.key, layout[o.key])]);
+
   return (
     <section className="space-y-3 rounded-3xl border border-sage-200 bg-white p-5 shadow-sm" aria-label="Inspiration">
       <div>
         <h2 className="flex items-center gap-2 font-semibold"><Palette className="h-4 w-4 text-amber-600" /> Inspiration <span className="text-xs font-normal text-slate-500">(optional)</span></h2>
         <p className="text-sm text-slate-600">
-          Show me a website you like. I copy its <strong>style</strong> (colours, mood, layout), never its words, logos, photos or prices.
+          Show me a website you like. Your website takes on its <strong>style</strong>: colours, banner, menu, boxes, spacing and kinds of pages. Its words, logo, photos and prices are never copied, so it looks related, not identical.
         </p>
       </div>
 
@@ -85,6 +101,19 @@ export default function InspirationPanel({ business, brief, setBrief }) {
             {brief.fontStyle && <span className="rounded-full bg-white px-2.5 py-1 text-xs">{brief.fontStyle} font</span>}
             {brief.mood.map((m) => <span key={m} className="rounded-full bg-white px-2.5 py-1 text-xs">{m}</span>)}
           </div>
+          {looks.length > 0 && (
+            <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+              {looks.map(([label, value]) => (
+                <div key={label} className="flex gap-1.5"><dt className="text-slate-600">{label}:</dt><dd className="font-medium">{value}</dd></div>
+              ))}
+            </dl>
+          )}
+          {brief.pages?.length > 0 && <p className="text-xs text-slate-600">Kinds of pages: {brief.pages.join(", ")}</p>}
+          {brief.fromLink && (
+            <p className="rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900">
+              From a link I read the page&apos;s text and code, not a picture of it, so the look may be off. For a closer match, remove this and add a screenshot.
+            </p>
+          )}
           {brief.sectionOrder.length > 0 && (
             <p className="text-xs text-slate-600">Section order: {brief.sectionOrder.map((t) => SECTION_NAMES[t] || t).join(" → ")}</p>
           )}
@@ -139,7 +168,7 @@ export default function InspirationPanel({ business, brief, setBrief }) {
             </p>
           )}
           <p className="text-xs text-slate-500">
-            Tip: shop sites like Daraz often hide their design from tools like me. A <strong>screenshot</strong> always works.
+            Tip: a <strong>screenshot</strong> gives the closest match, because I can see the design. From a link alone I read mostly text, and some sites block that.
             Screenshots and links are sent to Google&apos;s AI service.
           </p>
           {error && <p className="text-sm text-red-600" role="alert">{error}</p>}

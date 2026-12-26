@@ -76,9 +76,9 @@ describe("validateSite", () => {
     expect(validateSite(site).ok).toBe(false);
   });
 
-  it("limits the number of sections to 24", () => {
+  it("limits the number of sections to 40", () => {
     const site = sample();
-    site.sections = Array.from({ length: 25 }, () => ({ type: "about", heading: "A", body: "" }));
+    site.sections = Array.from({ length: 41 }, () => ({ type: "about", heading: "A", body: "" }));
     expect(validateSite(site).ok).toBe(false);
   });
 

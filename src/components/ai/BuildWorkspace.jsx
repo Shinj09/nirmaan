@@ -277,12 +277,19 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
   // Photos attached in the chat: uploaded at once, placed on the website by the next build.
   const [attached, setAttached] = useState([]);
   const photoCount = useRef(0);
+  // The example whose look the draft already has, so a later rebuild does not undo the owner's own changes.
+  const usedLook = useRef(null);
   // Links and email the owner typed anywhere in this chat; they always win over the AI's copy.
   const [typedLinks, setTypedLinks] = useState({});
   const boxRef = useRef(null);
   const fileRef = useRef(null);
   const pickPhotos = () => fileRef.current?.click();
   const started = messages.length > 1 || draft !== null;
+
+  // The newest choice wins: studying an example clears a look picked before it.
+  useEffect(() => {
+    if (inspiration) setPreset("");
+  }, [inspiration]);
 
   useEffect(() => {
     setMessages((m) => (m.length === 1 ? [greetingFor(language, industry)] : m));
@@ -360,8 +367,8 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
       // The AI proposes; plain code builds the site from it (keeping everything already in the draft),
       // adds typed links and the attached photos, fixes unreadable colours and checks every field.
       const before = draft || existing || null;
-      const built = placePhotos(applyLinks(assemble(site, business, before, preset), links), site?.photos, photos);
-      const { site: polished, notes } = polishSite(built, inspiration);
+      const built = placePhotos(applyLinks(assemble(site, business, before, preset, { firstBuild: !draft, hasProducts: products.length > 0 }), links), site?.photos, photos);
+      const { site: polished, notes } = polishSite(built, inspiration, Boolean(inspiration) && inspiration !== usedLook.current && !preset);
       const result = validateSite(polished);
       if (result.ok) {
         // The reply lists what REALLY changed, so the assistant can never claim a change it did not make.
@@ -372,6 +379,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
             ? "मैले फेरि बनाएँ, तर केही फरक परेन। के बदल्ने हो, स्पष्ट भन्नुहोस्।"
             : "I rebuilt it, but nothing visible changed. Tell me exactly what to change, for example \"make the banner text shorter\".";
         reply = { role: "assistant", text, quickReplies: quickReplies || [] };
+        usedLook.current = inspiration;
         setDraft(result.data);
         setPolishNotes(notes);
         setSaved(false);
@@ -425,7 +433,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
   }
 
   async function publish() {
-    if (existing && !window.confirm("This replaces your banner text, text sections, colours and links with this version. Your logo, banner photo, gallery, menu items and orders are kept. Continue?")) return;
+    if (existing && !window.confirm("This replaces your banner text, text sections, pages, colours, layout and links with this version. Your logo, banner photo, gallery, menu items and orders are kept. Continue?")) return;
     setSaving(true);
     setError("");
     // Saved as a draft, then published, so the version history keeps a copy to go back to.
@@ -441,6 +449,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
 
   function startOver() {
     if ((messages.length > 1 || draft) && !window.confirm("Start again? The draft will be cleared.")) return;
+    usedLook.current = null;
     setMessages([greetingFor(language, industry)]);
     setDraft(null);
     setAttached([]);

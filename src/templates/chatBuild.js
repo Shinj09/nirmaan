@@ -7,6 +7,8 @@
 //    that did not happen.
 //  - siteSummary: a short, data-only description of the current draft, so the AI knows what is there.
 import { normalizeSocial, SOCIAL_SITES } from "./social.js";
+import { LAYOUT_IDS } from "./siteLayout.js";
+import { pageList, pageOf } from "./sitePages.js";
 
 const EMAIL = /[^\s@<>"(),;:]+@[^\s@<>"(),;:]+\.[A-Za-z]{2,}/;
 const URL_RE = /(?<![\w./@-])(?:https?:\/\/)?(?:www\.|m\.|web\.)?(?:facebook\.com|fb\.com|instagram\.com|tiktok\.com)\/[^\s<>"')]+/gi;
@@ -117,7 +119,7 @@ const photosIn = (site) => (site?.sections || []).filter((s) => s.type === "gall
 const imageOf = (site, type) => (site?.sections || []).find((s) => s.type === type)?.imageUrl || "";
 // The words of the sections of the given types (photos left out), to see if text was rewritten.
 const textOf = (site, types) =>
-  JSON.stringify((site?.sections || []).filter((s) => types.has(s.type)).map((s) => ({ ...s, images: undefined, imageUrl: undefined })));
+  JSON.stringify((site?.sections || []).filter((s) => types.has(s.type)).map((s) => ({ ...s, images: undefined, imageUrl: undefined, page: undefined })));
 
 /**
  * What really changed between two versions of the website, as short lines for the chat.
@@ -130,6 +132,11 @@ export function describeChanges(before, after, language = "en") {
   if (!after) return [];
   if (!before) {
     const n = after.sections.length;
+    const pages = pageList(after);
+    if (pages.length > 1) {
+      const names = pages.map((p) => p.title).join(", ");
+      return [ne ? pages.length + " पृष्ठसहित पहिलो संस्करण तयार भयो: " + names : "First version ready, with " + pages.length + " pages: " + names];
+    }
     return [ne ? n + " खण्डसहित पहिलो संस्करण तयार भयो" : "First version ready, with " + n + " sections"];
   }
   /** @type {string[]} */
@@ -140,6 +147,11 @@ export function describeChanges(before, after, language = "en") {
     if (b > a) lines.push(ne ? L[type] + " थपियो" : "Added " + (b - a > 1 ? b - a + " " : "") + L[type]);
     if (b < a) lines.push(ne ? L[type] + " हटाइयो" : "Removed " + L[type]);
   }
+  const names = (site) => pageList(site).map((p) => p.title);
+  const added = names(after).filter((t) => !names(before).includes(t));
+  const gone = names(before).filter((t) => !names(after).includes(t));
+  if (added.length) lines.push((ne ? "नयाँ पृष्ठ: " : "New page" + (added.length > 1 ? "s" : "") + ": ") + added.join(", "));
+  if (gone.length) lines.push((ne ? "हटाइएको पृष्ठ: " : "Removed page" + (gone.length > 1 ? "s" : "") + ": ") + gone.join(", "));
   const morePhotos = photosIn(after) - photosIn(before);
   if (morePhotos > 0 && count(after, "gallery") <= count(before, "gallery")) {
     lines.push(ne ? "ग्यालरीमा " + morePhotos + " फोटो थपियो" : "Added " + morePhotos + " photo" + (morePhotos > 1 ? "s" : "") + " to the gallery");
@@ -151,6 +163,7 @@ export function describeChanges(before, after, language = "en") {
   if (t1.primaryColor !== t2.primaryColor || t1.accentColor !== t2.accentColor) lines.push(ne ? "रङ परिवर्तन भयो" : "New colours");
   if (t1.fontStyle !== t2.fontStyle) lines.push(ne ? "अक्षरको शैली परिवर्तन भयो" : "New font style");
   if (t1.buttonStyle !== t2.buttonStyle) lines.push(ne ? "बटनको आकार परिवर्तन भयो" : "New button shape");
+  if (Object.keys(LAYOUT_IDS).some((k) => (t1[k] || LAYOUT_IDS[k][0]) !== (t2[k] || LAYOUT_IDS[k][0]))) lines.push(ne ? "नयाँ लेआउट" : "New layout");
   for (const k of Object.keys(SOCIAL_LABEL)) {
     const a = before.contact?.[k] || "";
     const b = after.contact?.[k] || "";
@@ -167,11 +180,13 @@ export function describeChanges(before, after, language = "en") {
 
 /**
  * A short, data-only summary of the current draft for the AI (section types and photo counts).
- * @returns {{ sections: string[], galleryPhotos: number, heroPhoto: boolean, aboutPhoto: boolean }}
+ * @returns {{ sections: string[], pages: {slug: string, sections: string[]}[], theme: Record<string, string>, galleryPhotos: number, heroPhoto: boolean, aboutPhoto: boolean }}
  */
 export function siteSummary(site) {
   return {
-    sections: (site?.sections || []).map((s) => s.type).slice(0, 24),
+    sections: (site?.sections || []).map((s) => s.type).slice(0, 40),
+    pages: (site?.pages || []).map((p) => ({ slug: p.slug, sections: site.sections.filter((s) => pageOf(s) === p.slug).map((s) => s.type) })),
+    theme: Object.fromEntries(["primaryColor", "accentColor", "fontStyle", "buttonStyle"].map((k) => [k, site?.theme?.[k] || ""])),
     galleryPhotos: photosIn(site),
     heroPhoto: Boolean(imageOf(site, "hero")),
     aboutPhoto: Boolean(imageOf(site, "about")),
