@@ -3,7 +3,12 @@ import { Link } from "react-router-dom";
 import { ExternalLink, Globe } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
-import { validateSite } from "../templates/schema.js";
+import { MAX_SECTIONS, validateSite } from "../templates/schema.js";
+import {
+  HOME, addPage, applyPlan, defaultPlan, movePage, neighbour, pageList, pageOf, removePage, renamePage, sectionShows, setPage as putOnPage,
+} from "../templates/sitePages.js";
+import PageTabs from "../components/editor/PageTabs.jsx";
+import { SitePagesContext } from "../components/editor/SitePagesContext.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 import LogoUploader from "../components/editor/LogoUploader.jsx";
 import SectionFields from "../components/editor/SectionFields.jsx";
@@ -15,7 +20,7 @@ import PreviewLink from "../components/builder/PreviewLink.jsx";
 import { deleteFreedImages } from "../utils/imageUpload.js";
 import { INDUSTRIES, INDUSTRY_IDS, industryInfo } from "../templates/industries.js";
 import { PRODUCT_COLUMNS } from "../lib/products.js";
-import { moveAt, reorderSections, sectionKey, sectionKeys, studioError, studioStatus } from "../lib/websiteStudio.js";
+import { reorderSections, sectionKey, sectionKeys, studioError, studioStatus } from "../lib/websiteStudio.js";
 
 const SECTION_LABEL = {
   hero: "Top banner",
@@ -154,6 +159,7 @@ function friendly(err) {
   if (idx < 0) return err;
   const path = err.slice(0, idx).split(".");
   const msg = err.slice(idx + 2);
+  if (path[0] === "pages") return "Page " + (Number(path[1]) + 2) + ": " + msg;
   if (path[0] === "sections" && path.length >= 3) {
     return "Section " + (Number(path[1]) + 1) + " (" + path.slice(2).join(" ") + "): " + msg;
   }
@@ -202,6 +208,8 @@ export default function Editor() {
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState([]);
   const [tab, setTab] = useState("edit");
+  const [page, setPage] = useState(HOME); // the page being edited; the preview shows the same one
+  const [anchor, setAnchor] = useState("");
   const [device, setDevice] = useState("desktop");
 
   useEffect(() => {
@@ -238,6 +246,7 @@ export default function Editor() {
           setConfig(loaded);
           setSaved(JSON.stringify(loaded));
           setKeys(sectionKeys(loaded.sections?.length || 0));
+          setPage((p) => (pageList(loaded).some((x) => x.slug === p) ? p : HOME));
         }
         const prodRes = await supabase
           .from("products")
@@ -285,10 +294,16 @@ export default function Editor() {
   }
   // Sections and their keys always change together.
   function moveSection(i, dir) {
-    setConfig((c) => ({ ...c, sections: moveAt(c.sections, i, dir) }));
-    setKeys((k) => moveAt(k, i, dir));
+    const j = neighbour(config.sections, i, dir);
+    if (j === -1) return;
+    const swap = (list) => list.map((x, n) => (n === i ? list[j] : n === j ? list[i] : x));
+    setConfig((c) => ({ ...c, sections: swap(c.sections) }));
+    setKeys(swap);
   }
-  function reorder(nextKeys) {
+  // nextKeys: the keys of the open page in their new order. Sections of other pages keep their places.
+  function reorder(pageKeys) {
+    const next_ = [...pageKeys];
+    const nextKeys = keys.map((k, i) => (pageOf(config.sections[i]) === page ? next_.shift() : k));
     const next = reorderSections(config.sections, keys, nextKeys);
     if (!next) return;
     setConfig((c) => ({ ...c, sections: next }));
@@ -300,13 +315,38 @@ export default function Editor() {
     setKeys((k) => k.filter((_, idx) => idx !== i));
   }
   function addSection(section) {
-    if (config.sections.length >= 24) return;
-    // Insert before the contact section if there is one.
-    const at = config.sections.findIndex((s) => s.type === "contact");
+    if (config.sections.length >= MAX_SECTIONS) return setMessage("Error: A website can have " + MAX_SECTIONS + " sections.");
+    // Insert before the contact section of this page if there is one.
+    const at = config.sections.findIndex((s) => s.type === "contact" && pageOf(s) === page);
     const pos = at === -1 ? config.sections.length : at;
     const key = sectionKey();
-    setConfig((c) => ({ ...c, sections: [...c.sections.slice(0, pos), section, ...c.sections.slice(pos)] }));
+    setConfig((c) => ({ ...c, sections: [...c.sections.slice(0, pos), putOnPage(section, page), ...c.sections.slice(pos)] }));
     setKeys((k) => [...k.slice(0, pos), key, ...k.slice(pos)]);
+  }
+  function changePage(i, slug) {
+    setConfig((c) => ({ ...c, sections: c.sections.map((s, n) => (n === i ? putOnPage(s, slug) : s)) }));
+  }
+  function openPage(slug, spot = "") {
+    setPage(slug);
+    setAnchor(spot);
+  }
+  function addNewPage(title) {
+    const next = addPage(config, title);
+    setConfig(next);
+    openPage(next.pages[next.pages.length - 1].slug);
+  }
+  function removeThisPage(slug) {
+    if (!window.confirm("Remove this page? Its sections move to Home, so nothing you wrote is lost.")) return;
+    setConfig((c) => removePage(c, slug));
+    openPage(HOME);
+  }
+  function planPages() {
+    const info = industryInfo(config.industry);
+    const list = info.ordering || products.length > 0 ? { type: "productGrid", heading: info.itemsHeading, intro: "", search: true, filters: true } : null;
+    const next = applyPlan(config, defaultPlan(config.industry), list);
+    setConfig(next);
+    setKeys(sectionKeys(next.sections.length));
+    setMessage("Pages made. Look at the preview, then save.");
   }
   function jumpTo(key) {
     document.getElementById("section-" + key)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -376,6 +416,9 @@ export default function Editor() {
   const fit = frameWidth > 0 && frameWidth < deviceWidth ? frameWidth / deviceWidth : 1;
 
   if (loading) return <p className="p-6">Loading...</p>;
+
+  const pages = config ? pageList(config) : [];
+  const here = config ? config.sections.map((s, i) => ({ s, i, key: keys[i] ?? String(i) })).filter((x) => pageOf(x.s) === page) : [];
 
   if (!business || !website || !config) {
     return (
@@ -523,22 +566,45 @@ export default function Editor() {
             </Field>
           </section>
 
+          <PageTabs
+            pages={pages}
+            current={page}
+            address={"/s/" + business.slug}
+            empty={!here.some((x) => sectionShows(x.s, products))}
+            canPlan={pages.length === 1 && config.sections.length >= 4}
+            onPick={openPage}
+            onAdd={addNewPage}
+            onRename={(slug, title) => setConfig((c) => renamePage(c, slug, title))}
+            onMove={(slug, dir) => setConfig((c) => movePage(c, slug, dir))}
+            onRemove={removeThisPage}
+            onPlan={planPages}
+          />
+
+          <SitePagesContext.Provider value={pages}>
           <section className="space-y-3">
-            <h2 className="font-semibold">Sections</h2>
+            <h2 className="font-semibold">{pages.length > 1 ? "Sections on " + (pages.find((p) => p.slug === page)?.title || "this page") : "Sections"}</h2>
             <div className="space-y-2 rounded-xl border bg-white p-3">
               <p className="text-xs text-slate-500">Page order. Drag a row by its handle or use the arrows. Click a name to edit that section.</p>
-              <SectionOutline keys={keys} labels={config.sections.map(sectionLabel)} onReorder={reorder} onMove={moveSection} onJump={jumpTo} />
+              <SectionOutline keys={here.map((x) => x.key)} labels={here.map((x) => sectionLabel(x.s))} onReorder={reorder} onMove={(n, dir) => moveSection(here[n].i, dir)} onJump={jumpTo} />
             </div>
-            {config.sections.map((s, i) => (
-              <div key={keys[i] ?? i} id={"section-" + keys[i]} className="scroll-mt-40 bg-white border rounded-xl p-5 space-y-3">
+            {here.map(({ s, i, key }, n) => (
+              <div key={key} id={"section-" + key} className="scroll-mt-40 bg-white border rounded-xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="font-medium text-sm">{i + 1}. {SECTION_LABEL[s.type] || s.type}</p>
+                  <p className="font-medium text-sm">{n + 1}. {SECTION_LABEL[s.type] || s.type}</p>
                   <div className="flex gap-3 text-sm">
-                    <button type="button" disabled={i === 0} onClick={() => moveSection(i, -1)} className="underline disabled:opacity-30">Up</button>
-                    <button type="button" disabled={i === config.sections.length - 1} onClick={() => moveSection(i, 1)} className="underline disabled:opacity-30">Down</button>
-                    <button type="button" disabled={config.sections.length <= 1} onClick={() => removeSection(i)} className="underline text-red-600 disabled:opacity-30">Remove</button>
+                    <button type="button" disabled={n === 0} onClick={() => moveSection(i, -1)} className="underline disabled:opacity-30">Up</button>
+                    <button type="button" disabled={n === here.length - 1} onClick={() => moveSection(i, 1)} className="underline disabled:opacity-30">Down</button>
+                    <button type="button" disabled={page === HOME && here.length <= 1} onClick={() => removeSection(i)} className="underline text-red-600 disabled:opacity-30">Remove</button>
                   </div>
                 </div>
+                {pages.length > 1 && (
+                  <label className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">On page</span>
+                    <select className="min-h-11 rounded-md border bg-white px-3 text-sm disabled:opacity-50" value={page} disabled={page === HOME && here.length <= 1} onChange={(e) => changePage(i, e.target.value)}>
+                      {pages.map((p) => <option key={p.slug} value={p.slug}>{p.title}</option>)}
+                    </select>
+                  </label>
+                )}
                 <SectionFields s={s} i={i} setSection={setSection} businessId={business.id}
                   hasEnquiry={config.sections.some((x) => x.type === "enquiry")} hasProducts={products.length > 0} />
               </div>
@@ -580,6 +646,7 @@ export default function Editor() {
                   : "They appear before the contact section."}
             </p>
           </section>
+          </SitePagesContext.Provider>
 
           <section className="bg-white border rounded-xl p-5 space-y-4">
             <h2 className="font-semibold">Contact details</h2>
@@ -635,7 +702,7 @@ export default function Editor() {
               className="mx-auto bg-white"
               style={{ width: deviceWidth + "px", maxWidth: fit < 1 ? "none" : "100%", zoom: fit, transform: "translateZ(0)" }}
             >
-              <SiteRenderer site={config} products={products} />
+              <SiteRenderer site={config} products={products} page={page} anchor={anchor} onPage={openPage} />
             </div>
           </div>
         </div>

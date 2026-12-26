@@ -15,7 +15,7 @@ export default function App() {
   return (
     <Suspense fallback={<PageLoading />}>
       <Routes>
-        <Route path="/s/:slug" element={<PublicSite />} />
+        <Route path="/s/:slug/:page?" element={<PublicSite />} />
         <Route path="/s/:slug/apply" element={<PublicApply />} />
         <Route path="/s/:slug/book" element={<PublicBook />} />
         <Route path="/s/:slug/order/:token" element={<PublicOrder />} />

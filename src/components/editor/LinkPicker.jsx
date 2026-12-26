@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { COUNTRIES, LINK_KINDS, buildLink, numberProblem, parseLink } from "../../lib/links.js";
+import { SitePagesContext } from "./SitePagesContext.js";
 
 const inputCls = "w-full min-h-11 border rounded-md px-3 py-2 text-sm";
 
@@ -18,6 +19,7 @@ const PLACEHOLDER = {
  */
 export default function LinkPicker({ label = "When someone taps the button", value, onChange, hasEnquiry = false, hasProducts = false }) {
   const id = useId();
+  const pages = useContext(SitePagesContext);
   const [f, setF] = useState(() => parseLink(value));
   const last = useRef(value);
 
@@ -39,7 +41,8 @@ export default function LinkPicker({ label = "When someone taps the button", val
 
   // Jumps are offered only to parts the page has (or a link that is already saved).
   const kinds = LINK_KINDS.filter(
-    (k) => (k.id !== "enquire" || hasEnquiry || f.kind === "enquire") && (k.id !== "products" || hasProducts || f.kind === "products")
+    (k) => (k.id !== "enquire" || hasEnquiry || f.kind === "enquire") && (k.id !== "products" || hasProducts || f.kind === "products") &&
+      (k.id !== "page" || pages.length > 1 || f.kind === "page")
   );
   const phone = f.kind === "whatsapp" || f.kind === "call";
   const problem = phone && f.number !== "" ? numberProblem(f.number) : "";
@@ -48,9 +51,18 @@ export default function LinkPicker({ label = "When someone taps the button", val
   return (
     <div className="space-y-2">
       <label htmlFor={id + "-kind"} className="block text-sm font-medium">{label}</label>
-      <select id={id + "-kind"} className={inputCls} value={f.kind} onChange={(e) => update({ kind: e.target.value })}>
+      <select id={id + "-kind"} className={inputCls} value={f.kind} onChange={(e) => update({ kind: e.target.value, ...(e.target.value === "page" || f.kind === "page" ? { value: "" } : {}) })}>
         {kinds.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
       </select>
+
+      {f.kind === "page" && (
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-slate-600">Page</span>
+          <select className={inputCls} value={pages.some((p) => p.slug === f.value) ? f.value : ""} onChange={(e) => update({ value: e.target.value })}>
+            {pages.map((p) => <option key={p.slug} value={p.slug}>{p.title}</option>)}
+          </select>
+        </label>
+      )}
 
       {phone && (
         <div className="grid grid-cols-[minmax(0,11rem)_1fr] gap-2">
@@ -95,7 +107,7 @@ export default function LinkPicker({ label = "When someone taps the button", val
         </label>
       )}
 
-      {buildLink(f) && f.kind !== "contact" && f.kind !== "enquire" && f.kind !== "products" && (
+      {buildLink(f) && f.kind !== "page" && f.kind !== "contact" && f.kind !== "enquire" && f.kind !== "products" && (
         <p className="break-all text-xs text-slate-500">Opens: {buildLink(f)}</p>
       )}
     </div>

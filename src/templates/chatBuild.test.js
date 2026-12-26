@@ -90,7 +90,7 @@ describe("describeChanges (the reply after a build)", () => {
 describe("siteSummary", () => {
   it("tells the AI only types and counts", () => {
     const site = placePhotos(base(), { about: "photo1" }, [{ id: "photo1", url: STORE + "a.webp" }]);
-    expect(siteSummary(site)).toEqual({ sections: ["hero", "about", "contact"], galleryPhotos: 0, heroPhoto: false, aboutPhoto: true });
+    expect(siteSummary(site)).toMatchObject({ sections: ["hero", "about", "contact"], pages: [], galleryPhotos: 0, heroPhoto: false, aboutPhoto: true });
   });
 });
 

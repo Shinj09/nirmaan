@@ -2,8 +2,28 @@
 // tests (Vitest), so this file must not use Deno or browser APIs.
 // Rule: everything the AI sends back is untrusted. It is cut to size and checked here before use.
 
-export const SECTION_TYPES = ["hero", "about", "highlights", "gallery", "itemList", "hours", "contact"];
+export const SECTION_TYPES = [
+  "hero", "about", "highlights", "gallery", "itemList", "hours", "contact", "services", "steps", "team", "testimonials",
+  "faq", "stats", "notices", "cta", "enquiry", "productGrid", "categoryTiles", "promoBanner",
+];
 export const FONT_STYLES = ["modern", "classic", "friendly"];
+export const BUTTON_SHAPES = ["pill", "rounded", "square"];
+
+// The design choices an example website can be matched to. The same ids as src/templates/siteLayout.js
+// (a unit test compares them): this function cannot import from the app.
+export const LAYOUT_IDS: Record<string, string[]> = {
+  heroStyle: ["cover", "left", "split", "minimal", "framed"],
+  headerStyle: ["classic", "centered", "solid"],
+  surface: ["light", "tint", "dark"],
+  cardStyle: ["soft", "outline", "flat", "lifted"],
+  corners: ["round", "soft", "sharp"],
+  spacing: ["normal", "compact", "airy"],
+  headingStyle: ["plain", "caps", "serif", "heavy"],
+  headingAlign: ["center", "left"],
+  productStyle: ["classic", "photo", "compact"],
+};
+// Kinds of pages an example can have. Only these words are passed on, never the example's own page names.
+export const PAGE_KINDS = ["about", "products", "services", "team", "gallery", "notices", "admissions", "reviews", "faq", "booking", "contact"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export const clip = (v: unknown, n: number): string => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -158,6 +178,10 @@ export type Brief = {
   source: string;
   palette: { primary: string; accent: string } | null;
   fontStyle: string | null;
+  buttonStyle: string | null;
+  layout: Record<string, string>;
+  pages: string[];
+  fromLink: boolean;
   mood: string[];
   sectionOrder: string[];
   layoutNotes: string[];
@@ -169,7 +193,8 @@ function strList(v: unknown, maxItems: number, maxLen: number): string[] {
 }
 
 // A "design brief" is style guidance only. Returns null when there is nothing usable.
-export function cleanBrief(parsed: any, source: string): Brief | null {
+// fromLink: only the page's text and code were read, not a picture of it.
+export function cleanBrief(parsed: any, source: string, fromLink = false): Brief | null {
   if (!parsed || typeof parsed !== "object" || parsed.readable === false) return null;
   const p = parsed.palette;
   const palette =
@@ -181,11 +206,15 @@ export function cleanBrief(parsed: any, source: string): Brief | null {
   for (const t of Array.isArray(parsed.sectionOrder) ? parsed.sectionOrder : []) {
     if (SECTION_TYPES.includes(t) && !sectionOrder.includes(t)) sectionOrder.push(t);
   }
+  const buttonStyle = BUTTON_SHAPES.includes(parsed.buttonStyle) ? parsed.buttonStyle : null;
+  const layout: Record<string, string> = {};
+  for (const [key, ids] of Object.entries(LAYOUT_IDS)) if (ids.includes(parsed.layout?.[key])) layout[key] = parsed.layout[key];
+  const pages = [...new Set<string>((Array.isArray(parsed.pages) ? parsed.pages : []).filter((p: unknown) => PAGE_KINDS.includes(p as string)))];
   const mood = strList(parsed.mood, 5, 24);
   const layoutNotes = strList(parsed.layoutNotes, 6, 120);
   const features = strList(parsed.features, 8, 40);
-  if (!palette && !fontStyle && sectionOrder.length === 0 && mood.length === 0 && layoutNotes.length === 0) return null;
-  return { source: clip(source, 80), palette, fontStyle, mood, sectionOrder, layoutNotes, features };
+  if (!palette && !fontStyle && sectionOrder.length === 0 && mood.length === 0 && layoutNotes.length === 0 && Object.keys(layout).length === 0) return null;
+  return { source: clip(source, 80), palette, fontStyle, buttonStyle, layout, pages, fromLink, mood, sectionOrder, layoutNotes, features };
 }
 
 export function briefToPrompt(b: Brief): string {
@@ -195,6 +224,8 @@ export function briefToPrompt(b: Brief): string {
   ];
   if (b.palette) lines.push("Colours: primary " + b.palette.primary + ", accent " + b.palette.accent + " (keep text readable).");
   if (b.fontStyle) lines.push("Font style: " + b.fontStyle + ".");
+  if (Object.keys(b.layout).length) lines.push("Layout (the app applies it by itself): " + Object.entries(b.layout).map(([k, v]) => k + "=" + v).join(", ") + ".");
+  if (b.pages.length) lines.push("Kinds of pages it has: " + b.pages.join(", ") + ". Plan similar pages where the owner has content for them.");
   if (b.mood.length) lines.push("Mood: " + b.mood.join(", ") + ".");
   if (b.layoutNotes.length) lines.push("Layout ideas: " + b.layoutNotes.join("; ") + ".");
   if (b.sectionOrder.length) lines.push("Preferred section order: " + b.sectionOrder.join(", ") + ".");

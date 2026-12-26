@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
 import { BUTTON_STYLES, SITE_THEMES, themeFromPreset } from "../../templates/siteThemes.js";
+import { LAYOUT_OPTIONS } from "../../templates/siteLayout.js";
 import { readableOn } from "../../utils/color.js";
 
 const RADIUS = { pill: "9999px", rounded: "0.75rem", square: "0" };
@@ -114,6 +115,24 @@ export default function SiteThemePicker({ theme, onChange, compact = false }) {
           Preview button
         </span>
       </div>
+
+      <fieldset className="border-t pt-4">
+        <legend className="float-left mb-2 w-full text-sm font-medium text-slate-700">Layout</legend>
+        <div className="clear-both grid gap-3 sm:grid-cols-2">
+          {LAYOUT_OPTIONS.map((o) => (
+            <label key={o.key} className="block space-y-1">
+              <span className="text-xs font-medium text-slate-600">{o.label}</span>
+              <select
+                className="min-h-11 w-full rounded-md border bg-white px-3 py-2 text-sm"
+                value={theme[o.key] || o.options[0][0]}
+                onChange={(e) => onChange({ [o.key]: e.target.value })}
+              >
+                {o.options.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+      </fieldset>
     </div>
   );
 }

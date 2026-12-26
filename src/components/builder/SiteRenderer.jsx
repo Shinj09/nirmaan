@@ -1,13 +1,15 @@
-import { Fragment, useState } from "react";
-import { Mail, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Mail, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
 import ProductOptions from "./ProductOptions.jsx";
 import { cartKey, cartLine, productOptions } from "../../lib/clothing.js";
 import CartCheckout from "./CartCheckout.jsx";
-import { buttonLook, digits, EMAIL_RE, safeImage } from "./siteLook.js";
+import { buttonLook, digits, EMAIL_RE, ink, safeImage, siteData, siteTheme, siteVars } from "./siteLook.js";
+import Hero from "./SiteHero.jsx";
 import { Cta, Enquiry, Faq, Notices, Services, Stats, Steps, Team, Testimonials } from "./IndustrySections.jsx";
 import { industryInfo } from "../../templates/industries.js";
 import { badgeLabel, inStock, onSale, productPhotos, salePercent, soldOutLabel } from "../../lib/products.js";
 import { SOCIAL_SITES, isSocialUrl } from "../../templates/social.js";
+import { HOME, pageList, pageOf, pageWithAnchor, sectionShows, visiblePages } from "../../templates/sitePages.js";
 
 const FONTS = {
   modern: 'system-ui, "Segoe UI", Arial, sans-serif',
@@ -65,7 +67,7 @@ function SocialRow({ contact, theme, size = "md" }) {
           rel="noopener noreferrer nofollow"
           aria-label={l.label}
           title={l.label}
-          style={{ color: theme.primaryColor }}
+          style={{ color: ink(theme) }}
           className={box + " grid place-items-center rounded-full border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"}
         >
           <SocialIcon kind={l.kind} />
@@ -76,46 +78,13 @@ function SocialRow({ contact, theme, size = "md" }) {
 }
 
 
-function Hero({ section, theme }) {
-  const img = safeImage(section.imageUrl);
-  const btn = buttonLook(theme);
-  return (
-    <section
-      style={{ backgroundColor: theme.primaryColor }}
-      className="relative overflow-hidden text-white px-6 py-20 @2xl:py-32 text-center"
-    >
-      {img ? (
-        <>
-          <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/55 to-black/70" />
-        </>
-      ) : (
-        // A soft glow in the button colour, so a hero without a photo still has depth.
-        <div
-          className="absolute inset-0 opacity-40"
-          style={{ background: "radial-gradient(60% 80% at 80% 0%, " + theme.accentColor + "55, transparent 70%)" }}
-        />
-      )}
-      <div className="relative max-w-3xl mx-auto space-y-6">
-        <h1 className="text-4xl @2xl:text-6xl font-bold tracking-tight leading-[1.08] text-balance">{section.heading}</h1>
-        {section.subheading && <p className="text-lg @2xl:text-xl opacity-90 text-balance">{section.subheading}</p>}
-        {section.buttonText && (
-          <a href={section.buttonLink} style={btn.style} className={"inline-block px-7 py-3.5 " + btn.className}>
-            {section.buttonText}
-          </a>
-        )}
-      </div>
-    </section>
-  );
-}
-
 function About({ section, theme }) {
   const photo = safeImage(section.imageUrl);
   if (!photo) {
     return (
       <section id="about" className="px-6 py-16 bg-white">
         <div className="max-w-3xl mx-auto space-y-4">
-          <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
+          <h2 style={{ color: ink(theme) }} className="text-3xl font-bold">{section.heading}</h2>
           <p className="text-slate-700 leading-relaxed whitespace-pre-line">{section.body}</p>
         </div>
       </section>
@@ -127,7 +96,7 @@ function About({ section, theme }) {
       <div className="max-w-5xl mx-auto grid items-center gap-8 @3xl:grid-cols-2">
         <img src={photo} alt="" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-2xl shadow-lg" />
         <div className="space-y-4">
-          <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
+          <h2 style={{ color: ink(theme) }} className="text-3xl font-bold">{section.heading}</h2>
           <p className="text-slate-700 leading-relaxed whitespace-pre-line">{section.body}</p>
         </div>
       </div>
@@ -140,13 +109,13 @@ function Highlights({ section, theme }) {
   return (
     <section className="px-6 py-16 bg-white">
       <div className="max-w-5xl mx-auto space-y-8">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <h2 style={{ color: ink(theme) }} className="text-3xl font-bold text-center">{section.heading}</h2>
         <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3">
           {section.items.map((item, i) => (
             <div
               key={i}
               style={{ borderTopColor: theme.accentColor }}
-              className="bg-slate-50 rounded-xl p-6 border-t-4"
+              className="site-card bg-slate-50 rounded-xl p-6 border-t-4"
             >
               <h3 className="font-semibold text-lg">{item.title}</h3>
               {item.text && <p className="text-sm text-slate-600 mt-2">{item.text}</p>}
@@ -166,7 +135,7 @@ function Gallery({ section, theme }) {
   return (
     <section id="gallery" className="px-6 py-16 bg-slate-50">
       <div className="max-w-5xl mx-auto space-y-8">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <h2 style={{ color: ink(theme) }} className="text-3xl font-bold text-center">{section.heading}</h2>
         <div className="grid grid-cols-2 @2xl:grid-cols-3 gap-3">
           {images.map((im, i) => (
             <figure key={i} className="space-y-1">
@@ -190,7 +159,7 @@ function Hours({ section, theme }) {
   return (
     <section id="hours" className="px-6 py-16 bg-white">
       <div className="max-w-md mx-auto space-y-6">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <h2 style={{ color: ink(theme) }} className="text-3xl font-bold text-center">{section.heading}</h2>
         <div className="border rounded-xl divide-y">
           {section.rows.map((r, i) => (
             <div key={i} className="flex justify-between gap-4 px-5 py-3 text-sm">
@@ -208,16 +177,16 @@ function ItemList({ section, theme }) {
   return (
     <section id="menu" className="px-6 py-16 bg-slate-50">
       <div className="max-w-4xl mx-auto space-y-8">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <h2 style={{ color: ink(theme) }} className="text-3xl font-bold text-center">{section.heading}</h2>
         <div className="grid gap-4 @md:grid-cols-2">
           {section.items.map((item, i) => (
-            <div key={i} className="bg-white border rounded-xl p-5 flex justify-between gap-4">
+            <div key={i} className="site-card bg-white border rounded-xl p-5 flex justify-between gap-4">
               <div>
                 <h3 className="font-semibold text-lg">{item.title}</h3>
                 {item.description && <p className="text-sm text-slate-600 mt-1">{item.description}</p>}
               </div>
               {item.price && (
-                <span style={{ color: theme.primaryColor }} className="font-bold whitespace-nowrap">{item.price}</span>
+                <span style={{ color: ink(theme) }} className="font-bold whitespace-nowrap">{item.price}</span>
               )}
             </div>
           ))}
@@ -268,10 +237,10 @@ function ProductCard({ p, theme, ordering, cart, onAdd, onRemove, soldOutText })
   const choose = productOptions(p).length > 0; // sizes or colours: the Add button is under the choices
   const qty = cart[cartKey(p.id)] || 0;
   return (
-    <div className={"bg-white border rounded-2xl overflow-hidden flex flex-col transition" + (available ? " hover:-translate-y-0.5 hover:shadow-lg" : "")}>
+    <div className={"site-card site-product bg-white border rounded-2xl overflow-hidden flex flex-col transition" + (available ? " hover:-translate-y-0.5 hover:shadow-lg" : "")}>
       {img && (
         <div className="relative">
-          <img src={img} alt={p.name} loading="lazy" className={"w-full h-40 object-cover" + (available ? "" : " opacity-60 grayscale")} />
+          <img src={img} alt={p.name} loading="lazy" className={"site-product-photo w-full h-40 object-cover" + (available ? "" : " opacity-60 grayscale")} />
           {hasChips && <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">{chips}</div>}
         </div>
       )}
@@ -292,15 +261,15 @@ function ProductCard({ p, theme, ordering, cart, onAdd, onRemove, soldOutText })
           ))}
         </div>
       )}
-      <div className={"p-5 flex justify-between gap-4 flex-1" + (available ? "" : " text-slate-500")}>
+      <div className={"site-product-body p-5 flex justify-between gap-4 flex-1" + (available ? "" : " text-slate-500")}>
         <div>
           {p.brand && <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{p.brand}</p>}
           <h4 className="font-semibold text-lg">{p.name}</h4>
           {!img && hasChips && <div className="mt-1.5 flex flex-wrap gap-1.5">{chips}</div>}
           {p.description && <p className="text-sm text-slate-600 mt-1">{p.description}</p>}
         </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <span style={available ? { color: theme.primaryColor } : undefined} className="font-bold whitespace-nowrap">
+        <div className="site-product-price flex flex-col items-end gap-1.5">
+          <span style={available ? { color: ink(theme) } : undefined} className="font-bold whitespace-nowrap">
             {formatPrice(p.price)}
           </span>
           {sale && (
@@ -337,11 +306,11 @@ function ProductMenu({ products, theme, ordering, cart, onAdd, onRemove, heading
   return (
     <section id="menu" className="px-6 py-16 bg-slate-50">
       <div className="max-w-4xl mx-auto space-y-10">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{heading}</h2>
+        <h2 style={{ color: ink(theme) }} className="text-3xl font-bold text-center">{heading}</h2>
         {categoryGroups(products).map((g, gi) => (
           <div key={g.key} id={g.key ? groupAnchor(gi) : undefined} className="space-y-4 scroll-mt-24">
             {g.key && <h3 className="text-xl font-semibold">{g.key}</h3>}
-            <div className="grid gap-4 @md:grid-cols-2">
+            <div className="site-products grid gap-4 @md:grid-cols-2">
               {g.items.map((p) => (
                 <ProductCard key={p.id} p={p} theme={theme} ordering={ordering} cart={cart}
                   onAdd={onAdd} onRemove={onRemove} soldOutText={soldOutText} />
@@ -369,12 +338,12 @@ function ProductGrid({ section, products, theme, ordering, cart, onAdd, onRemove
   return (
     <section id="menu" className="px-6 py-16 bg-slate-50 scroll-mt-20">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="text-center space-y-2">
-          <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
+        <div className="site-head text-center space-y-2">
+          <h2 style={{ color: ink(theme) }} className="text-3xl font-bold">{section.heading}</h2>
           {section.intro && <p className="text-slate-600">{section.intro}</p>}
         </div>
         {section.search && (
-          <label className="relative mx-auto block max-w-md">
+          <label className="site-tools relative mx-auto block max-w-md">
             <span className="sr-only">Search {section.heading}</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
             <input
@@ -388,7 +357,7 @@ function ProductGrid({ section, products, theme, ordering, cart, onAdd, onRemove
           </label>
         )}
         {showFilters && (
-          <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Categories">
+          <div className="site-tools flex flex-wrap justify-center gap-2" role="group" aria-label="Categories">
             {["", ...categories].map((c) => (
               <button
                 key={c || "all"}
@@ -420,7 +389,7 @@ function ProductGrid({ section, products, theme, ordering, cart, onAdd, onRemove
             </button>
           </p>
         ) : (
-          <div className="grid gap-4 @md:grid-cols-2 @4xl:grid-cols-3">
+          <div className="site-products grid gap-4 @md:grid-cols-2 @4xl:grid-cols-3">
             {shown.map((p) => (
               <ProductCard key={p.id} p={p} theme={theme} ordering={ordering} cart={cart}
                 onAdd={onAdd} onRemove={onRemove} soldOutText={soldOutText} />
@@ -434,12 +403,12 @@ function ProductGrid({ section, products, theme, ordering, cart, onAdd, onRemove
 
 // One tile per category, with the first photo in it. With an item-list section a tile shows that category there;
 // without one it jumps to the category in the plain list.
-function CategoryTiles({ section, products, theme, hasGrid, onPick }) {
+function CategoryTiles({ section, products, theme, hasGrid, onPick, link }) {
   const tiles = categoryGroups(products)
     .map((g, gi) => ({
       name: g.key,
       count: g.items.length,
-      anchor: hasGrid ? "#menu" : "#" + groupAnchor(gi),
+      anchor: link(hasGrid ? "#menu" : "#" + groupAnchor(gi)),
       image: g.items.map((p) => safeImage(productPhotos(p)[0] || "")).find(Boolean) || "",
     }))
     .filter((t) => t.name)
@@ -448,7 +417,7 @@ function CategoryTiles({ section, products, theme, hasGrid, onPick }) {
   return (
     <section className="px-6 py-14 bg-white">
       <div className="max-w-5xl mx-auto space-y-6">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold text-center">{section.heading}</h2>
+        <h2 style={{ color: ink(theme) }} className="text-3xl font-bold text-center">{section.heading}</h2>
         <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @4xl:grid-cols-4">
           {tiles.map((t) => (
             <a
@@ -502,7 +471,7 @@ function Contact({ section, theme, contact }) {
   return (
     <section id="contact" className="px-6 py-16 bg-white">
       <div className="max-w-3xl mx-auto space-y-4 text-center">
-        <h2 style={{ color: theme.primaryColor }} className="text-3xl font-bold">{section.heading}</h2>
+        <h2 style={{ color: ink(theme) }} className="text-3xl font-bold">{section.heading}</h2>
         {section.note && <p className="text-slate-700">{section.note}</p>}
         <div className="space-y-1 text-slate-800">
           {contact.address && <p>{contact.address}</p>}
@@ -576,9 +545,12 @@ function navLinks(sections, info, hasProducts) {
 // Pass admission ({session, href}) when a school's online admissions are open: a bar above the header links to the form.
 // Pass booking ({href}) when a salon takes online bookings: a bar above the header links to the booking page.
 // Pass onEnquire to make the enquiry form send (public site only).
-/** @param {{ site: any, products?: any[], payments?: {cod: boolean, qr: boolean}, onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, animated?: boolean }} props */
-export default function SiteRenderer({ site, products = [], payments = undefined, onPlaceOrder, onEnquire, admission = null, booking = null }) {
-  const { brand, theme, sections, contact } = site;
+// Pages: with `basePath` ("/s/my-shop") links get real addresses. Pass `page`, `anchor` and `onPage(slug, anchor)` when
+// the parent decides which page is open (public site, editor); without them the website keeps track of it itself (previews).
+/** @param {{ page?: string, anchor?: string, onPage?: (slug: string, anchor: string) => void, basePath?: string, site: any, products?: any[], payments?: {cod: boolean, qr: boolean}, onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, animated?: boolean }} props */
+export default function SiteRenderer({ site, products = [], payments = undefined, onPlaceOrder, onEnquire, admission = null, booking = null, page = undefined, anchor = "", onPage = undefined, basePath = "" }) {
+  const { brand, sections, contact } = site;
+  const theme = siteTheme(site.theme);
   const info = industryInfo(site.industry);
   // Schools and consultancies take enquiries, not orders, so they never show a cart.
   const ordering = info.ordering && typeof onPlaceOrder === "function" && products.length > 0;
@@ -588,6 +560,61 @@ export default function SiteRenderer({ site, products = [], payments = undefined
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [category, setCategory] = useState(""); // picked in the item list or on a category tile
   const soldOutText = soldOutLabel(site.industry);
+
+  // ---------- Pages ----------
+  const root = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [own, setOwn] = useState({ page: HOME, anchor: "" });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const asked = page ?? own.page;
+  const current = pageList(site).some((p) => p.slug === asked) ? asked : HOME; // the owner may delete the page that is open
+  const jump = page === undefined ? own.anchor : anchor;
+  const manyPages = (site.pages || []).length > 0;
+  const pages = visiblePages(site, products);
+  /** Links to other pages that are drawn right now: address -> where it goes. @type {Map<string, {slug: string, anchor: string}>} */
+  const targets = new Map();
+  const pageHref = (slug, to = "") => {
+    const href = (basePath || "#page") + (slug ? "/" + slug : basePath ? "" : "/") + to;
+    targets.set(href, { slug, anchor: to });
+    return href;
+  };
+  // "#contact" stays as it is when that section is on this page, and becomes a link to the right page when it is not.
+  const link = (href) => {
+    if (typeof href !== "string" || !href.startsWith("#")) return href;
+    const slug = pageWithAnchor(site, href, current, products);
+    if (slug === null || (slug === current && !href.startsWith("#page/"))) return href;
+    return pageHref(slug, href.startsWith("#page/") ? "" : href);
+  };
+  // One listener for every link on the website. Opening a link in a new tab still works as usual.
+  function followLink(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target instanceof Element ? e.target.closest("a") : null;
+    const to = a && targets.get(a.getAttribute("href") || "");
+    if (!to) return;
+    e.preventDefault();
+    setMenuOpen(false);
+    if (onPage) onPage(to.slug, to.anchor);
+    if (page === undefined) setOwn({ page: to.slug, anchor: to.anchor });
+  }
+  // A new page starts at its top, or at the section the link asked for.
+  const drawn = useRef(current);
+  useEffect(() => {
+    const changed = drawn.current !== current;
+    drawn.current = current;
+    const box = root.current;
+    if (!box) return;
+    const spot = /^#[a-z0-9-]+$/i.test(jump) ? box.querySelector('[id="' + jump.slice(1) + '"]') : null;
+    if (spot) {
+      // Not `return spot.scrollIntoView()`: new browsers return a promise there, and an effect may only return a clean-up.
+      spot.scrollIntoView?.({ block: "start" });
+      return;
+    }
+    if (!changed) return;
+    // In a preview the website sits in its own scrolling frame; only that frame moves, not the page around it.
+    let frame = box.parentElement;
+    while (frame && !/auto|scroll/.test(getComputedStyle(frame).overflowY)) frame = frame.parentElement;
+    if (frame) frame.scrollTop = 0;
+    else window.scrollTo?.(0, 0);
+  }, [current, jump]);
 
   // Sold-out items never go in the cart. (The database refuses them too.) A key is an item, or an item in one size.
   function addOne(key) {
@@ -612,11 +639,14 @@ export default function SiteRenderer({ site, products = [], payments = undefined
   const itemCount = lines.reduce((sum, l) => sum + l.qty, 0);
   const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 
-  const links = navLinks(sections, info, products.length > 0);
+  const links = manyPages
+    ? pages.map((p) => ({ href: pageHref(p.slug), label: p.title, active: p.slug === current }))
+    : navLinks(sections, info, products.length > 0);
   // With an item-list section the items are drawn there (the first one only). Without one, before the contact section.
   const gridAt = sections.findIndex((s) => s.type === "productGrid");
-  const firstContact = sections.findIndex((s) => s.type === "contact");
-  const menuAt = gridAt !== -1 || products.length === 0 ? -1 : firstContact === -1 ? sections.length : firstContact;
+  const firstContact = sections.findIndex((s) => s.type === "contact" && pageOf(s) === HOME);
+  const menuAt = current !== HOME || gridAt !== -1 || products.length === 0 ? -1 : firstContact === -1 ? sections.length : firstContact;
+  const firstShown = sections.find((s) => pageOf(s) === current && sectionShows(s, products));
   const shop = { products, theme, ordering, cart, onAdd: addOne, onRemove: removeOne, soldOutText };
 
   const menu = <ProductMenu {...shop} heading={info.itemsHeading} />;
@@ -628,15 +658,34 @@ export default function SiteRenderer({ site, products = [], payments = undefined
       ) : null;
     }
     if (section.type === "categoryTiles") {
-      return <CategoryTiles section={section} products={products} theme={theme} hasGrid={gridAt !== -1} onPick={setCategory} />;
+      return <CategoryTiles section={section} products={products} theme={theme} hasGrid={gridAt !== -1} onPick={setCategory} link={link} />;
     }
     const Component = SECTION_COMPONENTS[section.type];
     if (!Component) return null; // unknown section types are never drawn
-    return <Component section={section} theme={theme} contact={contact} brandName={brand.name} onEnquire={onEnquire} />;
+    const ready = "buttonLink" in section ? { ...section, buttonLink: link(section.buttonLink) } : section;
+    return <Component section={ready} theme={theme} contact={contact} brandName={brand.name} onEnquire={onEnquire} />;
   }
 
+  const headerStyle = theme.headerStyle || "classic";
+  const solid = headerStyle === "solid";
+  const name = (
+    <div className={"flex items-center gap-3" + (headerStyle === "centered" ? " @2xl:flex-col @2xl:gap-1 @2xl:text-center" : "")}>
+      {logo && <img src={logo} alt={brand.name} className="h-10 w-10 rounded-md object-contain" />}
+      <div>
+        <p style={solid ? undefined : { color: ink(theme) }} className="site-name font-bold text-xl">{brand.name}</p>
+        {brand.tagline && <p className={"text-xs " + (solid ? "opacity-85" : "text-slate-500")}>{brand.tagline}</p>}
+      </div>
+    </div>
+  );
+
   return (
-    <div style={{ fontFamily: FONTS[theme.fontStyle] }} className="light-zone text-slate-900">
+    <div
+      ref={root}
+      onClick={followLink}
+      style={{ fontFamily: FONTS[theme.fontStyle], ...siteVars(theme) }}
+      {...siteData(theme)}
+      className="site light-zone text-slate-900"
+    >
       {/* Everything inside this wrapper responds to the width of the frame it sits in. */}
       <div className="@container">
         {admission && (
@@ -651,21 +700,44 @@ export default function SiteRenderer({ site, products = [], payments = undefined
             Book a time online →
           </a>
         )}
-        <header className="sticky top-0 z-30 px-6 py-4 bg-white/85 backdrop-blur-md border-b flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {logo && <img src={logo} alt={brand.name} className="h-10 w-10 rounded-md object-contain" />}
-            <div>
-              <p style={{ color: theme.primaryColor }} className="font-bold text-xl">{brand.name}</p>
-              {brand.tagline && <p className="text-xs text-slate-500">{brand.tagline}</p>}
-            </div>
-          </div>
-          <nav className="text-sm flex flex-wrap justify-end gap-x-4 gap-y-1">
-            {/* On phones only the form and Contact stay, so the business name is not squeezed. */}
+        <header
+          style={solid ? { backgroundColor: theme.primaryColor } : undefined}
+          className={
+            "sticky top-0 z-30 px-6 py-4 border-b flex flex-wrap items-center justify-between gap-x-4 gap-y-2 " +
+            (solid ? "text-white" : "site-header bg-white/85 backdrop-blur-md") +
+            (headerStyle === "centered" ? " @2xl:flex-col @2xl:justify-center" : "")
+          }
+        >
+          {manyPages ? <a href={pageHref(HOME)}>{name}</a> : name}
+          {manyPages && (
+            <button
+              type="button"
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="grid h-11 w-11 place-items-center rounded-lg border @2xl:hidden"
+            >
+              {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+            </button>
+          )}
+          {/* One page: on phones only the form and Contact stay, so the business name is not squeezed.
+              Several pages: on phones they open with the menu button. */}
+          <nav
+            aria-label="Main"
+            className={"text-sm gap-x-5 " + (manyPages
+              ? (menuOpen ? "flex w-full flex-col border-t pt-2 " : "hidden ") + "@2xl:flex @2xl:w-auto @2xl:flex-row @2xl:flex-wrap @2xl:border-0 @2xl:pt-0 " + (headerStyle === "centered" ? "@2xl:justify-center" : "@2xl:justify-end")
+              : "flex flex-wrap justify-end gap-y-1")}
+          >
             {links.map((l) => (
               <a
                 key={l.href}
                 href={l.href}
-                className={"min-h-11 items-center " + (l.href === "#enquire" || l.href === "#contact" || links.length <= 3 ? "inline-flex" : "hidden @2xl:inline-flex")}
+                aria-current={l.active ? "page" : undefined}
+                className={
+                  "min-h-11 items-center " +
+                  (l.active ? "font-semibold underline underline-offset-8 decoration-2 " : "") +
+                  (manyPages || l.href === "#enquire" || l.href === "#contact" || links.length <= 3 ? "inline-flex" : "hidden @2xl:inline-flex")
+                }
               >
                 {l.label}
               </a>
@@ -673,15 +745,34 @@ export default function SiteRenderer({ site, products = [], payments = undefined
           </nav>
         </header>
 
-        {sections.map((section, i) => (
-          <Fragment key={i}>
-            {i === menuAt && menu}
-            {drawSection(section, i)}
-          </Fragment>
-        ))}
-        {menuAt === sections.length && menu}
+        <main className="site-body">
+          {current !== HOME && firstShown?.type !== "hero" && (
+            <div style={{ backgroundColor: theme.primaryColor }} className="px-6 py-10 text-center text-white @2xl:py-14">
+              <h1 className="text-3xl font-bold tracking-tight text-balance @2xl:text-5xl">{pageList(site).find((p) => p.slug === current)?.title}</h1>
+            </div>
+          )}
+          {sections.map((section, i) => (
+            <Fragment key={i}>
+              {i === menuAt && menu}
+              {pageOf(section) === current && drawSection(section, i)}
+            </Fragment>
+          ))}
+          {menuAt === sections.length && menu}
+        </main>
 
         <footer className="px-6 py-8 pb-24 space-y-4 text-center text-sm text-slate-500 bg-slate-100">
+          {manyPages && (
+            <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5">
+              {links.map((l) => <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center hover:underline">{l.label}</a>)}
+            </nav>
+          )}
+          {manyPages && (contact.address || contact.phone) && (
+            <p>
+              {contact.address}
+              {contact.address && contact.phone && " · "}
+              {contact.phone && <a href={"tel:" + digits(contact.phone)} className="underline">{contact.phone}</a>}
+            </p>
+          )}
           <SocialRow contact={contact} theme={theme} size="sm" />
           <p>&copy; {new Date().getFullYear()} {brand.name}. Built with NIRMAAN.</p>
         </footer>

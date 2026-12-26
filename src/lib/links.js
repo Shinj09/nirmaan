@@ -27,6 +27,7 @@ export const LINK_KINDS = [
   { id: "contact", label: "Go to the Contact section" },
   { id: "enquire", label: "Go to the Enquiry form" },
   { id: "products", label: "Go to your menu or products" },
+  { id: "page", label: "Go to a page of this website" },
   { id: "whatsapp", label: "Chat on WhatsApp" },
   { id: "call", label: "Phone call" },
   { id: "facebook", label: "Facebook page" },
@@ -76,6 +77,7 @@ export function parseLink(link) {
   if (l === "" || l === "#contact") return { ...empty, kind: "contact" };
   if (l === "#enquire") return { ...empty, kind: "enquire" };
   if (l === "#menu") return { ...empty, kind: "products" };
+  if (l.startsWith("#page/")) return { ...empty, kind: "page", value: l.slice(6) };
   if (l.startsWith("tel:")) return { ...empty, kind: "call", ...splitNumber(l) };
   if (l.startsWith("mailto:")) return { ...empty, kind: "email", value: l.slice(7) };
   try {
@@ -109,6 +111,8 @@ export function buildLink(f) {
       return "#menu";
     case "enquire":
       return "#enquire";
+    case "page":
+      return "#page/" + value;
     case "whatsapp":
       return "https://wa.me/" + fullNumber(f.country ?? "977", f.number);
     case "call":

@@ -1,4 +1,6 @@
 import { ensureContrast } from "../utils/color.js";
+import { cleanLayout, layoutLabel } from "./siteLayout.js";
+import { pageList, pageOf } from "./sitePages.js";
 
 // "Pro design" rules that plain code does better than AI: instant, free and always the same.
 // polishSite() fixes things automatically. auditSite() gives the owner a checklist.
@@ -22,10 +24,31 @@ export function applySectionOrder(sections, order) {
   return [...first, ...sorted, ...contact];
 }
 
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+// Gives the website the look of an example: its colours, font, button shape and design choices. Plain code does
+// this, so the look does not depend on the AI remembering it while it writes the text.
+function applyLook(theme, brief) {
+  const next = { ...theme, ...cleanLayout(brief.layout) };
+  if (HEX.test(brief.palette?.primary) && HEX.test(brief.palette?.accent)) {
+    Object.assign(next, { primaryColor: brief.palette.primary, accentColor: brief.palette.accent, buttonColor: "accent" });
+  }
+  if (["modern", "classic", "friendly"].includes(brief.fontStyle)) next.fontStyle = brief.fontStyle;
+  if (["pill", "rounded", "square"].includes(brief.buttonStyle)) next.buttonStyle = brief.buttonStyle;
+  return { ...next, preset: "" };
+}
+
 // Returns { site, notes }. notes lists in plain words what was changed.
-export function polishSite(site, brief) {
+// takeLook: use the example's look now (once per example, so later changes by the owner stay).
+export function polishSite(site, brief, takeLook = false) {
   const next = structuredClone(site);
   const notes = [];
+
+  if (brief && takeLook) {
+    next.theme = applyLook(next.theme, brief);
+    const used = Object.entries(cleanLayout(brief.layout)).map(([key, id]) => layoutLabel(key, id));
+    notes.push("Used the look of your example" + (used.length ? ": " + used.join(", ") : "") + ".");
+  }
 
   // The banner draws WHITE text on the main colour, and BLACK text on the accent colour.
   const primary = ensureContrast(next.theme.primaryColor, "#ffffff", 4.5);
@@ -97,6 +120,11 @@ export function auditSite(site) {
       add("no-faq", "tip", "Add the questions people ask you most often (fees, documents, timing). It saves you phone calls.");
     }
   }
-  if (site.sections.length > 14) add("too-long", "tip", "The page has many sections. A shorter page is easier to use on a phone.");
+  for (const p of pageList(site)) {
+    if (site.sections.filter((s) => pageOf(s) === p.slug).length > 14) {
+      add("too-long", "tip", "The " + p.title + " page has many sections. A shorter page is easier to use on a phone. You can move some to another page in the editor.");
+      break;
+    }
+  }
   return issues;
 }

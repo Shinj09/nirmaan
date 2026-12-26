@@ -5,6 +5,8 @@
 // and checked again by validateSite() afterwards.
 import { normalizeSocial, SOCIAL_SITES } from "./social.js";
 import { themeFromPreset } from "./siteThemes.js";
+import { cleanLayout } from "./siteLayout.js";
+import { applyPlan, cleanPlan, defaultPlan, keepPages } from "./sitePages.js";
 import { industryFromType, industryInfo, INDUSTRY_IDS } from "./industries.js";
 
 const clip = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
@@ -84,8 +86,10 @@ function cleanLinks(s, existing) {
 /**
  * site: the AI's answer. business: the profile row. existing: the saved website or null.
  * preset: a theme id the owner picked in the builder; it wins over the AI's colours.
+ * firstBuild: the first website of a chat gets the usual pages for the business when the AI planned none.
+ * hasProducts: the business has items on its products page.
  */
-export function assemble(site, business, existing, preset = "") {
+export function assemble(site, business, existing, preset = "", { firstBuild = false, hasProducts = false } = {}) {
   const s = site && typeof site === "object" ? site : {};
   const wa = whatsappNumber(business.phone);
   const name = clip(business.name, 80) || "My Business";
@@ -161,23 +165,28 @@ export function assemble(site, business, existing, preset = "") {
     });
   }
 
-  const body = sections.slice(0, 23);
+  const body = sections.slice(0, 36);
   body.push({ type: "contact", heading: "Visit Us", note: clip(s.contactNote, 300) });
 
   const fontOk = ["modern", "classic", "friendly"].includes(s.theme?.fontStyle);
   const shapeOk = ["pill", "rounded", "square"].includes(s.theme?.buttonStyle);
+  // What the AI leaves out stays as it is on the website now.
+  const now = existing?.theme || {};
   const theme = {
-    primaryColor: hex(s.theme?.primaryColor, "#0f3b37"),
-    accentColor: hex(s.theme?.accentColor, "#dcae4a"),
-    fontStyle: fontOk ? s.theme.fontStyle : "friendly",
-    buttonStyle: shapeOk ? s.theme.buttonStyle : existing?.theme?.buttonStyle || "pill",
-    buttonColor: "accent",
+    primaryColor: hex(s.theme?.primaryColor, hex(now.primaryColor, "#0f3b37")),
+    accentColor: hex(s.theme?.accentColor, hex(now.accentColor, "#dcae4a")),
+    fontStyle: fontOk ? s.theme.fontStyle : now.fontStyle || "friendly",
+    buttonStyle: shapeOk ? s.theme.buttonStyle : now.buttonStyle || "pill",
+    buttonColor: now.buttonColor || "accent",
     preset: "",
-    ...(themeFromPreset(preset) || {}),
+    ...cleanLayout(now),
+    // A look the owner picked: applied once. After that their own changes to it stay.
+    ...(preset && existing?.theme?.preset === preset ? existing.theme : themeFromPreset(preset) || {}),
+    ...(preset && existing?.theme?.preset !== preset ? {} : cleanLayout(s.theme)),
   };
   const links = cleanLinks(s, existing);
 
-  return {
+  const built = {
     industry,
     brand: { name, logoUrl: existing?.brand?.logoUrl || "", tagline: clip(s.tagline, 160) },
     theme,
@@ -193,4 +202,10 @@ export function assemble(site, business, existing, preset = "") {
     },
     sections: body,
   };
+
+  const plan = cleanPlan(s.pages);
+  if (!plan && existing?.pages?.length) return keepPages(built, existing);
+  if (!plan && !firstBuild) return built;
+  const itemList = info.ordering || hasProducts ? { type: "productGrid", heading: info.itemsHeading, intro: "", search: true, filters: true } : null;
+  return applyPlan(built, plan || defaultPlan(industry), itemList);
 }

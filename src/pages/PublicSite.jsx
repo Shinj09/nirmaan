@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { publicFunction, publicRpc } from "../lib/publicApi.js";
 import { applyPath } from "../lib/admissions.js";
 import { bookPath } from "../lib/booking.js";
 import { orderPath, paymentOptions } from "../lib/payments.js";
 import { validateSite } from "../templates/schema.js";
+import { HOME, pageList } from "../templates/sitePages.js";
 import { safeImage } from "../components/builder/siteLook.js";
 import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 
 export default function PublicSite() {
-  const { slug } = useParams();
+  const { slug, page = HOME } = useParams();
+  const { hash } = useLocation();
   const navigate = useNavigate();
   const [state, setState] = useState({ status: "loading", site: null, products: [], payments: paymentOptions(null) });
   // Set when a school has online admissions open: the website then shows an "Apply online" bar.
@@ -27,7 +29,6 @@ export default function PublicSite() {
       if (siteRes.error || !siteRes.data) return setState({ status: "notfound", site: null, products: [], payments: paymentOptions(null) });
       const result = validateSite(siteRes.data); // validate again before drawing
       if (!result.ok) return setState({ status: "notfound", site: null, products: [], payments: paymentOptions(null) });
-      document.title = result.data.seo.title || result.data.brand.name;
       // The browser tab shows the business's own logo, when it has one, instead of NIRMAAN's.
       const logo = safeImage(result.data.brand.logoUrl);
       if (logo) for (const link of document.querySelectorAll('link[rel="icon"]')) link.setAttribute("href", logo);
@@ -44,6 +45,14 @@ export default function PublicSite() {
     }
     load();
   }, [slug]);
+
+  // The browser tab names the page that is open.
+  const open = state.site && pageList(state.site).find((p) => p.slug === page);
+  useEffect(() => {
+    if (!state.site) return;
+    const { seo, brand } = state.site;
+    document.title = open && open.slug !== HOME ? open.title + " | " + brand.name : seo.title || brand.name;
+  }, [state.site, open]);
 
   // The browser sends only item IDs and quantities. The database decides the prices.
   async function placeOrder({ name, phone, address, note, items, payment }) {
@@ -94,5 +103,8 @@ export default function PublicSite() {
       </main>
     );
   }
-  return <SiteRenderer site={state.site} products={state.products} payments={state.payments} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} booking={booking} animated />;
+  // The owner renamed or removed this page: old links go to Home instead of an error.
+  const base = "/s/" + slug;
+  if (!open) return <Navigate to={base} replace />;
+  return <SiteRenderer page={page} anchor={hash} basePath={base} onPage={(to, spot) => navigate(base + (to ? "/" + to : "") + spot)} site={state.site} products={state.products} payments={state.payments} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} booking={booking} animated />;
 }

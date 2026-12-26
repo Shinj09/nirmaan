@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Quote } from "lucide-react";
 import { ENQUIRY_TEXT } from "../../templates/industries.js";
-import { buttonLook, PHONE_RE, EMAIL_RE, radiusOf, safeImage } from "./siteLook.js";
+import { buttonLook, ink, PHONE_RE, EMAIL_RE, radiusOf, safeImage } from "./siteLook.js";
 
 // Website sections added with Industry packs. Every component receives data that already
 // passed validateSite(), and draws nothing when its list is empty.
@@ -15,7 +15,7 @@ function cols(count) {
 
 function Title({ theme, children, center = true }) {
   return (
-    <h2 style={{ color: theme.primaryColor }} className={"text-3xl @2xl:text-4xl font-bold tracking-tight " + (center ? "text-center" : "")}>
+    <h2 style={{ color: ink(theme) }} className={"text-3xl @2xl:text-4xl font-bold tracking-tight " + (center ? "text-center" : "")}>
       {children}
     </h2>
   );
@@ -26,15 +26,15 @@ export function Services({ section, theme }) {
   return (
     <section id="services" className="px-6 py-16 @2xl:py-24 bg-white">
       <div className="max-w-5xl mx-auto space-y-10">
-        <div className="space-y-3 text-center">
+        <div className="site-head space-y-3 text-center">
           <Title theme={theme}>{section.heading}</Title>
           {section.intro && <p className="mx-auto max-w-2xl text-slate-600 text-balance">{section.intro}</p>}
         </div>
         <div className={"grid gap-5 " + cols(section.items.length)}>
           {section.items.map((item, i) => (
-            <article key={i} className="group flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+            <article key={i} className="site-card group flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
               <span
-                style={{ backgroundColor: theme.accentColor + "22", color: theme.primaryColor }}
+                style={{ backgroundColor: theme.accentColor + "22", color: ink(theme) }}
                 className="mb-4 grid h-10 w-10 place-items-center rounded-xl text-sm font-bold"
               >
                 {String(i + 1).padStart(2, "0")}
@@ -42,7 +42,7 @@ export function Services({ section, theme }) {
               <h3 className="text-lg font-semibold">{item.title}</h3>
               {item.description && <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{item.description}</p>}
               {item.price && (
-                <p style={{ color: theme.primaryColor }} className="mt-4 border-t pt-4 font-bold">{item.price}</p>
+                <p style={{ color: ink(theme) }} className="mt-4 border-t pt-4 font-bold">{item.price}</p>
               )}
             </article>
           ))}
@@ -60,7 +60,7 @@ export function Steps({ section, theme }) {
         <Title theme={theme}>{section.heading}</Title>
         <ol className="grid gap-6 @2xl:grid-cols-2 @4xl:grid-flow-col @4xl:auto-cols-fr @4xl:grid-cols-none">
           {section.items.map((step, i) => (
-            <li key={i} className="relative rounded-2xl bg-white p-6 shadow-sm">
+            <li key={i} className="site-card relative rounded-2xl bg-white p-6 shadow-sm">
               <span
                 style={{ backgroundColor: theme.primaryColor, color: "#fff" }}
                 className="grid h-9 w-9 place-items-center rounded-full text-sm font-bold"
@@ -111,7 +111,7 @@ export function Team({ section, theme }) {
                 )}
                 <figcaption className="mt-3">
                   <p className="font-semibold">{m.name}</p>
-                  {m.role && <p style={{ color: theme.primaryColor }} className="text-sm">{m.role}</p>}
+                  {m.role && <p style={{ color: ink(theme) }} className="text-sm">{m.role}</p>}
                   {m.bio && <p className="mt-1 text-xs text-slate-600">{m.bio}</p>}
                 </figcaption>
               </figure>
@@ -131,7 +131,7 @@ export function Testimonials({ section, theme }) {
         <Title theme={theme}>{section.heading}</Title>
         <div className={"grid gap-5 " + cols(section.items.length)}>
           {section.items.map((t, i) => (
-            <figure key={i} className="flex flex-col rounded-2xl bg-white p-6 shadow-sm">
+            <figure key={i} className="site-card flex flex-col rounded-2xl bg-white p-6 shadow-sm">
               <Quote style={{ color: theme.accentColor }} className="h-7 w-7" aria-hidden="true" />
               <blockquote className="mt-3 flex-1 leading-relaxed text-slate-700">{t.quote}</blockquote>
               <figcaption className="mt-5 border-t pt-4 text-sm">
@@ -158,7 +158,7 @@ export function Faq({ section, theme }) {
             <details key={i} className="group px-5 py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                 {q.question}
-                <span style={{ color: theme.primaryColor }} className="text-xl transition group-open:rotate-45" aria-hidden="true">+</span>
+                <span style={{ color: ink(theme) }} className="text-xl transition group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">{q.answer}</p>
             </details>
@@ -197,10 +197,10 @@ export function Notices({ section, theme }) {
         <Title theme={theme}>{section.heading}</Title>
         <ul className="space-y-3">
           {section.items.map((n, i) => (
-            <li key={i} className="flex gap-4 rounded-2xl bg-white p-5 shadow-sm">
+            <li key={i} className="site-card flex gap-4 rounded-2xl bg-white p-5 shadow-sm">
               {n.date && (
                 <span
-                  style={{ backgroundColor: theme.accentColor + "26", color: theme.primaryColor }}
+                  style={{ backgroundColor: theme.accentColor + "26", color: ink(theme) }}
                   className="h-fit shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold"
                 >
                   {n.date}
@@ -302,7 +302,7 @@ export function Enquiry({ section, theme, brandName, onEnquire }) {
 
         {state === "done" ? (
           <div role="status" className="rounded-2xl bg-white p-8 text-center shadow-sm">
-            <CheckCircle2 style={{ color: theme.primaryColor }} className="mx-auto h-10 w-10" />
+            <CheckCircle2 style={{ color: ink(theme) }} className="mx-auto h-10 w-10" />
             <p className="mt-3 font-semibold">{words.done}</p>
           </div>
         ) : (

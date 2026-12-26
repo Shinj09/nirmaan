@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { isSocialUrl } from "./social.js";
 import { ENQUIRY_KINDS, INDUSTRY_IDS } from "./industries.js";
+import { LAYOUT_DEFAULTS, LAYOUT_IDS } from "./siteLayout.js";
+import { HOME, MAX_PAGES, PAGE_SLUG, RESERVED_SLUGS, pageOf } from "./sitePages.js";
 
 // Links must start with one of these. This blocks dangerous links like "javascript:...".
 const safeLink = z.string().regex(/^(#|\/|https:\/\/|tel:|mailto:)/, "Unsafe or invalid link");
@@ -196,6 +198,14 @@ export const SECTION_TYPES = [
   "productGrid", "categoryTiles", "promoBanner",
 ];
 
+const layoutChoice = (key) => z.enum(LAYOUT_IDS[key]).default(LAYOUT_DEFAULTS[key]);
+
+// The page a section is on. Left out for Home, so one-page websites are stored exactly as before.
+const pageSlug = z.string().max(40).regex(PAGE_SLUG, "Use small letters, numbers and dashes");
+const onPage = (section) => section.extend({ page: pageSlug.optional() });
+
+export const MAX_SECTIONS = 40;
+
 export const siteSchema = z.object({
   // Added with Industry packs. Older sites were all restaurants and shops, so they keep the cart.
   industry: z.enum(INDUSTRY_IDS).default("food"),
@@ -212,6 +222,16 @@ export const siteSchema = z.object({
     buttonStyle: z.enum(["pill", "rounded", "square"]).default("pill"),
     buttonColor: z.enum(["accent", "primary"]).default("accent"),
     preset: z.string().max(30).default(""),
+    // Design choices (siteLayout.js). The defaults are how websites looked before.
+    heroStyle: layoutChoice("heroStyle"),
+    headerStyle: layoutChoice("headerStyle"),
+    surface: layoutChoice("surface"),
+    cardStyle: layoutChoice("cardStyle"),
+    corners: layoutChoice("corners"),
+    spacing: layoutChoice("spacing"),
+    headingStyle: layoutChoice("headingStyle"),
+    headingAlign: layoutChoice("headingAlign"),
+    productStyle: layoutChoice("productStyle"),
   }),
   seo: z.object({
     title: z.string().max(70),
@@ -226,14 +246,26 @@ export const siteSchema = z.object({
     instagram: social("instagram"),
     tiktok: social("tiktok"),
   }),
+  // The pages after Home, in menu order (sitePages.js).
+  pages: z.array(z.object({ slug: pageSlug, title: z.string().trim().min(1, "Give the page a name").max(40) })).max(MAX_PAGES - 1).optional(),
   sections: z
     .array(z.discriminatedUnion("type", [
-        hero, about, itemList, highlights, gallery, hours, contact,
-        services, steps, team, testimonials, faq, stats, notices, cta, enquiry,
-        productGrid, categoryTiles, promoBanner,
+        onPage(hero), onPage(about), onPage(itemList), onPage(highlights), onPage(gallery), onPage(hours), onPage(contact),
+        onPage(services), onPage(steps), onPage(team), onPage(testimonials), onPage(faq), onPage(stats), onPage(notices),
+        onPage(cta), onPage(enquiry), onPage(productGrid), onPage(categoryTiles), onPage(promoBanner),
       ]))
     .min(1)
-    .max(24),
+    .max(MAX_SECTIONS),
+}).superRefine((site, ctx) => {
+  const slugs = (site.pages || []).map((p) => p.slug);
+  slugs.forEach((slug, i) => {
+    if (RESERVED_SLUGS.includes(slug)) ctx.addIssue({ code: "custom", path: ["pages", i, "slug"], message: "This address is used by another part of the website" });
+    if (slugs.indexOf(slug) !== i) ctx.addIssue({ code: "custom", path: ["pages", i, "slug"], message: "Two pages have the same address" });
+  });
+  site.sections.forEach((s, i) => {
+    if (pageOf(s) !== HOME && !slugs.includes(pageOf(s))) ctx.addIssue({ code: "custom", path: ["sections", i, "page"], message: "This page does not exist" });
+  });
+  if (!site.sections.some((s) => pageOf(s) === HOME)) ctx.addIssue({ code: "custom", path: ["sections"], message: "Home needs at least one section" });
 });
 
 // Returns { ok: true, data } or { ok: false, errors: [...] }
