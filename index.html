@@ -13,6 +13,12 @@
       if (!/^\/(s|preview)\//.test(location.pathname)) {
         document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="/manifest.webmanifest" />');
       }
+      // Keep Android's install offer for the /install page: it can arrive before the app's own code has loaded.
+      window.addEventListener("beforeinstallprompt", function (e) {
+        if (location.pathname === "/install") e.preventDefault();
+        window.installOffer = e;
+        window.dispatchEvent(new Event("installoffer"));
+      });
       // Apply the saved dashboard theme before anything is drawn (see src/lib/appearance.js).
       try {
         var a = JSON.parse(localStorage.getItem("nirmaan.appearance") || "{}") || {};
