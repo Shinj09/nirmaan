@@ -54,6 +54,7 @@ const INDUSTRIES = [
       "Notices and a school calendar in Bikram Sambat dates",
       "An online admission form you open and close, and one-step enrolment of accepted children",
       "Fee bills for a whole class at once, payments you record, and printable receipts",
+      "Fee reminders on the phones of parents who turn alerts on",
       "Chats: a staff room, a chat for each class's teachers, and a private chat between each parent and the school",
       "A parent portal: each parent sees only their own child's attendance, marks, fees, notices and calendar",
     ],

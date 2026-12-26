@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabase.js";
 import { phoneLinks } from "../lib/admissions.js";
 import { formatBS } from "../lib/bsDate.js";
 import {
-  BOOKING_STATUS, addDays, bookingError, checkBooking, clock, dayBounds, duration, isSalon, nepalDay, nepalTime, replyMessage, servicePrice, shortDay,
+  BOOKING_STATUS, addDays, bookingError, checkBooking, clock, dayBounds, duration, isSalon, nepalDay, nepalTime, reminderMessage, replyMessage, servicePrice, shortDay,
 } from "../lib/booking.js";
 import AlertsCard from "../components/app/AlertsCard.jsx";
 import BookingSetup from "../components/booking/BookingSetup.jsx";
@@ -25,7 +25,8 @@ export default function Bookings() {
   const isAdmin = role === "owner" || role === "admin";
   const [params, setParams] = useSearchParams();
   const setupOpen = params.get("view") === "setup" && isAdmin;
-  const [day, setDay] = useState(() => nepalDay());
+  // The evening alert opens /bookings?day=YYYY-MM-DD, tomorrow's list.
+  const [day, setDay] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get("day") ?? "") && !Number.isNaN(Date.parse(params.get("day") ?? "")) ? params.get("day") ?? "" : nepalDay()));
   const [setup, setSetup] = useState(/** @type {any} */ (null));
   const [requests, setRequests] = useState(/** @type {any[]} */ ([]));
   const [bookings, setBookings] = useState(/** @type {any[] | null} */ (null));
@@ -37,7 +38,7 @@ export default function Bookings() {
   const loadSetup = useCallback(async () => {
     if (!allowed) return;
     const [s, v, p, c] = await Promise.all([
-      supabase.from("booking_settings").select("is_open, hours, slot_minutes, notice_hours, days_ahead, intro").eq("business_id", business.id).maybeSingle(),
+      supabase.from("booking_settings").select("is_open, hours, slot_minutes, notice_hours, days_ahead, intro, evening_alert").eq("business_id", business.id).maybeSingle(),
       supabase.from("booking_services").select("id, name, minutes, price, description, is_active, sort_order").eq("business_id", business.id).order("sort_order").order("created_at"),
       supabase.from("booking_staff").select("person_id, public_name").eq("business_id", business.id).order("public_name"),
       supabase.from("booking_closed_days").select("day").eq("business_id", business.id).gte("day", nepalDay()).order("day"),
@@ -84,7 +85,11 @@ export default function Bookings() {
   const nameOf = (id) => people.find((p) => p.person_id === id)?.public_name ?? "";
   const today = nepalDay();
   const live = bookings?.filter((b) => b.status !== "declined" && b.status !== "cancelled").length ?? 0;
-  const card = (b) => <BookingCard key={b.id} booking={b} salon={business.name} people={people} who={nameOf(b.person_id)} isAdmin={isAdmin} onChanged={changed} />;
+  // Today and tomorrow: confirmed bookings still to come, with a phone number, are worth a reminder.
+  const toRemind = day === today || day === addDays(today, 1)
+    ? (bookings ?? []).filter((b) => b.status === "confirmed" && b.phone && new Date(b.starts_at) > new Date()) : [];
+  const reminded = toRemind.filter((b) => b.reminded_at).length;
+  const card = (b) => <BookingCard key={b.id} booking={b} salon={business.name} people={people} who={nameOf(b.person_id)} isAdmin={isAdmin} remind={toRemind.includes(b)} onReload={loadBookings} onChanged={changed} />;
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-6 pb-28">
@@ -144,6 +149,11 @@ export default function Bookings() {
               <AddBooking businessId={business.id} setup={setup} day={day < today ? today : day} onClose={() => setAdding(false)}
                 onAdded={(d) => { setAdding(false); if (d === day) changed(); else setDay(d); setAnswered(null); }} />
             )}
+            {toRemind.length > 0 && (
+              <p role="status" className="rounded-2xl bg-amber-100 p-4 text-sm text-amber-800">
+                <strong>{reminded} of {toRemind.length} reminded.</strong> Tap &quot;Remind on WhatsApp&quot; on each booking, then press send in WhatsApp.
+              </p>
+            )}
             {bookings === null && !error && <p className="text-sm text-slate-500">Loading...</p>}
             {bookings?.length === 0 && <p className="glass rounded-2xl p-5 text-sm text-slate-600">No bookings on this day.</p>}
             {bookings?.length > 0 && <ul className="space-y-3">{bookings.map(card)}</ul>}
@@ -154,7 +164,7 @@ export default function Bookings() {
   );
 }
 
-function BookingCard({ booking: b, salon, people, who, isAdmin, onChanged }) {
+function BookingCard({ booking: b, salon, people, who, isAdmin, remind, onReload, onChanged }) {
   const day = nepalDay(b.starts_at);
   const time = nepalTime(b.starts_at);
   const [moving, setMoving] = useState(false);
@@ -187,7 +197,7 @@ function BookingCard({ booking: b, salon, people, who, isAdmin, onChanged }) {
           <p className="text-sm text-slate-700">{b.service_name} · {servicePrice(b.price)}{who && ` · with ${who}`}</p>
           <p className="text-sm text-slate-600">{b.customer_name} <span className="text-xs text-slate-500">· no. {b.booking_no}{b.source === "team" && " · added by your team"}</span></p>
         </div>
-        <Badge tone={status.tone}>{status.name}</Badge>
+        <span className="flex flex-wrap gap-1.5">{remind && b.reminded_at && <Badge tone="info">Reminded</Badge>}<Badge tone={status.tone}>{status.name}</Badge></span>
       </div>
       {b.note && <p className="whitespace-pre-line text-sm text-slate-800">{b.note}</p>}
       {b.status === "new" && started && <p className="text-sm text-amber-800">This time has passed. Move it to a new time, or decline it.</p>}
@@ -230,7 +240,13 @@ function BookingCard({ booking: b, salon, people, who, isAdmin, onChanged }) {
         {contact && (
           <>
             <a className={secondary} href={contact.tel}><Phone className="h-4 w-4" /> {b.phone}</a>
-            {b.status !== "done" && b.status !== "no_show" && (
+            {remind && (
+              <a className={b.reminded_at ? secondary : primary} target="_blank" rel="noopener noreferrer" href={contact.whatsapp + "?text=" + encodeURIComponent(reminderMessage(b, salon))}
+                onClick={() => supabase.rpc("mark_booking_reminded", { p_id: b.id }).then(onReload)}>
+                <MessageCircle className="h-4 w-4" /> {b.reminded_at ? "Remind again" : "Remind on WhatsApp"}
+              </a>
+            )}
+            {b.status !== "done" && b.status !== "no_show" && !remind && (
               <a className={secondary} target="_blank" rel="noopener noreferrer" href={contact.whatsapp + "?text=" + encodeURIComponent(replyMessage(b, salon))}>
                 <MessageCircle className="h-4 w-4" /> {b.status === "new" ? "WhatsApp" : "Tell them on WhatsApp"}
               </a>

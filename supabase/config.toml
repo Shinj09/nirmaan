@@ -473,3 +473,11 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/notify-enquiry/deno.json"
 entrypoint = "./functions/notify-enquiry/index.ts"
+
+
+[functions.send-reminders]
+enabled = true
+# Called by the database clock without a login; claim_due_reminders() limits what a call can do (see index.ts).
+verify_jwt = false
+import_map = "./functions/send-reminders/deno.json"
+entrypoint = "./functions/send-reminders/index.ts"

@@ -122,6 +122,14 @@ export function replyMessage(booking, salon) {
   return `Namaste ${booking.customer_name}, sorry, ${salon} cannot take your booking for ${booking.service_name}, ${when}. Would another time suit you?`;
 }
 
+/** The reminder the salon sends the day before (or on the day). */
+export function reminderMessage(booking, salon, today = nepalDay()) {
+  const day = nepalDay(booking.starts_at);
+  const when = day === today ? "today" : day === addDays(today, 1) ? "tomorrow" : "on";
+  const date = when === "on" ? `on ${shortDay(day)}` : `${when}, ${shortDay(day)},`;
+  return `Namaste ${booking.customer_name}, a reminder of your booking at ${salon} ${date} at ${clock(nepalTime(booking.starts_at))}: ${booking.service_name}. If you cannot come, please tell us. Thank you!`;
+}
+
 /** @param {{code?: string, message?: string} | null | undefined} error */
 export function bookingError(error, fallback = "That did not work. Please try again.") {
   if (!error) return "";

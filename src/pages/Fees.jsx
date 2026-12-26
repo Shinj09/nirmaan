@@ -92,9 +92,60 @@ export default function Fees() {
       </div>
 
       {tab === "students" && <StudentList rows={rows} classes={school.classes} hasItems={items.length > 0} onOpen={(id) => setParams({ s: id })} onGo={(t) => setParams({ tab: t })} />}
+      {tab === "bill" && <FeeReminders businessId={business.id} />}
       {tab === "bill" && <BulkBills business={business} school={school} items={items} onDone={() => load()} />}
       {tab === "items" && <FeeItems business={business} classes={school.classes} items={items} onChanged={load} />}
     </div>
+  );
+}
+
+/** Off until the school switches it on: a reminder about a wrong bill would worry parents. */
+function FeeReminders({ businessId }) {
+  const [on, setOn] = useState(/** @type {boolean | null} */ (null));
+  const [exists, setExists] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    supabase.from("fee_settings").select("reminders_on").eq("business_id", businessId).maybeSingle().then(({ data, error: e }) => {
+      if (!live) return;
+      setExists(Boolean(data));
+      if (!e) setOn(Boolean(data?.reminders_on));
+    });
+    return () => {
+      live = false;
+    };
+  }, [businessId]);
+  if (on === null) return null;
+
+  async function toggle() {
+    if (!on && !window.confirm("Are your bills and payments up to date? Parents with unpaid bills will get reminders from this evening.")) return;
+    setBusy(true);
+    setError("");
+    const table = supabase.from("fee_settings");
+    const { data, error: e } = exists
+      ? await table.update({ reminders_on: !on, updated_at: new Date().toISOString() }).eq("business_id", businessId).select("business_id")
+      : await table.insert({ business_id: businessId, reminders_on: !on }).select("business_id");
+    setBusy(false);
+    if (e || !data?.length) return setError(feeError(e, "Not saved. Please try again."));
+    setExists(true);
+    setOn(!on);
+  }
+
+  return (
+    <section className="glass space-y-2 rounded-2xl p-5">
+      <label className="flex min-h-11 items-start gap-3">
+        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={on} disabled={busy} onChange={toggle} />
+        <span>
+          <span className="block font-semibold">Remind parents about fees</span>
+          <span className="block text-sm text-slate-600">
+            One phone alert up to 3 days before the due date, and one when a bill is 3 days late and still unpaid, between 6 and 9 pm.
+            Only parents who turned on alerts on their family page get them, so keep telling the others yourself.
+          </span>
+        </span>
+      </label>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    </section>
   );
 }
 
@@ -407,7 +458,7 @@ function BillForm({ business, personIds, classId, items, onSaved }) {
         <Field label="Period" hint="One bill per student per period, so the same period is never billed twice.">
           {(p) => <input {...p} maxLength={40} value={period} onChange={(e) => setPeriod(e.target.value)} className={fieldClass} required />}
         </Field>
-        <Field label="Due date (optional)" hint={dueOn ? formatBS(dueOn) : undefined}>
+        <Field label="Due date (optional)" hint={dueOn ? formatBS(dueOn) : "Parents get no reminder for a bill without a due date."}>
           {(p) => <input {...p} type="date" min={today} value={dueOn} onChange={(e) => setDueOn(e.target.value)} className={fieldClass} />}
         </Field>
       </div>

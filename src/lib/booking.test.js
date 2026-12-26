@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays, bookingError, checkBooking, checkService, clock, dayBounds, duration, hoursProblem, isSalon, nepalDay, nepalTime,
-  openDays, replyMessage, servicePrice, shortDay, suggestedHours,
+  openDays, replyMessage, servicePrice, shortDay, suggestedHours, reminderMessage,
 } from "./booking.js";
+
+describe("reminder message", () => {
+  const booking = { customer_name: "Sita", service_name: "Hair cut", starts_at: "2026-12-27T05:15:00Z" };
+  it("says tomorrow, today or the date, in Nepal time", () => {
+    expect(reminderMessage(booking, "Glow", "2026-12-26")).toBe("Namaste Sita, a reminder of your booking at Glow tomorrow, Sun 27 Dec, at 11:00 am: Hair cut. If you cannot come, please tell us. Thank you!");
+    expect(reminderMessage(booking, "Glow", "2026-12-27")).toContain("today, Sun 27 Dec, at 11:00 am");
+    expect(reminderMessage(booking, "Glow", "2026-12-20")).toContain("at Glow on Sun 27 Dec at 11:00 am");
+  });
+});
 
 describe("booking helpers", () => {
   it("knows which businesses are salons", () => {

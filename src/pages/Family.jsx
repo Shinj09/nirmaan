@@ -11,6 +11,7 @@ import { BS_MONTHS, bsMonthDays, formatBS, formatBoth, shiftBSMonth, toBS } from
 import { badgeText, chatError } from "../lib/chat.js";
 import ChatThread from "../components/chat/ChatThread.jsx";
 import { balanceInfo } from "../lib/fees.js";
+import AlertsCard from "../components/app/AlertsCard.jsx";
 import FeeStatement from "../components/fees/FeeStatement.jsx";
 import { LogoMark, LogoWords } from "../components/ui/Logo.jsx";
 
@@ -426,6 +427,7 @@ export default function Family() {
             </div>
             {adding && <ConnectChild onCancel={() => setAdding(false)} onConnected={(id) => { setAdding(false); load(id); }} />}
             <FeesCard key={child.person_id} child={child} />
+            <AlertsCard key={child.business_id} businessId={child.business_id} parent />
 
             <nav className="grid grid-cols-5 gap-1 rounded-2xl bg-sage-100 p-1" aria-label="Sections">
               {TABS.map((t) => {

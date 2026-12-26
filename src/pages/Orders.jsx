@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import AlertsCard from "../components/app/AlertsCard.jsx";
 import { NEEDS_YOU, ORDER_STATUS } from "../lib/payments.js";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -229,9 +230,9 @@ export default function Orders() {
           </p>
         </div>
         <p className="text-xs text-slate-500">
-          Keep this page open with the screen awake. Phones can pause pages in the background, so the WhatsApp message
-          from the customer is still your most reliable alert.
+          Sound alerts need this page open with the screen awake. Alerts on this device also work when NIRMAAN is closed.
         </p>
+        <AlertsCard businessId={business.id} />
 
         <div className="flex flex-wrap gap-2">
           {tabs.map(([key, label]) => (
