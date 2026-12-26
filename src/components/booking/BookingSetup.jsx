@@ -34,6 +34,7 @@ export default function BookingSetup({ business, setup, onSaved }) {
       <OpenOrClosed business={business} setup={setup} onSaved={onSaved} />
       <Services businessId={business.id} services={setup.services} onSaved={onSaved} />
       <Hours businessId={business.id} settings={setup.settings} onSaved={onSaved} />
+      {setup.settings && <Reminders businessId={business.id} on={setup.settings.evening_alert} onSaved={onSaved} />}
       <Staff businessId={business.id} staff={setup.staff} onSaved={onSaved} />
       <ClosedDays businessId={business.id} days={setup.closedDays} onSaved={onSaved} />
     </div>
@@ -81,6 +82,24 @@ function OpenOrClosed({ business, setup, onSaved }) {
         onClick={() => save(supabase.from("booking_settings").update({ is_open: !open, updated_at: new Date().toISOString() }).eq("business_id", business.id))}>
         {open ? "Close online booking" : "Open online booking"}
       </button>
+    </section>
+  );
+}
+
+function Reminders({ businessId, on, onSaved }) {
+  const { busy, error, save } = useSave(onSaved);
+  return (
+    <section className={box}>
+      <h2 className="font-semibold">Evening reminder</h2>
+      <label className="flex min-h-11 items-start gap-3">
+        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={on} disabled={busy}
+          onChange={() => save(supabase.from("booking_settings").update({ evening_alert: !on }).eq("business_id", businessId))} />
+        <span className="text-sm text-slate-600">
+          After 6 pm, alert our team about tomorrow&apos;s confirmed bookings, so you can remind each customer on WhatsApp with one tap.
+          Only devices with alerts turned on (on the Bookings page) get it. Customers get nothing until you send it.
+        </span>
+      </label>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </section>
   );
 }

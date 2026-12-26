@@ -5,10 +5,21 @@ import { alertStatus, turnOffAlerts, turnOnAlerts } from "../../lib/pushAlerts.j
 
 const IOS = typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
 
-// "Alerts on this device": a phone or computer notification for every new enquiry or booking request,
+// "Alerts on this device": a phone or computer notification for the team (new enquiries, orders and booking requests,
+// and a salon's evening reminder) or, on the family page, for a parent (school fee reminders),
 // even when NIRMAAN is closed. Each device is turned on separately.
-/** @param {{ businessId: string }} props */
-export default function AlertsCard({ businessId }) {
+const TEAM = {
+  off: "Get a notification on this phone or computer for every new enquiry, order or booking request, even when NIRMAAN is closed.",
+  on: "This device gets a notification for every new enquiry, order or booking request.",
+};
+const PARENT = {
+  off: "Get a reminder on this phone before school fees are due and when they are late, if your child's school sends them.",
+  on: "This device gets fee reminders, if your child's school sends them.",
+};
+
+/** @param {{ businessId: string, parent?: boolean }} props */
+export default function AlertsCard({ businessId, parent = false }) {
+  const words = parent ? PARENT : TEAM;
   const [status, setStatus] = useState("loading");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -42,8 +53,7 @@ export default function AlertsCard({ businessId }) {
   if (status === "loading") return null;
   const isOn = status === "on";
 
-  let text = "Get a notification on this phone or computer for every new enquiry or booking request, even when NIRMAAN is closed.";
-  if (isOn) text = "This device gets a notification for every new enquiry or booking request.";
+  let text = isOn ? words.on : words.off;
   if (status === "blocked") text = "Notifications are blocked for this site. Allow them in your browser's site settings, then reload.";
   if (status === "unsupported")
     text = IOS
@@ -51,7 +61,7 @@ export default function AlertsCard({ businessId }) {
       : "This browser cannot show notifications. Try Chrome on your phone or computer.";
 
   return (
-    <section className="glass-card flex flex-wrap items-center gap-4 rounded-2xl p-4" aria-label="Enquiry alerts">
+    <section className="glass-card flex flex-wrap items-center gap-4 rounded-2xl p-4" aria-label="Alerts on this device">
       <span className={"flex h-10 w-10 items-center justify-center rounded-xl " + (isOn ? "bg-forest-900 text-white" : "bg-slate-100 text-slate-600")}>
         {isOn ? <BellRing className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
       </span>
