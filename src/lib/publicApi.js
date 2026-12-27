@@ -4,15 +4,26 @@
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
+/** The answer index.html already asked for, if any. Each one is used once, so a later call is always fresh. */
+function early(key) {
+  const calls = /** @type {any} */ (window).earlyCalls;
+  const call = calls?.[key];
+  if (call) delete calls[key];
+  return call;
+}
+
 /** @param {string} path @param {unknown} body */
 async function post(path, body) {
   if (!url || !anonKey) return { data: null, error: { message: "Not configured." } };
   try {
-    const res = await fetch(`${url}${path}`, {
+    const payload = JSON.stringify(body);
+    const ask = () => fetch(`${url}${path}`, {
       method: "POST",
       headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: payload,
     });
+    const started = early(path + payload);
+    const res = started ? await started.catch(ask) : await ask();
     const text = await res.text();
     const json = text ? JSON.parse(text) : null;
     if (!res.ok) return { data: null, error: { message: String(json?.message || "Request failed.") } };
