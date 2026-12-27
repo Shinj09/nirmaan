@@ -75,7 +75,7 @@ describe("SiteRenderer item list with search", () => {
 
   it("finds items by name or brand, and offers a way back when nothing matches", () => {
     render(<SiteRenderer site={siteWith([{ type: "hero", heading: "Hi" }, grid()])} products={ITEMS} />);
-    const box = screen.getByRole("searchbox");
+    const box = screen.getByRole("searchbox", { name: "Search Shop all" });
     fireEvent.change(box, { target: { value: "juice" } });
     expect(screen.getByText("Mango Juice")).toBeInTheDocument();
     expect(screen.queryByText("Steam Momo")).toBeNull();
@@ -100,7 +100,7 @@ describe("SiteRenderer item list with search", () => {
 
   it("leaves out the search box and category buttons when the owner turns them off", () => {
     render(<SiteRenderer site={siteWith([{ type: "hero", heading: "Hi" }, grid({ search: false, filters: false })])} products={ITEMS} />);
-    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Search Shop all" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Categories" })).toBeNull();
   });
 

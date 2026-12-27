@@ -82,15 +82,15 @@ export default function PaymentCard({ business, role }) {
       {state === "failed" && <p className="mt-2 text-sm text-red-600">Could not load your payment options. Please reload the page.</p>}
       {state === "ready" && !owner && (
         <p className="mt-2 text-sm text-slate-600">
-          Customers can pay by {[form.cod_on && "cash on delivery", form.qr_on && "QR before you prepare the order"].filter(Boolean).join(" or ")}. Only the owner can change this.
+          Customers can pay by {[form.cod_on && "agreeing with you on WhatsApp", form.qr_on && "QR before you prepare the order"].filter(Boolean).join(" or ")}. Only the owner can change this.
         </p>
       )}
       {state === "ready" && owner && (
         <form onSubmit={save} className="mt-3 space-y-5">
-          <p className="text-sm text-slate-600">To stop fake orders, turn on &quot;Pay first&quot; and turn off cash on delivery.</p>
+          <p className="text-sm text-slate-600">Every website order waits until you or your staff mark it paid. Only then is it confirmed.</p>
           <label className="flex min-h-11 items-start gap-3">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={form.cod_on} onChange={(e) => set({ cod_on: e.target.checked })} />
-            <span><span className="block text-sm font-medium">Cash on delivery</span><span className="block text-xs text-slate-500">The order reaches you straight away, unpaid.</span></span>
+            <span><span className="block text-sm font-medium">Order on WhatsApp</span><span className="block text-xs text-slate-500">The customer sends you the order on WhatsApp. Once you agree, mark it paid.</span></span>
           </label>
           <label className="flex min-h-11 items-start gap-3">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={form.qr_on} onChange={(e) => set({ qr_on: e.target.checked })} />

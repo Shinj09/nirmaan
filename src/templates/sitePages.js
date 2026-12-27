@@ -49,14 +49,17 @@ const ANCHORS = {
   gallery: "#gallery", faq: "#faq", hours: "#hours", enquiry: "#enquire", contact: "#contact", steps: "#process", testimonials: "#reviews",
 };
 
+/** Where a section can be jumped to ("#faq"), or "" when it has no such place. */
+export const anchorOf = (section) => ANCHORS[section.type] ?? "";
+
 /** The page that has the section a "#link" jumps to: the current page when it is there, otherwise the first one. Null when no page has it. */
 export function pageWithAnchor(site, anchor, current, products = []) {
   if (anchor.startsWith("#page/")) {
     const slug = anchor.slice(6);
     return pageList(site).some((p) => p.slug === slug) ? slug : HOME;
   }
-  // "#menu-group-2" is a category inside the item list.
-  const wanted = anchor.startsWith("#menu") ? "#menu" : anchor;
+  // "#menu-group-2" is a category and "#item-..." one item inside the item list.
+  const wanted = anchor.startsWith("#menu") || anchor.startsWith("#item-") ? "#menu" : anchor;
   const on = site.sections.filter((s) => ANCHORS[s.type] === wanted && sectionShows(s, products)).map(pageOf);
   // Items without an item-list section of their own are drawn on Home.
   if (wanted === "#menu" && products.length > 0 && !site.sections.some((s) => s.type === "productGrid")) on.push(HOME);

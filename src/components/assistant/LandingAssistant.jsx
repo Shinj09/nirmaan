@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { MessageCircle, Send, X } from "lucide-react";
+import { Send, X } from "lucide-react";
+import AiMonkey from "../ui/AiMonkey.jsx";
 import { supabase } from "../../lib/supabase.js";
 
 const GREETING = "Hi! Ask me anything about NIRMAAN: what it does, what it costs, or how to start.";
@@ -89,8 +90,9 @@ export default function LandingAssistant() {
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 300, damping: 28 }}
           >
-            <div className="flex items-center justify-between bg-forest-900 px-5 py-4 text-white">
-              <div>
+            <div className="flex items-center gap-3 bg-forest-900 px-4 py-3 text-white">
+              <span className="rounded-full bg-amber-100 p-1.5"><AiMonkey className="block h-12 w-12" mood={busy ? "thinking" : input ? "typing" : "idle"} look={(input.length % 32) / 32} /></span>
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold">Ask NIRMAAN</p>
                 <p className="text-xs text-sage-200">AI assistant. It can make mistakes.</p>
               </div>
@@ -166,7 +168,7 @@ export default function LandingAssistant() {
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.96 }}
       >
-        <MessageCircle className="h-5 w-5 text-amber-400" />
+        <AiMonkey className="-my-2 h-10 w-10" />
         <span className="hidden sm:inline">Ask NIRMAAN</span>
       </motion.button>
     </>

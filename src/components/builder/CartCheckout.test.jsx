@@ -14,9 +14,9 @@ function fill() {
 }
 
 describe("CartCheckout payment", () => {
-  it("is cash on delivery when nothing is set up", () => {
+  it("goes to WhatsApp when nothing is set up", () => {
     open(undefined);
-    expect(screen.getByText("Payment: cash on delivery")).toBeInTheDocument();
+    expect(screen.getByText(/The store confirms your order there/)).toBeInTheDocument();
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
@@ -31,8 +31,8 @@ describe("CartCheckout payment", () => {
   it("lets the customer choose when the shop offers both", async () => {
     const place = open({ cod: true, qr: true });
     fill();
-    fireEvent.click(screen.getByRole("radio", { name: "Cash on delivery" }));
-    fireEvent.click(screen.getByRole("button", { name: /Place order/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Agree with the store on WhatsApp" }));
+    fireEvent.click(screen.getByRole("button", { name: /Continue to WhatsApp/ }));
     await waitFor(() => expect(place).toHaveBeenCalledWith(expect.objectContaining({ payment: "cod" })));
   });
 });

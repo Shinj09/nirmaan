@@ -80,3 +80,8 @@ export const digits = (s) => (s || "").replace(/[^0-9+]/g, "");
 
 export const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 export const PHONE_RE = /^[0-9+ -]{7,20}$/;
+
+/** A price as visitors see it. */
+export function formatPrice(p) {
+  return "Rs. " + Number(p).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}

@@ -157,7 +157,7 @@ export default function Orders() {
   }
 
   async function setStatus(order, status) {
-    if (status === "cancelled" && !window.confirm("Cancel order #" + order.order_no + "?" + (order.payment_method === "qr" ? " If the customer paid, you must send the money back yourself." : ""))) return;
+    if (status === "cancelled" && !window.confirm("Cancel order #" + order.order_no + "?" + (order.payment_method !== "cod" ? " If the customer paid, you must send the money back yourself." : ""))) return;
     setBusyId(order.id);
     const { error } = await supabase
       .from("orders")
@@ -181,7 +181,7 @@ export default function Orders() {
 
   async function answerPayment(order, received) {
     const ask = received
-      ? "Did you see " + money(order.total) + " arrive in your own payment app? This confirms order #" + order.order_no + " and cannot be undone."
+      ? (order.payment_method === "whatsapp" ? "Did you agree with the customer and settle " + money(order.total) + "?" : "Did you see " + money(order.total) + " arrive in your own payment app?") + " This confirms order #" + order.order_no + " and cannot be undone."
       : "Tell the customer that you could not find this payment?";
     if (!window.confirm(ask)) return;
     setBusyId(order.id);
@@ -210,7 +210,7 @@ export default function Orders() {
 
   const tabs = [
     ["active", "Active"],
-    ["unpaid", "Not paid" + (unpaid.length ? " (" + unpaid.length + ")" : "")],
+    ["unpaid", "Waiting" + (unpaid.length ? " (" + unpaid.length + ")" : "")],
     ["done", "Completed"],
     ["all", "All"],
   ];
@@ -264,7 +264,7 @@ export default function Orders() {
 
         {filter === "unpaid" && (
           <p className="text-sm text-slate-600">
-            These customers have not sent a transaction number. Do not prepare these orders. The payment page closes after 48 hours.
+            Not confirmed. Do not prepare these orders until the payment is in your account, or until you agreed on WhatsApp. Then mark them paid. They close by themselves after 48 hours, or after 2 hours when they keep counted sizes.
           </p>
         )}
         {message && <p className="text-sm text-red-600">{message}</p>}
@@ -300,7 +300,7 @@ export default function Orders() {
                 </li>
               ))}
               <li className="flex justify-between font-bold border-t pt-2">
-                <span>Total ({o.payment_method === "qr" ? (o.paid_at ? "paid by QR" : "QR, not confirmed") : "cash on delivery"})</span>
+                <span>Total ({o.payment_method === "cod" ? "cash on delivery" : (o.payment_method === "qr" ? "QR, " : "WhatsApp, ") + (o.paid_at ? "marked paid" : "not paid")})</span>
                 <span>{money(o.total)}</span>
               </li>
             </ul>
@@ -314,7 +314,7 @@ export default function Orders() {
             {(o.status === "payment_check" || o.status === "awaiting_payment") && (
               <div className="flex flex-wrap gap-3">
                 <button disabled={busyId === o.id} onClick={() => answerPayment(o, true)} className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50">
-                  Money received
+                  Mark as paid
                 </button>
                 {o.status === "payment_check" && (
                   <button disabled={busyId === o.id} onClick={() => answerPayment(o, false)} className="min-h-11 rounded-md border px-4 py-2 text-sm disabled:opacity-50">

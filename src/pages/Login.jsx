@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { Mail, Lock } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -10,6 +10,7 @@ import { Stagger, Item } from "../components/ui/motion.jsx";
 
 export default function Login() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { user, loading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,6 +37,7 @@ export default function Login() {
     >
       <form onSubmit={handleSubmit}>
         <Stagger className="space-y-4">
+          {params.get("deleted") === "1" && <Item><p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">Your account is deleted. Thank you for trying NIRMAAN.</p></Item>}
           <Item><Field icon={Mail} type="email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Item>
           <Item><Field icon={Lock} type="password" placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Item>
           <Item className="-my-2 text-right">

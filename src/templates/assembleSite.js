@@ -196,6 +196,7 @@ export function assemble(site, business, existing, preset = "", { firstBuild = f
       whatsapp: wa,
       email: links.email,
       address: clip(business.location, 200),
+      mapUrl: existing?.contact?.mapUrl || "",
       facebook: links.facebook,
       instagram: links.instagram,
       tiktok: links.tiktok,

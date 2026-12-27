@@ -27,7 +27,7 @@ describe("Sizes and colours on a website", () => {
     fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Test" } });
     fireEvent.change(screen.getByPlaceholderText(/Phone number/), { target: { value: "9800000001" } });
     fireEvent.change(screen.getByPlaceholderText("Delivery address"), { target: { value: "Test Street" } });
-    press(/Place order/);
+    press(/Continue to WhatsApp/);
     await waitFor(() => expect(place).toHaveBeenCalledWith(expect.objectContaining({ items: [{ product_id: "p1", quantity: 2, variant_id: "m-red" }] })));
   });
 

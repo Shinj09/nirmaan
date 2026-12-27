@@ -9,7 +9,7 @@ import { navGroupsFor } from "../app/nav.js";
 import { itemWords } from "../../templates/industries.js";
 import { isSchool } from "../../lib/people.js";
 import { prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
-import AiOrb from "../ui/AiOrb.jsx";
+import AiMonkey from "../ui/AiMonkey.jsx";
 
 const rs = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const field = "w-full rounded-lg border border-sage-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-forest-700";
@@ -233,7 +233,7 @@ export default function AssistantPanel({ business, role, side = "right", onClose
       }
     >
       <header className="flex items-center gap-2.5 border-b border-black/5 px-4 py-3">
-        <AiOrb className="h-7 w-7" busy={busy} />
+        <AiMonkey className="h-14 w-14" mood={busy ? "thinking" : input ? "typing" : "idle"} look={(input.length % 40) / 40} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-tight">NIRMAAN Assistant</p>
           <p className="truncate text-xs text-slate-500">{business.name} · asks before changing anything</p>

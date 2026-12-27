@@ -8,6 +8,7 @@ const Login = lazy(() => import("./pages/Login.jsx"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword.jsx"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 const Register = lazy(() => import("./pages/Register.jsx"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount.jsx"));
 const Privacy = lazy(() => import("./pages/Privacy.jsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
@@ -51,6 +52,8 @@ export default function AuthedApp() {
 
         {/* Parents and guardians: their own simple layout, no business sidebar */}
         <Route path="/family" element={<ProtectedRoute><Family /></ProtectedRoute>} />
+
+        <Route path="/delete-account" element={<ProtectedRoute><DeleteAccount /></ProtectedRoute>} />
 
         {/* Everything below needs a login and shares the sidebar layout */}
         <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>

@@ -24,7 +24,8 @@ export default function Privacy() {
           <h2 className="font-semibold text-base">What we collect when you place an order</h2>
           <p>
             Your name, phone number, delivery address, an optional note, and the items and total of your order. We do not
-            collect card or bank details. You pay cash on delivery, or pay the store directly with its own payment QR. For a QR
+            collect card or bank details. You agree on payment with the store on WhatsApp, or pay the store directly with its own payment QR. To stop fake
+            orders we keep a scrambled form of your internet address for about 2 days. For a QR
             payment we keep the transaction number you type, so the store can find your payment. Your order has a secret
             link: anyone who has it can see the items, total and status, but not your name, phone number or address.
           </p>
@@ -133,6 +134,14 @@ export default function Privacy() {
             We keep the last 30 published versions of your website so you can go back to one. A preview link shows your
             unpublished draft to anyone who has the link until you switch it off, and asks search engines not to list it.
           </p>
+          <p>
+            <strong>Official details and your phone.</strong> You can save your registered name, registration, PAN and
+            licence numbers, address and a contact person, to have them ready for a payment company. Only the
+            business&apos;s owner and admins can see them. Your website shows the official details only if you switch
+            that on, and never shows the contact person. Your own phone number is seen only by you. We do not ask for
+            citizenship numbers or photos of identity papers. If you tap &quot;use this place&quot; for the map, your
+            phone&apos;s location at that moment becomes your business&apos;s place on its public website.
+          </p>
         </section>
 
         <section className="space-y-2">
@@ -142,6 +151,14 @@ export default function Privacy() {
             run their business or school. You can ask them to delete your details. Some records stay by design: the app
             does not let anyone delete a school&apos;s bills and payments, which are its money history, and the sender
             of a chat message can delete it only within 10 minutes.
+          </p>
+          <p>
+            <strong>Deleting your account.</strong> You can <Link to="/delete-account" className="underline">delete your
+            NIRMAAN account</Link> yourself at any time. That removes your login, your name, your phone alerts and the chat
+            messages and photos you sent. If you own a store or school here, all of it goes too: the website, orders,
+            bookings, people, fees and photos. Records that a store or school you do not own keeps for itself, such as a
+            fee receipt or its staff list, stay with that store or school. Safety copies of the database can keep deleted
+            data until those copies are replaced.
           </p>
         </section>
 

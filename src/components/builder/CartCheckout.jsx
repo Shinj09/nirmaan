@@ -50,7 +50,7 @@ export default function CartCheckout({
     <motion.div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <motion.div className="bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-4 text-slate-900" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold">{done ? "Order placed" : "Your order"}</h2>
+          <h2 className="text-xl font-bold">{done ? "Order sent" : "Your order"}</h2>
           <button onClick={onClose} aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
 
@@ -58,7 +58,7 @@ export default function CartCheckout({
           <div className="space-y-4">
             <p>
               Thank you! Your order number is <b>#{done.orderNo}</b>. The total is{" "}
-              <b>{money(done.total)}</b>, paid by cash on delivery. The store will contact you to confirm.
+              <b>{money(done.total)}</b>. It is not confirmed yet: the store will contact you first.
             </p>
             {waLink && (
               <a
@@ -110,7 +110,7 @@ export default function CartCheckout({
             {payments.cod && payments.qr ? (
               <fieldset className="space-y-2">
                 <legend className="mb-1 text-sm font-medium">Payment</legend>
-                {[["qr", "Pay now with QR"], ["cod", "Cash on delivery"]].map(([value, label]) => (
+                {[["qr", "Pay now with QR"], ["cod", "Agree with the store on WhatsApp"]].map(([value, label]) => (
                   <label key={value} className="flex min-h-11 items-center gap-3 rounded-md border px-3 text-sm">
                     <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} />
                     {label}
@@ -118,7 +118,7 @@ export default function CartCheckout({
                 ))}
               </fieldset>
             ) : (
-              <p className="text-sm text-slate-600">{payments.qr ? "Payment: pay now with QR. The next page shows the store's QR." : "Payment: cash on delivery"}</p>
+              <p className="text-sm text-slate-600">{payments.qr ? "Payment: pay now with QR. The next page shows the store's QR." : "The next page opens WhatsApp. The store confirms your order there."}</p>
             )}
             <p className="text-xs text-slate-500">
               By placing this order you agree that the store may use your name, phone number and address to deliver it
@@ -131,7 +131,7 @@ export default function CartCheckout({
               style={{ backgroundColor: theme.primaryColor, color: theme.onPrimary || "#ffffff" }}
               className="w-full rounded-md py-3 font-semibold disabled:opacity-50"
             >
-              {busy ? "Placing order..." : (payment === "qr" ? "Continue to payment · " : "Place order · ") + money(total)}
+              {busy ? "Please wait..." : (payment === "qr" ? "Continue to payment · " : "Continue to WhatsApp · ") + money(total)}
             </button>
           </form>
         )}

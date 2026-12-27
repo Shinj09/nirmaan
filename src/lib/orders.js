@@ -11,8 +11,8 @@ export function whyKept(order) {
   return "";
 }
 
-/** A cancelled order can be opened again, except a QR order whose money never came. */
-export const canReopen = (order) => order.status === "cancelled" && (order.payment_method !== "qr" || Boolean(order.paid_at));
+/** A cancelled order can be opened again, except one that nobody marked paid. Old cash on delivery orders had no such step. */
+export const canReopen = (order) => order.status === "cancelled" && (order.payment_method === "cod" || Boolean(order.paid_at));
 
 /** The lines of an order as the editor holds them. */
 export const toLines = (order) =>

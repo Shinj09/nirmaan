@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isMapUrl } from "./mapLink.js";
 import { isSocialUrl } from "./social.js";
 import { ENQUIRY_KINDS, INDUSTRY_IDS } from "./industries.js";
 import { LAYOUT_DEFAULTS, LAYOUT_IDS } from "./siteLayout.js";
@@ -242,6 +243,8 @@ export const siteSchema = z.object({
     whatsapp: z.string().max(30).default(""),
     email: z.string().max(100).default(""),
     address: z.string().max(200).default(""),
+    // The exact place on Google Maps (mapLink.js).
+    mapUrl: z.string().max(600).refine((v) => v === "" || isMapUrl(v), "Use a Google Maps link").default(""),
     facebook: social("facebook"),
     instagram: social("instagram"),
     tiktok: social("tiktok"),

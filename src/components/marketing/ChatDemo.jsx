@@ -8,8 +8,8 @@ const SCRIPTS = {
       { role: "customer", text: "Do you have chicken momo?" },
       { role: "ai", text: "Yes! Chicken momo is Rs. 180 for a plate. Would you like to order?" },
       { role: "customer", text: "Yes, 2 plates please. Deliver to Ratnanagar." },
-      { role: "ai", text: "Done! 2 plates of chicken momo, Rs. 360, cash on delivery. I have sent your order to the cafe." },
-      { role: "order", title: "Order #1042", detail: "2 x Chicken momo · Rs. 360 · Cash on delivery" },
+      { role: "ai", text: "Done! 2 plates of chicken momo, Rs. 360. The cafe confirms your order once it is paid." },
+      { role: "order", title: "Order #1042", detail: "2 x Chicken momo · Rs. 360 · Waiting for payment" },
     ],
   },
   ne: {

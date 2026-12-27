@@ -37,7 +37,7 @@ const INDUSTRIES = [
       "Find my size: customers type their measurements and your own size chart suggests a size",
       "Was-prices shown crossed out, brand names, and New, Best seller or Limited badges",
       "Item search, category tiles and an offer banner you can add to your website",
-      "Cart and checkout with cash on delivery, or payment first with the shop's own QR",
+      "Checkout by the shop's own payment QR or on WhatsApp: an order counts only once your team marks it paid",
       "An orders page: confirm, then move each order from preparing to delivered",
       "A sound alert for new orders, which you turn on when you open the orders page",
       "Customers can also send their order to your WhatsApp",
