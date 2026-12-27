@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import AlertsCard from "../components/app/AlertsCard.jsx";
+import OrderEditor from "../components/orders/OrderEditor.jsx";
 import { NEEDS_YOU, ORDER_STATUS } from "../lib/payments.js";
+import { canReopen, whyKept } from "../lib/orders.js";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -38,6 +40,8 @@ function playBeep(ctx) {
 export default function Orders() {
   const { user } = useAuth();
   const [business, setBusiness] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [orders, setOrders] = useState([]);
   const [unpaid, setUnpaid] = useState([]);
   const [filter, setFilter] = useState("active");
@@ -93,13 +97,14 @@ export default function Orders() {
     async function load() {
       const { data, error } = await supabase
         .from("memberships")
-        .select("businesses(*)")
+        .select("role, businesses(*)")
         .eq("user_id", user.id)
         .limit(1);
       if (error) {
         setMessage("Error: " + error.message);
       } else if (data.length > 0 && data[0].businesses) {
         setBusiness(data[0].businesses);
+        setIsAdmin(data[0].role === "owner" || data[0].role === "admin");
         await loadOrders(data[0].businesses.id);
       }
       setLoading(false);
@@ -160,6 +165,17 @@ export default function Orders() {
       .eq("id", order.id);
     setBusyId(null);
     if (error) return setMessage("Error: " + error.message);
+    await loadOrders(business.id);
+  }
+
+  async function remove(order) {
+    const kept = whyKept(order);
+    if (kept) return window.alert(kept);
+    if (!window.confirm("Delete order #" + order.order_no + " of " + order.customer_name + " for good? Use this for fake orders and mistakes. It cannot be undone.")) return;
+    setBusyId(order.id);
+    const { error } = await supabase.rpc("delete_order", { p_order: order.id });
+    setBusyId(null);
+    if (error) return setMessage("Error: " + (error.code === "PGRST202" ? "Deleting orders is not on the server yet." : error.message));
     await loadOrders(business.id);
   }
 
@@ -327,6 +343,17 @@ export default function Orders() {
                 >
                   Cancel
                 </button>
+              </div>
+            )}
+
+            {editingId === o.id ? (
+              <OrderEditor order={o} onClose={() => setEditingId(null)} onSaved={() => { setEditingId(null); loadOrders(business.id); }} />
+            ) : (
+              <div className="flex flex-wrap gap-x-5 border-t pt-1 text-sm">
+                {isAdmin && o.status !== "cancelled" && <button onClick={() => setEditingId(o.id)} className="min-h-11 underline">Edit</button>}
+                {o.status === "delivered" && <button disabled={busyId === o.id} onClick={() => setStatus(o, "cancelled")} className="min-h-11 underline disabled:opacity-50">Cancel</button>}
+                {canReopen(o) && <button disabled={busyId === o.id} onClick={() => setStatus(o, "confirmed")} className="min-h-11 underline disabled:opacity-50">Open again</button>}
+                {isAdmin && <button disabled={busyId === o.id} onClick={() => remove(o)} className="min-h-11 text-red-600 underline disabled:opacity-50">Delete</button>}
               </div>
             )}
           </section>
