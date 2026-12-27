@@ -426,8 +426,8 @@ export default function Family() {
               )}
             </div>
             {adding && <ConnectChild onCancel={() => setAdding(false)} onConnected={(id) => { setAdding(false); load(id); }} />}
-            <FeesCard key={child.person_id} child={child} />
-            <AlertsCard key={child.business_id} businessId={child.business_id} parent />
+            <FeesCard key={"fees-" + child.person_id} child={child} />
+            <AlertsCard key={"alerts-" + child.business_id} businessId={child.business_id} parent />
 
             <nav className="grid grid-cols-5 gap-1 rounded-2xl bg-sage-100 p-1" aria-label="Sections">
               {TABS.map((t) => {
@@ -445,11 +445,11 @@ export default function Family() {
               })}
             </nav>
 
-            {tab === "attendance" && <AttendanceTab key={child.person_id} child={child} />}
+            {tab === "attendance" && <AttendanceTab key={"attendance-" + child.person_id} child={child} />}
             {tab === "marks" && <MarksTab child={child} />}
             {tab === "notices" && <NoticesTab child={child} />}
             {tab === "calendar" && <CalendarTab child={child} />}
-            {tab === "messages" && user && <MessagesTab key={child.person_id} child={child} userId={user.id} onRead={loadUnread} />}
+            {tab === "messages" && user && <MessagesTab key={"messages-" + child.person_id} child={child} userId={user.id} onRead={loadUnread} />}
           </>
         )}
       </main>
