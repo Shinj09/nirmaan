@@ -40,4 +40,22 @@ describe("publicApi", () => {
     await publicRpc("../auth/v1/admin", {});
     expect(f.mock.calls[0][0]).toBe("https://example.test/rest/v1/rpc/..%2Fauth%2Fv1%2Fadmin");
   });
+
+  it("uses an answer index.html already asked for once, then asks again", async () => {
+    const f = fakeFetch(200, "fresh");
+    const key = '/rest/v1/rpc/get_public_site{"p_slug":"shop"}';
+    vi.stubGlobal("earlyCalls", { [key]: Promise.resolve({ ok: true, status: 200, text: async () => '"early"' }) });
+    expect((await publicRpc("get_public_site", { p_slug: "other" })).data).toBe("fresh");
+    expect((await publicRpc("get_public_site", { p_slug: "shop" })).data).toBe("early");
+    expect((await publicRpc("get_public_site", { p_slug: "shop" })).data).toBe("fresh");
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again when the early call failed", async () => {
+    fakeFetch(200, "fresh");
+    const failed = Promise.reject(new Error("offline"));
+    failed.catch(() => {});
+    vi.stubGlobal("earlyCalls", { '/rest/v1/rpc/get_public_site{"p_slug":"shop"}': failed });
+    expect((await publicRpc("get_public_site", { p_slug: "shop" })).data).toBe("fresh");
+  });
 });

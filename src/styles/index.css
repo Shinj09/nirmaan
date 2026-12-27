@@ -321,24 +321,11 @@ body {
   background-attachment: fixed;
 }
 
-/* ---------- AI orb (src/components/ui/AiOrb.jsx) ---------- */
-@keyframes ai-ring {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes ai-breathe {
-  0%, 100% { transform: scale(0.85); opacity: 0.7; }
-  50% { transform: scale(1.08); opacity: 1; }
-}
-@keyframes ai-ripple {
-  0% { transform: scale(1); opacity: 0.7; }
-  100% { transform: scale(1.9); opacity: 0; }
-}
-@keyframes ai-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(0.95); }
-}
+/* The checkout window of a business website: a fade and a short rise, without the animation library. */
+@keyframes site-fade { from { opacity: 0; } }
+@keyframes site-rise { from { opacity: 0; transform: translateY(60px); } }
+.site-fade { animation: site-fade 0.2s ease-out; }
+.site-rise { animation: site-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* The AI prompt box: a quiet edge on focus; while the AI works, a soft light slowly travels round it. */
 @property --ai-angle {

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { motion } from "motion/react";
 import { X, Minus, Plus } from "lucide-react";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -47,8 +46,8 @@ export default function CartCheckout({
   }
 
   return (
-    <motion.div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-      <motion.div className="bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-4 text-slate-900" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
+    <div className="site-fade fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center">
+      <div className="site-rise bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-4 text-slate-900">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">{done ? "Order sent" : "Your order"}</h2>
           <button onClick={onClose} aria-label="Close"><X className="w-5 h-5" /></button>
@@ -135,7 +134,7 @@ export default function CartCheckout({
             </button>
           </form>
         )}
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

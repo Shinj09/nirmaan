@@ -19,6 +19,20 @@
         window.installOffer = e;
         window.dispatchEvent(new Event("installoffer"));
       });
+      // A business website: ask for its content now, while the app's own code is still downloading (used once by src/lib/publicApi.js).
+      try {
+        var shop = /^\/s\/([^/]+)(\/(?!apply$|book$)[^/]+)?\/?$/.exec(location.pathname);
+        var api = "%VITE_SUPABASE_URL%", key = "%VITE_SUPABASE_ANON_KEY%";
+        if (shop && /^https?:/.test(api)) {
+          window.earlyCalls = {};
+          ["get_public_site", "get_public_products", "payment_options"].forEach(function (name) {
+            var body = JSON.stringify({ p_slug: decodeURIComponent(shop[1]) });
+            var call = fetch(api + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: body });
+            call.catch(function () {});
+            window.earlyCalls["/rest/v1/rpc/" + name + body] = call;
+          });
+        }
+      } catch (e) {}
       // Apply the saved dashboard theme before anything is drawn (see src/lib/appearance.js).
       try {
         var a = JSON.parse(localStorage.getItem("nirmaan.appearance") || "{}") || {};
