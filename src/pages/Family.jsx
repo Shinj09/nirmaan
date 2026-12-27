@@ -452,6 +452,7 @@ export default function Family() {
             {tab === "messages" && user && <MessagesTab key={"messages-" + child.person_id} child={child} userId={user.id} onRead={loadUnread} />}
           </>
         )}
+        <p className="pt-4 text-center text-xs"><Link to="/delete-account" className="text-slate-600 underline">Delete my account</Link></p>
       </main>
     </div>
   );

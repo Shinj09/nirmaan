@@ -487,7 +487,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
     return (
       <div className="relative mx-auto max-w-3xl space-y-8 pb-10 pt-6 text-center sm:pt-12">
         <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={spring}>
-          <AiOrb className="h-20 w-20" busy={busy} />
+          <AiOrb className="h-24 w-24" busy={busy} typing={Boolean(input)} look={(input.length % 50) / 50} />
         </motion.div>
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, ...spring }} className="space-y-3">
           <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">
@@ -552,7 +552,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
     <div className="grid gap-5 lg:h-[calc(100vh-9.5rem)] lg:grid-cols-[minmax(320px,400px)_1fr]">
       <section className="glass-card flex min-h-[28rem] flex-col overflow-hidden" aria-label="Chat with the AI builder">
         <div className="flex items-center justify-between border-b border-white/60 px-4 py-3">
-          <p className="flex items-center gap-2 text-sm font-semibold"><AiOrb className="h-7 w-7" busy={busy} still={!busy} /> NIRMAAN AI</p>
+          <p className="flex items-center gap-2 text-sm font-semibold"><AiOrb className="h-11 w-11" busy={busy} typing={Boolean(input)} look={(input.length % 40) / 40} /> NIRMAAN AI</p>
           <button onClick={startOver} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-slate-600 hover:bg-white">
             <RotateCcw className="h-3.5 w-3.5" /> Start over
           </button>

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import AiMonkey from "./AiMonkey.jsx";
 
 const STORE = "nirmaan.orb-position";
 const EDGE = 12; // px from the screen edge when it settles
 const DRAG_START = 8; // px of movement before a press counts as a drag
 const NAP_AFTER = 2500; // ms after letting go before it fades again
+const WATCH_FOR = 1500; // ms the monkey keeps watching after the last key
 
 function readSpot() {
   try {
@@ -16,7 +18,8 @@ function readSpot() {
 
 // The AI button (as in Shift AI), like iPhone's AssistiveTouch: drag it anywhere, let go and it
 // settles against the nearest side and stays there next time. At rest it is small, half
-// see-through and still. A tap (not a drag) opens the AI; Enter and Space work as on any button.
+// see-through and only blinks. While someone types on the page it watches (it only knows that a
+// field changed; it never reads what was typed). A tap (not a drag) opens the AI; Enter and Space work as on any button.
 export default function FloatingAiButton({ label, onOpen, hidden = false }) {
   const press = useRef(null);
   const justDragged = useRef(false);
@@ -25,6 +28,23 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
   const [drag, setDrag] = useState(null);
   const [awake, setAwake] = useState(false);
   const [, rerender] = useState(0);
+  const [watching, setWatching] = useState(false);
+
+  useEffect(() => {
+    if (hidden) return;
+    let timer = 0;
+    const onInput = () => {
+      window.clearTimeout(timer);
+      setWatching(true);
+      timer = window.setTimeout(() => setWatching(false), WATCH_FOR);
+    };
+    document.addEventListener("input", onInput);
+    return () => {
+      window.clearTimeout(timer);
+      setWatching(false);
+      document.removeEventListener("input", onInput);
+    };
+  }, [hidden]);
 
   function wake() {
     window.clearTimeout(napTimer.current);
@@ -123,12 +143,12 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
           : (awake ? "scale-[1.12] opacity-100 " : "opacity-85 ") + (drag ? "scale-[1.25] cursor-grabbing " : ""))
       }
     >
-      {/* A dark glass bead with a slowly turning ring of light, a little like AssistiveTouch. */}
+      {/* The monkey on a light disc, with a slowly turning ring of light. */}
       <span className="fab-orb" data-awake={awake} data-drag={drag !== null} aria-hidden="true">
         <span className="fab-halo" />
         <span className="fab-ring" />
         <span className="fab-core" />
-        <span className="fab-spark" />
+        <AiMonkey mood={watching ? "typing" : "idle"} />
       </span>
     </button>
   );

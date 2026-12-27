@@ -1,13 +1,16 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Mail, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { Mail, MapPin, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
 import ProductOptions from "./ProductOptions.jsx";
 import { cartKey, cartLine, productOptions } from "../../lib/clothing.js";
 import CartCheckout from "./CartCheckout.jsx";
-import { buttonLook, digits, EMAIL_RE, ink, safeImage, siteData, siteTheme, siteVars } from "./siteLook.js";
+import { buttonLook, digits, EMAIL_RE, formatPrice, ink, safeImage, siteData, siteTheme, siteVars } from "./siteLook.js";
 import Hero from "./SiteHero.jsx";
 import { Cta, Enquiry, Faq, Notices, Services, Stats, Steps, Team, Testimonials } from "./IndustrySections.jsx";
 import { industryInfo } from "../../templates/industries.js";
 import { badgeLabel, inStock, onSale, productPhotos, salePercent, soldOutLabel } from "../../lib/products.js";
+import SiteSearch from "./SiteSearch.jsx";
+import { isMapUrl } from "../../templates/mapLink.js";
+import { footerLines } from "../../lib/businessDetails.js";
 import { SOCIAL_SITES, isSocialUrl } from "../../templates/social.js";
 import { HOME, pageList, pageOf, pageWithAnchor, sectionShows, visiblePages } from "../../templates/sitePages.js";
 
@@ -17,10 +20,6 @@ const FONTS = {
   friendly: '"Trebuchet MS", "Segoe UI", ui-rounded, sans-serif',
 };
 
-
-function formatPrice(p) {
-  return "Rs. " + Number(p).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-}
 
 
 // Brand marks are not in the icon set, so they are drawn here (simplified, single colour).
@@ -211,6 +210,16 @@ function categoryGroups(products) {
   return groups;
 }
 
+// Opens Google Maps at the exact place the owner saved. Checked again here, like every link on the website.
+function Directions({ contact, className, children }) {
+  if (!contact.mapUrl || !isMapUrl(contact.mapUrl)) return null;
+  return (
+    <a href={contact.mapUrl} target="_blank" rel="noopener noreferrer" className={className} aria-label="Get directions on Google Maps">
+      <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" /> {children}
+    </a>
+  );
+}
+
 // Where a category starts in the plain item list, so a category tile can jump there.
 const groupAnchor = (i) => "menu-group-" + i;
 
@@ -237,7 +246,7 @@ function ProductCard({ p, theme, ordering, cart, onAdd, onRemove, soldOutText })
   const choose = productOptions(p).length > 0; // sizes or colours: the Add button is under the choices
   const qty = cart[cartKey(p.id)] || 0;
   return (
-    <div className={"site-card site-product bg-white border rounded-2xl overflow-hidden flex flex-col transition" + (available ? " hover:-translate-y-0.5 hover:shadow-lg" : "")}>
+    <div id={"item-" + p.id} className={"site-card site-product bg-white border rounded-2xl overflow-hidden flex flex-col transition" + (available ? " hover:-translate-y-0.5 hover:shadow-lg" : "")}>
       {img && (
         <div className="relative">
           <img src={img} alt={p.name} loading="lazy" className={"site-product-photo w-full h-40 object-cover" + (available ? "" : " opacity-60 grayscale")} />
@@ -487,6 +496,7 @@ function Contact({ section, theme, contact }) {
               <Mail className="w-4 h-4" /> {contact.email}
             </a>
           )}
+          <Directions contact={contact} className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium hover:bg-slate-50">Get directions</Directions>
         </div>
         <SocialRow contact={contact} theme={theme} />
       </div>
@@ -547,8 +557,8 @@ function navLinks(sections, info, hasProducts) {
 // Pass onEnquire to make the enquiry form send (public site only).
 // Pages: with `basePath` ("/s/my-shop") links get real addresses. Pass `page`, `anchor` and `onPage(slug, anchor)` when
 // the parent decides which page is open (public site, editor); without them the website keeps track of it itself (previews).
-/** @param {{ page?: string, anchor?: string, onPage?: (slug: string, anchor: string) => void, basePath?: string, site: any, products?: any[], payments?: {cod: boolean, qr: boolean}, onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, animated?: boolean }} props */
-export default function SiteRenderer({ site, products = [], payments = undefined, onPlaceOrder, onEnquire, admission = null, booking = null, page = undefined, anchor = "", onPage = undefined, basePath = "" }) {
+/** @param {{ page?: string, anchor?: string, onPage?: (slug: string, anchor: string) => void, basePath?: string, site: any, products?: any[], payments?: {cod: boolean, qr: boolean}, onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, legal?: any, animated?: boolean }} props */
+export default function SiteRenderer({ site, products = [], payments = undefined, onPlaceOrder, onEnquire, admission = null, booking = null, legal = null, page = undefined, anchor = "", onPage = undefined, basePath = "" }) {
   const { brand, sections, contact } = site;
   const theme = siteTheme(site.theme);
   const info = industryInfo(site.industry);
@@ -558,6 +568,7 @@ export default function SiteRenderer({ site, products = [], payments = undefined
 
   const [cart, setCart] = useState({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [searches, setSearches] = useState(0); // counts picked search results: the item list then starts fresh
   const [category, setCategory] = useState(""); // picked in the item list or on a category tile
   const soldOutText = soldOutLabel(site.industry);
 
@@ -654,7 +665,7 @@ export default function SiteRenderer({ site, products = [], payments = undefined
   function drawSection(section, i) {
     if (section.type === "productGrid") {
       return i === gridAt && products.length > 0 ? (
-        <ProductGrid section={section} {...shop} category={category} setCategory={setCategory} />
+        <ProductGrid key={searches} section={section} {...shop} category={category} setCategory={setCategory} />
       ) : null;
     }
     if (section.type === "categoryTiles") {
@@ -720,6 +731,20 @@ export default function SiteRenderer({ site, products = [], payments = undefined
               {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
           )}
+          <div className={"order-last flex w-full items-center gap-2 @2xl:order-none " + (headerStyle === "centered" ? "@2xl:max-w-md" : "@2xl:w-auto @2xl:max-w-sm @2xl:flex-1")}>
+            <SiteSearch
+              site={site}
+              products={products}
+              link={link}
+              onPick={(id) => {
+                if (!id) return;
+                setCategory("");
+                setSearches((n) => n + 1);
+              }}
+              className="min-w-0 flex-1"
+            />
+            <Directions contact={contact} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium">Directions</Directions>
+          </div>
           {/* One page: on phones only the form and Contact stay, so the business name is not squeezed.
               Several pages: on phones they open with the menu button. */}
           <nav
@@ -773,7 +798,11 @@ export default function SiteRenderer({ site, products = [], payments = undefined
               {contact.phone && <a href={"tel:" + digits(contact.phone)} className="underline">{contact.phone}</a>}
             </p>
           )}
+          <Directions contact={contact} className="inline-flex min-h-11 items-center gap-1.5 underline">Get directions</Directions>
           <SocialRow contact={contact} theme={theme} size="sm" />
+          {footerLines(legal).length > 0 && (
+            <div className="mx-auto max-w-2xl space-y-1 break-words text-xs">{footerLines(legal).map((line) => <p key={line}>{line}</p>)}</div>
+          )}
           <p>&copy; {new Date().getFullYear()} {brand.name}. Built with NIRMAAN.</p>
         </footer>
       </div>

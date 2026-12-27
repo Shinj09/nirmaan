@@ -128,6 +128,7 @@ function CreateBusiness({ onCreated, userId }) {
         </form>
       </Card>
       <JoinWithCode />
+      <p className="text-center text-xs"><Link to="/delete-account" className="text-slate-600 underline">Delete my account</Link></p>
     </div>
   );
 }

@@ -50,7 +50,7 @@ export function SiteMock() {
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-100 text-amber-700"><BellRing className="h-5 w-5" /></span>
         <span>
           <span className="block text-xs font-semibold">New order #1042</span>
-          <span className="block text-[11px] text-slate-500">2 items · Rs. 360 · COD</span>
+          <span className="block text-[11px] text-slate-500">2 items · Rs. 360 · Paid</span>
         </span>
       </motion.div>
 

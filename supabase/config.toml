@@ -481,3 +481,10 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/send-reminders/deno.json"
 entrypoint = "./functions/send-reminders/index.ts"
+
+[functions.delete-account]
+enabled = true
+# The function checks the login itself, and that the password was entered just now (see index.ts).
+verify_jwt = false
+import_map = "./functions/delete-account/deno.json"
+entrypoint = "./functions/delete-account/index.ts"

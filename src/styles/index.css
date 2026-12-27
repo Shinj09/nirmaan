@@ -327,43 +327,6 @@ body {
     transform: rotate(360deg);
   }
 }
-/* ---------- The AI orb: a calm pearl; a soft light breathes around it while the AI works ---------- */
-.ai-orb-pearl {
-  background:
-    radial-gradient(circle at 35% 30%, #ffffff 0%, #ffffff 22%, transparent 55%),
-    radial-gradient(circle at 50% 55%, oklch(0.97 0.012 var(--brand-h)) 0%, oklch(0.9 0.02 var(--brand-h)) 70%, oklch(0.82 0.03 var(--brand-h)) 100%);
-  box-shadow:
-    inset 0 -2px 6px oklch(0.7 0.04 var(--brand-h) / 0.35),
-    inset 0 2px 3px #ffffff,
-    0 1px 3px oklch(0.4 0.03 var(--brand-h) / 0.18);
-}
-.ai-orb-shine {
-  background: radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0));
-  filter: blur(0.5px);
-}
-.ai-orb-glow {
-  background: radial-gradient(circle, oklch(0.88 0.05 var(--brand-h) / 0.75) 0%, oklch(0.92 0.03 var(--brand-h) / 0.35) 45%, transparent 70%);
-  opacity: 0;
-  transform: scale(0.8);
-  transition: opacity 0.5s ease, transform 0.5s ease;
-}
-.ai-orb-ripple {
-  border: 1.5px solid oklch(0.8 0.05 var(--brand-h) / 0.6);
-  opacity: 0;
-}
-.ai-orb[data-busy="true"] .ai-orb-glow {
-  opacity: 1;
-  animation: ai-breathe 2.4s ease-in-out infinite;
-}
-.ai-orb[data-busy="true"] .ai-orb-ripple {
-  animation: ai-ripple 2.4s ease-out infinite;
-}
-.ai-orb[data-busy="true"] .ai-orb-ripple-late {
-  animation-delay: 1.2s;
-}
-.ai-orb[data-busy="true"] .ai-orb-pearl {
-  animation: ai-pulse 2.4s ease-in-out infinite;
-}
 @keyframes ai-breathe {
   0%, 100% { transform: scale(0.85); opacity: 0.7; }
   50% { transform: scale(1.08); opacity: 1; }
@@ -458,7 +421,45 @@ body {
   }
 }
 
-/* ---------- The floating AI button: dark glass bead, neon ring, soft white spark ---------- */
+/* ---------- The AI monkey (src/components/ui/AiMonkey.jsx): only transform and opacity move ---------- */
+.monkey { display: inline-block; overflow: visible; }
+.monkey-head { transform-origin: 60px 100px; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); animation: monkey-bob 4s ease-in-out infinite; }
+.monkey-eyes { transform-origin: 60px 54px; animation: monkey-blink 4.2s infinite; }
+.monkey-pupils, .monkey-brows { transition: transform 0.2s ease-out; }
+.monkey-ear { transform-origin: 28px 58px; animation: monkey-ear 7s ease-in-out infinite; }
+.monkey-ear-right { transform-origin: 92px 58px; animation-delay: 0.4s; }
+.monkey-grin, .monkey-oh { opacity: 0; }
+.monkey[data-mood="idle"] .monkey-smile { animation: monkey-smile 7s infinite; }
+.monkey[data-mood="idle"] .monkey-grin { animation: monkey-grin 7s infinite; }
+
+.monkey[data-mood="typing"] .monkey-head { animation: none; transform: translateY(2px) scale(1.04); }
+.monkey[data-mood="typing"] .monkey-eyes { animation-duration: 6s; transform: scale(1.12); }
+.monkey[data-mood="typing"] .monkey-pupils { transform: translate(var(--look, 0), 3px); }
+.monkey[data-mood="typing"] .monkey-brows { transform: translateY(-5px); }
+.monkey[data-mood="typing"] .monkey-smile { opacity: 0; }
+.monkey[data-mood="typing"] .monkey-oh { opacity: 1; }
+
+.monkey[data-mood="thinking"] .monkey-head { animation: none; transform: translateY(-20px) scale(0.86); }
+.monkey[data-prop="book"] .monkey-pupils { transform: translateY(3.5px); animation: monkey-read 1.8s ease-in-out infinite; }
+.monkey[data-prop="computer"] .monkey-pupils { transform: translateY(3px); animation: monkey-scan 1.1s ease-in-out infinite; }
+.monkey[data-prop="computer"] .monkey-brows { transform: translateY(2px); }
+.monkey-prop { animation: monkey-prop 0.3s ease-out; }
+.monkey-page { transform-origin: 60px 100px; opacity: 0; animation: monkey-page 2.4s ease-in-out infinite; }
+.monkey-hand { animation: monkey-tap 0.32s ease-in-out infinite alternate; }
+.monkey-hand-right { animation-delay: 0.16s; }
+
+@keyframes monkey-bob { 50% { transform: translateY(-1.5px) rotate(1.5deg); } }
+@keyframes monkey-blink { 0%, 92%, 100% { transform: scaleY(1); } 95%, 96% { transform: scaleY(0.08); } }
+@keyframes monkey-ear { 0%, 88%, 100% { transform: rotate(0); } 92% { transform: rotate(-9deg); } 96% { transform: rotate(6deg); } }
+@keyframes monkey-smile { 0%, 58%, 86%, 100% { opacity: 1; } 62%, 82% { opacity: 0; } }
+@keyframes monkey-grin { 0%, 58%, 86%, 100% { opacity: 0; } 62%, 82% { opacity: 1; } }
+@keyframes monkey-read { 0% { transform: translate(-3px, 3.5px); } 80% { transform: translate(3px, 3.5px); } 100% { transform: translate(-3px, 4.5px); } }
+@keyframes monkey-scan { 0%, 100% { transform: translate(-1.5px, 3px); } 50% { transform: translate(1.5px, 3px); } }
+@keyframes monkey-page { 0%, 55% { transform: scaleX(1); opacity: 0; } 60% { transform: scaleX(1); opacity: 1; } 90% { transform: scaleX(-1); opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
+@keyframes monkey-tap { to { transform: translateY(-4px); } }
+@keyframes monkey-prop { from { transform: translateY(14px); opacity: 0; } }
+
+/* ---------- The floating AI button: the monkey on a light disc, with a ring of light ---------- */
 .fab-orb {
   position: relative;
   display: block;
@@ -485,15 +486,13 @@ body {
 }
 .fab-core {
   inset: 3px;
-  background:
-    radial-gradient(circle at 50% 120%, rgb(125 122 255 / 0.55), transparent 60%),
-    radial-gradient(circle at 30% 25%, #3a3a4a, #101018 70%);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.25);
+  background: radial-gradient(circle at 35% 25%, #fffdf7, #ffe9c4 75%);
 }
-.fab-spark {
-  inset: 34%;
-  background: radial-gradient(circle, #ffffff 0%, rgb(255 255 255 / 0.85) 35%, rgb(200 210 255 / 0) 72%);
-  animation: fab-breathe 3.2s ease-in-out infinite;
+.fab-orb > .monkey {
+  position: absolute;
+  inset: 11%;
+  height: 78%;
+  width: 78%;
 }
 .fab-orb[data-awake="true"] .fab-halo {
   opacity: 0.6;
@@ -505,13 +504,12 @@ body {
 .fab-orb[data-drag="true"] .fab-ring {
   animation-duration: 1.6s;
 }
-@keyframes fab-breathe {
-  0%, 100% { transform: scale(0.85); opacity: 0.85; }
-  50% { transform: scale(1.1); opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .fab-halo, .fab-ring, .fab-spark { animation: none; }
+  .fab-halo, .fab-ring { animation: none; }
 }
+
+/* A jump to a section stops below the website's header, which holds the search bar and stays on screen. */
+.site [id] { scroll-margin-top: 9rem; }
 
 /* Printing a report card: only the card is printed, on plain white paper. */
 @media print {

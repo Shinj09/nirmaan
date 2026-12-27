@@ -5,7 +5,7 @@ import { LogoMark, LogoWords } from "../ui/Logo.jsx";
 
 const SLIDES = [
   { title: "Your website, written by AI", text: "Describe your business and get a full website to review in minutes." },
-  { title: "Take orders on your phone", text: "Customers order with cash on delivery, and you see every order in one place." },
+  { title: "Take orders on your phone", text: "Customers order on your website, and you confirm each order once it is paid." },
   { title: "Share it with a QR code", text: "Print a poster for your tables and let customers scan to order." },
 ];
 

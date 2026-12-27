@@ -19,6 +19,9 @@ export default function PublicSite() {
   // Set when a salon takes online bookings: the website then shows a "Book a time online" bar.
   const [booking, setBooking] = useState(/** @type {null | {href: string}} */ (null));
 
+  // Registration, PAN and complaint contact, when the owner shows them.
+  const [legal, setLegal] = useState(null);
+
   useEffect(() => {
     async function load() {
       const [siteRes, productsRes, payRes] = await Promise.all([
@@ -34,6 +37,7 @@ export default function PublicSite() {
       if (logo) for (const link of document.querySelectorAll('link[rel="icon"]')) link.setAttribute("href", logo);
       const products = !productsRes.error && Array.isArray(productsRes.data) ? productsRes.data : [];
       setState({ status: "ok", site: result.data, products, payments: paymentOptions(payRes.data) });
+      publicRpc("public_business_details", { p_slug: slug }).then(({ data }) => setLegal(data ?? null));
       if (result.data.industry === "school") {
         const form = await publicRpc("admission_form", { p_slug: slug });
         if (form.data?.open) setAdmission({ session: String(form.data.session ?? ""), href: applyPath(slug) });
@@ -63,12 +67,12 @@ export default function PublicSite() {
       p_address: address,
       p_note: note,
       p_items: items,
-      // Sent only for QR payment, so cash on delivery also works with a database from before migration 0025.
+      // Sent only for QR payment: no method means the customer agrees with the store on WhatsApp.
       ...(payment === "qr" ? { p_payment: "qr" } : {}),
     });
     if (error) return { ok: false, error: error.message };
-    // Pay first: the customer continues on the order's own page. The store hears about it once they say it is paid.
-    if (data.payment === "qr") {
+    // The customer continues on the order's own page: to the payment QR, or to WhatsApp. Nothing is confirmed yet.
+    if (data.payment === "qr" || data.payment === "whatsapp") {
       navigate(orderPath(slug, data.token));
       return { ok: true, orderNo: data.order_no, total: data.total, paying: true };
     }
@@ -106,5 +110,5 @@ export default function PublicSite() {
   // The owner renamed or removed this page: old links go to Home instead of an error.
   const base = "/s/" + slug;
   if (!open) return <Navigate to={base} replace />;
-  return <SiteRenderer page={page} anchor={hash} basePath={base} onPage={(to, spot) => navigate(base + (to ? "/" + to : "") + spot)} site={state.site} products={state.products} payments={state.payments} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} booking={booking} animated />;
+  return <SiteRenderer page={page} anchor={hash} basePath={base} onPage={(to, spot) => navigate(base + (to ? "/" + to : "") + spot)} site={state.site} products={state.products} payments={state.payments} onPlaceOrder={placeOrder} onEnquire={sendEnquiry} admission={admission} booking={booking} legal={legal} animated />;
 }

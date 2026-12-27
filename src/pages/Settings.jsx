@@ -8,6 +8,7 @@ import { studioError } from "../lib/websiteStudio.js";
 import { deleteFreedImages } from "../utils/imageUpload.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
 import AccountCard from "../components/settings/AccountCard.jsx";
+import BusinessDetailsCard from "../components/settings/BusinessDetailsCard.jsx";
 import PaymentCard from "../components/settings/PaymentCard.jsx";
 import TeamCard from "../components/settings/TeamCard.jsx";
 import { Card } from "../components/ui/Card.jsx";
@@ -173,6 +174,10 @@ export default function Settings() {
             </motion.button>
           </form>
         </Card>
+      </Item>
+
+      <Item>
+        <BusinessDetailsCard key={business.id} business={business} />
       </Item>
 
       <Item>

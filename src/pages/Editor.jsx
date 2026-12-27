@@ -13,6 +13,7 @@ import SiteRenderer from "../components/builder/SiteRenderer.jsx";
 import LogoUploader from "../components/editor/LogoUploader.jsx";
 import SectionFields from "../components/editor/SectionFields.jsx";
 import SiteThemePicker from "../components/editor/SiteThemePicker.jsx";
+import MapField from "../components/builder/MapField.jsx";
 import SocialFields from "../components/editor/SocialFields.jsx";
 import SectionOutline from "../components/builder/SectionOutline.jsx";
 import WebsiteHistory from "../components/builder/WebsiteHistory.jsx";
@@ -662,6 +663,7 @@ export default function Editor() {
             <Field label="Address">
               <input className={inputCls} maxLength={200} value={config.contact.address} onChange={(e) => setGroup("contact", "address", e.target.value)} />
             </Field>
+            <MapField value={config.contact.mapUrl ?? ""} onChange={(v) => setGroup("contact", "mapUrl", v)} inputCls={inputCls} />
             <div className="space-y-2 border-t pt-4">
               <h3 className="text-sm font-semibold">Social media</h3>
               <p className="text-xs text-slate-500">Shown as icons in your contact section and footer.</p>

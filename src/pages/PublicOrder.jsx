@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle2, Clock, Download, Phone } from "lucide-react";
+import { CheckCircle2, Clock, Download, MessageCircle, Phone } from "lucide-react";
 import QRCode from "qrcode";
 import { publicFunction, publicRpc } from "../lib/publicApi.js";
-import { cleanRef } from "../lib/payments.js";
+import { cleanRef, waNumber } from "../lib/payments.js";
 
 // /s/:slug/order/:token: a customer's own order. The secret link is the key, so nobody logs in.
 // The customer pays the store directly with the store's QR and types the transaction number; the store checks it.
@@ -56,7 +56,7 @@ export default function PublicOrder() {
               <p className="text-sm text-slate-600">{order.store}</p>
               <h1 className="text-2xl font-bold">Order #{order.order_no}</h1>
             </div>
-            {order.status === "awaiting_payment" ? <Pay order={order} token={token} onSent={load} /> : <Progress order={order} />}
+            {order.status === "awaiting_payment" ? (order.payment === "whatsapp" ? <Agree order={order} /> : <Pay order={order} token={token} onSent={load} />) : <Progress order={order} />}
             <section className="rounded-2xl bg-white p-5 text-sm shadow-sm">
               <ul className="space-y-1">
                 {order.items.map((it, i) => <li key={i} className="flex justify-between gap-3"><span>{it.quantity} x {it.name}</span><span>{money(it.total)}</span></li>)}
@@ -83,6 +83,25 @@ function Progress({ order }) {
       <p className="text-sm text-slate-600">{text}</p>
       {order.status === "payment_check" && order.ref && <p className="text-sm">Transaction number: <b className="break-all">{order.ref}</b></p>}
     </div>
+  );
+}
+
+// Ordered without paying first: the customer talks to the store, and the store marks the order paid.
+function Agree({ order }) {
+  if (order.expired) return <p className="rounded-2xl bg-white p-6 text-slate-700 shadow-sm">This order was not confirmed in time. Please order again, or contact the store.</p>;
+  const number = waNumber(order.whatsapp);
+  const text = ["Hello, I would like to confirm order #" + order.order_no, ...order.items.map((i) => i.quantity + " x " + i.name), "Total: " + money(order.total)].join("\n");
+  return (
+    <section className="space-y-4 rounded-2xl bg-white p-5 text-center shadow-sm">
+      <h2 className="text-lg font-bold">One more step: talk to the store</h2>
+      <p className="text-sm text-slate-600">Your order is <b>not confirmed yet</b>. Agree on payment and delivery with the store. This page updates by itself when they confirm.</p>
+      {order.hold_until && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">Your items are kept for you until <b>{new Date(order.hold_until).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</b>.</p>}
+      {number ? (
+        <a href={"https://wa.me/" + number + "?text=" + encodeURIComponent(text)} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0f7a43] px-6 py-3 font-semibold text-white">
+          <MessageCircle className="h-5 w-5" aria-hidden="true" /> Send the order on WhatsApp
+        </a>
+      ) : <p className="text-sm">Please call the store to confirm.</p>}
+    </section>
   );
 }
 

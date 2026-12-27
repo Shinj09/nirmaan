@@ -2,7 +2,7 @@
 // NIRMAAN never holds money, and a transaction number is only a claim: the business's team checks it (migration 0025).
 
 export const ORDER_STATUS = {
-  awaiting_payment: { name: "Not paid yet", style: "bg-slate-200 text-slate-600" },
+  awaiting_payment: { name: "Waiting", style: "bg-slate-200 text-slate-600" },
   payment_check: { name: "Check payment", style: "bg-amber-100 text-amber-800" },
   new: { name: "New", style: "bg-amber-100 text-amber-800" },
   confirmed: { name: "Confirmed", style: "bg-blue-100 text-blue-800" },
@@ -26,7 +26,7 @@ export function cleanRef(text) {
   return /^[A-Z0-9-]{4,40}$/.test(ref) ? ref : "";
 }
 
-/** What the checkout offers. Anything unreadable (or an older database) means cash on delivery, as before. */
+/** What the checkout offers. `cod` is the old name for: agree on WhatsApp first (0032). Anything unreadable means that. */
 export function paymentOptions(data) {
   if (!data || typeof data !== "object" || (data.cod !== true && data.qr !== true)) return { cod: true, qr: false };
   return { cod: data.cod === true, qr: data.qr === true };
@@ -89,4 +89,11 @@ export async function readQr(file) {
     picture.close();
   }
   throw new Error("No QR code could be read in this picture. Try a sharper one, cut close around the QR.");
+}
+
+/** A number for a wa.me link: digits with the country code. A plain Nepali mobile number gets 977. "" when it cannot be one. */
+export function waNumber(text) {
+  const n = String(text ?? "").replace(/\D/g, "").replace(/^00/, "");
+  if (/^9\d{9}$/.test(n)) return "977" + n;
+  return /^[1-9]\d{10,14}$/.test(n) ? n : "";
 }

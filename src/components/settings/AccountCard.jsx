@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
@@ -16,6 +17,7 @@ function Note({ text }) {
 export default function AccountCard() {
   const { user } = useAuth();
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [nameNote, setNameNote] = useState("");
   const [pw, setPw] = useState({ current: "", next: "", again: "" });
   const [show, setShow] = useState(false);
@@ -23,12 +25,16 @@ export default function AccountCard() {
   const [pwNote, setPwNote] = useState("");
 
   useEffect(() => {
-    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle().then(({ data }) => setName(data?.full_name ?? ""));
+    supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle().then(({ data }) => {
+      setName(data?.full_name ?? "");
+      setPhone(data?.phone ?? "");
+    });
   }, [user.id]);
 
   async function saveName(e) {
     e.preventDefault();
-    const { error } = await supabase.from("profiles").update({ full_name: name.trim().slice(0, 80) }).eq("id", user.id);
+    if (phone.trim() && !/^[0-9+ -]{7,20}$/.test(phone.trim())) return setNameNote("Error: Enter a valid phone number.");
+    const { error } = await supabase.from("profiles").update({ full_name: name.trim().slice(0, 80), phone: phone.trim() }).eq("id", user.id);
     setNameNote(error ? "Error: " + error.message : "Saved.");
   }
 
@@ -65,7 +71,11 @@ export default function AccountCard() {
           <span className="mb-1 block font-medium">Your name (your team sees this)</span>
           <input className={input} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="For example Sita Sharma" />
         </label>
-        <button className="rounded-xl border border-sage-300 px-5 py-2.5 text-sm font-semibold hover:bg-sage-100">Save name</button>
+        <label className="min-w-[14rem] flex-1 text-sm">
+          <span className="mb-1 block font-medium">Your phone (only you see this)</span>
+          <input className={input} type="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" />
+        </label>
+        <button className="rounded-xl border border-sage-300 px-5 py-2.5 text-sm font-semibold hover:bg-sage-100">Save</button>
       </form>
       <div className="mt-2"><Note text={nameNote} /></div>
 
@@ -93,6 +103,10 @@ export default function AccountCard() {
         </div>
         <Note text={pwNote} />
       </form>
+
+      <p className="mt-6 border-t border-sage-200 pt-5 text-sm">
+        <Link to="/delete-account" className="text-red-600 underline">Delete my account</Link>
+      </p>
     </div>
   );
 }
