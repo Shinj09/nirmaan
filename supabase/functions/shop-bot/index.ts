@@ -3,6 +3,7 @@
 // counts the message, and returns only what the public website shows. Nothing said here is stored, and no order is made.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ANSWER_SCHEMA, cleanCart, cleanMessages, cleanServices, languageOf, pickItems, readAnswer, systemPrompt } from "../_shared/order-bot.ts";
+import { firstGood, NoAnswer } from "../_shared/second-try.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -52,24 +53,32 @@ Deno.serve(async (req: Request) => {
     const lang = languageOf(messages);
     const cart = shop.orders === false ? [] : cleanCart(input.cart, items);
     const model = Deno.env.get("GEMINI_BOT_MODEL") ?? Deno.env.get("GEMINI_CHAT_MODEL") ?? Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
-    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt(shop, items, shop.products.length, cart, lang) }] },
-        contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
-        generationConfig: { temperature: 0.2, maxOutputTokens: 700, responseMimeType: "application/json", responseSchema: ANSWER_SCHEMA },
-      }),
-      signal: AbortSignal.timeout(20000),
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+    const body = JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt(shop, items, shop.products.length, cart, lang) }] },
+      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
+      generationConfig: { temperature: 0.2, maxOutputTokens: 700, responseMimeType: "application/json", responseSchema: ANSWER_SCHEMA },
     });
-    if (!res.ok) {
-      console.error("gemini error", res.status, (await res.text()).slice(0, 300));
-      return refuse("The chat bot is busy. Please try again in a minute.", res.status === 429 ? 429 : 502);
+    const ask = async (signal: AbortSignal) => {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body, signal });
+      if (!res.ok) {
+        await res.body?.cancel();
+        throw new NoAnswer("google " + res.status, res.status, res.status >= 500 || res.status === 408);
+      }
+      const data = await res.json();
+      const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+      const answer = readAnswer(text, items, cart, lang, cleanServices(shop), shop.orders !== false);
+      if (!answer) throw new NoAnswer("unreadable answer, finish reason " + String(data?.candidates?.[0]?.finishReason ?? "none").slice(0, 40));
+      return answer;
+    };
+    let answer;
+    try {
+      // The reasons name what went wrong, never the visitor's words.
+      answer = await firstGood(ask, { onFail: (reason, attempt) => console.error(`bot attempt ${attempt}: ${reason}`) });
+    } catch (err) {
+      if (err instanceof NoAnswer && err.message.startsWith("unreadable")) return refuse("Sorry, I did not get that. Please say it another way.", 502);
+      return refuse("The chat bot is busy. Please try again in a minute.", err?.status === 429 ? 429 : 502);
     }
-    const data = await res.json();
-    const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
-    const answer = readAnswer(text, items, cart, lang, cleanServices(shop), shop.orders !== false);
-    if (!answer) return refuse("Sorry, I did not get that. Please say it another way.", 502);
     return reply(answer);
   } catch (err) {
     // Never the visitor's words, only what went wrong.
