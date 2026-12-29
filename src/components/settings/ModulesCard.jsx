@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "../../lib/supabase.js";
+import { brokenPromises, excerpt, switchedOff } from "../../platform/sitePromises.js";
 import { Card } from "../ui/Card.jsx";
 import Switch from "../ui/Switch.jsx";
 import { MODULE_TEXT, moduleChoices } from "../../platform/moduleText.js";
@@ -10,6 +13,22 @@ export default function ModulesCard({ business, role, onChanged }) {
   const [error, setError] = useState("");
   const { switchable } = moduleChoices(business);
   const owner = role === "owner";
+  const off = switchedOff(business).join(" ");
+  const [promised, setPromised] = useState(/** @type {ReturnType<typeof brokenPromises>} */ ([]));
+
+  // The owner's website keeps its words when something is switched off, so say which ones no longer fit.
+  useEffect(() => {
+    let cancelled = false;
+    setPromised([]);
+    if (off) {
+      supabase.from("websites").select("config").eq("business_id", business.id).maybeSingle()
+        .then(({ data }) => !cancelled && setPromised(brokenPromises(data?.config, off.split(" "))));
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [business.id, off]);
+
   if (switchable.length === 0) return null;
 
   async function change(id, on) {
@@ -33,6 +52,15 @@ export default function ModulesCard({ business, role, onChanged }) {
             label={MODULE_TEXT[id].name} text={on ? MODULE_TEXT[id].text : MODULE_TEXT[id].off} />
         ))}
       </div>
+      {promised.length > 0 && (
+        <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900">
+          <p className="font-medium">Your website still promises something you switched off:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {promised.map((p) => <li key={p.text}>&quot;{excerpt(p.text)}&quot; ({p.name})</li>)}
+          </ul>
+          <Link to="/editor" className="mt-2 inline-block font-semibold underline">Change the words in the editor</Link>
+        </div>
+      )}
       {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
     </Card>
   );

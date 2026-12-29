@@ -23,6 +23,17 @@ export const LAYOUT_IDS: Record<string, string[]> = {
   productStyle: ["classic", "photo", "compact"],
 };
 // Kinds of pages an example can have. Only these words are passed on, never the example's own page names.
+// What the owner switched off, told to the AI in our own words. Only these three names are understood.
+const OFF_RULES: Record<string, string> = {
+  "commerce.orders": "Online orders are switched off. Do not write that people can order, buy, pay or get delivery through the website, and do not ask about it. The main button is for contact, for example \"Message us on WhatsApp\" or \"Call now\".",
+  "service.bookings": "Online booking is switched off. Do not write that people can book a time on the website. They can call or send a message.",
+  "school.admissions": "The online application form is switched off. Do not write that parents can apply online. They can send an enquiry, call or visit.",
+};
+export function offToPrompt(value: unknown): string {
+  const rules = Object.keys(OFF_RULES).filter((id) => Array.isArray(value) && value.includes(id)).map((id) => "- " + OFF_RULES[id]);
+  return rules.length ? "\nSwitched off by the owner (write otherwise only if the owner asks for those exact words in this conversation):\n" + rules.join("\n") : "";
+}
+
 export const PAGE_KINDS = ["about", "products", "services", "team", "gallery", "notices", "admissions", "reviews", "faq", "booking", "contact"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 

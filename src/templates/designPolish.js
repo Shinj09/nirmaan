@@ -1,5 +1,6 @@
 import { ensureContrast } from "../utils/color.js";
 import { cleanLayout, layoutLabel } from "./siteLayout.js";
+import { brokenPromises, excerpt } from "../platform/sitePromises.js";
 import { pageList, pageOf } from "./sitePages.js";
 
 // "Pro design" rules that plain code does better than AI: instant, free and always the same.
@@ -75,7 +76,8 @@ export function polishSite(site, brief, takeLook = false) {
 const words = (s) => (s || "").trim().split(/\s+/).filter(Boolean).length;
 
 // Returns a list of { id, level, message }. level "fix" matters most, "tip" is a nice-to-have.
-export function auditSite(site) {
+// off: the parts the owner switched off (switchedOff in platform/sitePromises.js).
+export function auditSite(site, off = []) {
   const issues = [];
   const add = (id, level, message) => issues.push({ id, level, message });
   const hero = site.sections.find((s) => s.type === "hero");
@@ -84,6 +86,7 @@ export function auditSite(site) {
   if (!site.contact.phone && !site.contact.whatsapp && !site.contact.email) {
     add("no-contact", "fix", "Add a phone number or WhatsApp in Settings so customers can reach you.");
   }
+  brokenPromises(site, off).forEach((p, i) => add("promise-" + i, "fix", `"${excerpt(p.text)}" promises ${p.name}, which you switched off. Change these words, or switch it on in Settings.`));
   if (hero) {
     if (words(hero.heading) > 10) {
       add("long-headline", "tip", "Shorten the main headline to about 8 words. Long headlines wrap into many lines on phones.");

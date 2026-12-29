@@ -7,6 +7,7 @@ import { normalizeSocial, SOCIAL_SITES } from "./social.js";
 import { themeFromPreset } from "./siteThemes.js";
 import { cleanLayout } from "./siteLayout.js";
 import { applyPlan, cleanPlan, defaultPlan, keepPages } from "./sitePages.js";
+import { promises, switchedOff } from "../platform/sitePromises.js";
 import { industryFromType, industryInfo, INDUSTRY_IDS } from "./industries.js";
 
 const clip = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
@@ -103,13 +104,19 @@ export function assemble(site, business, existing, preset = "", { firstBuild = f
   const toForm = !info.ordering;
   const buttonLink = toForm ? "#enquire" : wa ? "https://wa.me/" + wa : "#contact";
 
+  const off = switchedOff(business);
+  const orders = !off.includes("commerce.orders");
+  // On a first website the AI's own idea of a button must not promise a switched-off part. Later the owner may want those words.
+  const aiButton = clip(s.hero?.buttonText, 40);
+  const buttonText = firstBuild && promises(aiButton, off) ? "" : aiButton;
+
   /** @type {any[]} */
   const sections = [
     {
       type: "hero",
       heading: clip(s.hero?.heading, 120) || "Welcome to " + name,
       subheading: clip(s.hero?.subheading, 300),
-      buttonText: clip(s.hero?.buttonText, 40) || (toForm ? info.mainAction : wa ? "Order on WhatsApp" : "Contact us"),
+      buttonText: buttonText || (toForm ? info.mainAction : wa ? (orders ? "Order on WhatsApp" : "Message us on WhatsApp") : "Contact us"),
       buttonLink,
       imageUrl: oldHero?.imageUrl || "",
     },

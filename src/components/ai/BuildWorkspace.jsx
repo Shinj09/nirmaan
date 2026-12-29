@@ -5,6 +5,7 @@ import { ArrowUp, Camera, Check, ImagePlus, ListChecks, Loader2, Monitor, Palett
 import { supabase } from "../../lib/supabase.js";
 import { callBuilder } from "../../lib/aiBuilderApi.js";
 import { validateSite } from "../../templates/schema.js";
+import { switchedOff } from "../../platform/sitePromises.js";
 import { polishSite, auditSite } from "../../templates/designPolish.js";
 import { assemble } from "../../templates/assembleSite.js";
 import { applyLinks, describeChanges, findLinks, placePhotos, siteSummary } from "../../templates/chatBuild.js";
@@ -350,6 +351,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
       photos: photos.length ? photos.map((ph) => ({ id: ph.id, mime: ph.ai.mime, data: ph.ai.data })) : undefined,
       current: draft ? siteSummary(draft) : undefined,
       inspiration: inspiration || undefined,
+      off: switchedOff(business),
       products: products.slice(0, 20).map((p) => ({ name: p.name, category: p.category })),
       // Only whether a link is already saved, so the AI does not ask for it again.
       links: Object.fromEntries(["email", ...Object.keys(SOCIAL_SITES)].map((k) => [k, Boolean(savedContact[k])])),
@@ -461,7 +463,8 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
 
   const last = messages[messages.length - 1];
   const chips = !busy && last?.role === "assistant" ? last.quickReplies || [] : [];
-  const fixes = draft ? auditSite(draft).filter((i) => i.level === "fix").length : 0;
+  const off = switchedOff(business);
+  const fixes = draft ? auditSite(draft, off).filter((i) => i.level === "fix").length : 0;
   const photoModal = (
     <>
     <input
@@ -629,7 +632,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
           {panel && draft && (
             <motion.div key={panel} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring} className="overflow-hidden">
               <div className="glass-card max-h-[22rem] overflow-y-auto p-4">
-                {panel === "theme" ? <SiteThemePicker theme={draft.theme} onChange={changeTheme} compact /> : <DesignChecks site={draft} notes={polishNotes} />}
+                {panel === "theme" ? <SiteThemePicker theme={draft.theme} onChange={changeTheme} compact /> : <DesignChecks off={off} site={draft} notes={polishNotes} />}
               </div>
             </motion.div>
           )}
