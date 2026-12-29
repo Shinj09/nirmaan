@@ -42,7 +42,7 @@ One real salon using bookings; a real QR payment; phone alerts seen on real phon
 | 11 | Staff see only permitted pages | yes, with three fixed roles |
 | 12 | AI reads real business data | yes, in the dashboard assistant |
 | 13 | Hermes performs approved operations | no |
-| 14 | Payments are verified | by the team, not by a provider |
+| 14 | Payments are verified | by the team on the Payments page, not by a provider |
 | 15 | Existing features still work | yes, checked with every change |
 
 ## Decisions the founder must make

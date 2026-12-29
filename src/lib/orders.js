@@ -1,18 +1,20 @@
 // Correcting and deleting orders: plain helpers. The database checks every rule again (migration 0028).
 
+import { isWaitingForCheck } from "./payments.js";
+
 /** Items must match what a QR customer paid, so they are fixed once the customer sent a payment. */
-export const canChangeItems = (order) => order.payment_method !== "qr" || order.status === "awaiting_payment";
+export const canChangeItems = (order) => order.status !== "payment_check" && !isWaitingForCheck(order) && (order.payment_method !== "qr" || (order.status === "awaiting_payment" && !Number(order.paid_amount)));
 
 /** "" when the order may be deleted, otherwise the reason it stays. */
 export function whyKept(order) {
-  if (order.paid_at) return "This order was paid, so it stays as a record. You can cancel it.";
+  if (order.paid_at || Number(order.paid_amount) > 0) return "This order was paid, so it stays as a record. You can cancel it.";
   if (order.status === "payment_check") return "The customer says they paid. Check the payment first, or cancel the order.";
   if (order.status === "delivered") return "This order was delivered. Cancel it first if that was a mistake.";
   return "";
 }
 
-/** A cancelled order can be opened again, except one that nobody marked paid. Old cash on delivery orders had no such step. */
-export const canReopen = (order) => order.status === "cancelled" && (order.payment_method === "cod" || Boolean(order.paid_at));
+/** A cancelled order can be opened again, except one that no money came in for. Before it is fully paid, that is for people who may check payments. Old cash on delivery orders had no such step. */
+export const canReopen = (order, canCheck = true) => order.status === "cancelled" && order.payment_status !== "refunded" && (order.payment_method === "cod" || Boolean(order.paid_at) || (canCheck && Number(order.paid_amount) > 0));
 
 /** The lines of an order as the editor holds them. */
 export const toLines = (order) =>

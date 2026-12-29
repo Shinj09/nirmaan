@@ -43,6 +43,24 @@ export function publicRpc(name, args) {
 }
 
 /**
+ * Send a file to a storage bucket that takes files from visitors (its rules decide). Answers whether it arrived.
+ * @param {string} bucket @param {string} path @param {Blob} blob
+ */
+export async function publicUpload(bucket, path, blob) {
+  if (!url || !anonKey) return false;
+  try {
+    const res = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
+      method: "POST",
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": blob.type, "x-upsert": "false" },
+      body: blob,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Call a public edge function. Used to ask for owner alerts after an enquiry.
  * @param {string} name @param {Record<string, unknown>} body
  */

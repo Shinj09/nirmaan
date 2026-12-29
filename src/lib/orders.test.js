@@ -49,3 +49,9 @@ it("opens cancelled orders again, but not an unpaid QR one", () => {
   expect(canReopen({ ...order, status: "cancelled", payment_method: "qr" })).toBe(false);
   expect(canReopen(order)).toBe(false);
 });
+
+it("lets only people who check payments open a part-paid order again", () => {
+  const part = { ...order, status: "cancelled", payment_method: "qr", paid_amount: 500 };
+  expect(canReopen(part, true)).toBe(true);
+  expect(canReopen(part, false)).toBe(false);
+});

@@ -76,7 +76,9 @@ export default function PublicSite() {
     if (error) return { ok: false, error: error.message };
     // The customer continues on the order's own page: to the payment QR, or to WhatsApp. Nothing is confirmed yet.
     if (data.payment === "qr" || data.payment === "whatsapp") {
-      navigate(orderPath(slug, data.token));
+      navigate(orderPath(slug, data.token), { state: { name } });
+      // The store hears of an order to agree on. An unpaid "pay first" order rings nobody (claim_order_alert decides).
+      if (data.payment === "whatsapp") publicFunction("notify-enquiry", { order: data.token });
       return { ok: true, orderNo: data.order_no, total: data.total, paying: true };
     }
     if (typeof data.token === "string") publicFunction("notify-enquiry", { order: data.token });

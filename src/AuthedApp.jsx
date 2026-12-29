@@ -29,6 +29,7 @@ const Marks = lazy(pageCode["/marks"]);
 const Notices = lazy(pageCode["/notices"]);
 const SchoolCalendar = lazy(pageCode["/calendar"]);
 const Orders = lazy(pageCode["/orders"]);
+const Payments = lazy(pageCode["/payments"]);
 const Bookings = lazy(pageCode["/bookings"]);
 const Customers = lazy(pageCode["/customers"]);
 const Enquiries = lazy(pageCode["/enquiries"]);
@@ -64,6 +65,7 @@ export default function AuthedApp() {
         <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/payments" element={<Payments />} />
           <Route path="/bookings" element={<Bookings />} />
           <Route path="/customers" element={<Customers />} />
           <Route path="/enquiries" element={<Enquiries />} />

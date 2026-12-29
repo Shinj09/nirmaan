@@ -15,7 +15,7 @@ vi.mock("../ui/FloatingAiButton.jsx", () => ({ default: () => null }));
 vi.mock("../../lib/supabase.js", () => {
   const query = (/** @type {string} */ table) => {
     const q = /** @type {any} */ ({ then: (/** @type {any} */ ok) => Promise.resolve({ data: table === "memberships" ? rows : [], count: table === "admission_applications" ? 3 : 0, error: table === "memberships" && offline ? { message: "offline" } : null }).then(ok) });
-    for (const m of ["select", "eq", "in", "order"]) q[m] = () => q;
+    for (const m of ["select", "eq", "or", "in", "order", "maybeSingle"]) q[m] = () => q;
     return q;
   };
   return { supabase: { from: query, rpc: () => query("rpc") } };

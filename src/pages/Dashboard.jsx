@@ -12,7 +12,7 @@ import { useAuth } from "../contexts/AuthContext.jsx";
 import { Stagger, Item, HoverCard, CountUp } from "../components/ui/motion.jsx";
 import SchoolOverview from "../components/dashboard/SchoolOverview.jsx";
 import { Card } from "../components/ui/Card.jsx";
-import { ORDER_STATUS, isSale } from "../lib/payments.js";
+import { ORDER_STATUS, isSale, moneyOf } from "../lib/payments.js";
 import { itemWords, withArticle } from "../templates/industries.js";
 
 
@@ -32,11 +32,10 @@ function buildDays(orders) {
     return { date: d, key: dayKey(d), count: 0, revenue: 0 };
   });
   for (const o of orders) {
-    if (!isSale(o.status)) continue;
     const day = days.find((x) => x.key === dayKey(new Date(o.created_at)));
     if (day) {
-      day.count += 1;
-      day.revenue += Number(o.total) || 0;
+      if (isSale(o.status)) day.count += 1;
+      day.revenue += moneyOf(o);
     }
   }
   return days;
@@ -90,9 +89,9 @@ export default function Dashboard() {
       const [ordersRes, productsRes, siteRes, totalRes, unpaidRes, openRes] = await Promise.all([
         supabase
           .from("orders")
-          .select("id, order_no, status, total, created_at, customer_name")
+          .select("id, order_no, status, total, created_at, customer_name, payment_method, payment_status, paid_at, paid_amount, refunded_amount")
           .eq("business_id", business.id)
-          .neq("status", "awaiting_payment") // not an order yet: nobody has paid
+          .or("status.neq.awaiting_payment,paid_amount.gt.0") // not an order yet, unless part of its money is in
           .gte("created_at", since.toISOString())
           .order("created_at", { ascending: false })
           .limit(500),
@@ -128,7 +127,7 @@ export default function Dashboard() {
   const yesterday = days[5];
   const max = Math.max(1, ...days.map((d) => d.count));
   const delta = yesterday.count > 0 ? Math.round(((today.count - yesterday.count) / yesterday.count) * 100) : null;
-  const recent = stats.orders.slice(0, 5);
+  const recent = stats.orders.filter((o) => o.status !== "awaiting_payment").slice(0, 5);
 
   const words = itemWords(business.business_type);
   const food = words.heading === "Menu";
@@ -202,7 +201,7 @@ export default function Dashboard() {
           label="Sales today"
           value={today.revenue}
           format={(n) => money(n)}
-          caption="Without cancelled or unconfirmed QR orders"
+          caption="Only money your team confirmed"
         />
         </>)}
         <Kpi

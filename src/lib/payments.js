@@ -1,5 +1,5 @@
-// Paying a business directly with its own payment QR: plain helpers. No database calls here.
-// NIRMAAN never holds money, and a transaction number is only a claim: the business's team checks it (migration 0025).
+// Paying a business directly, with its own accounts and QR codes: plain helpers. No database calls here.
+// NIRMAAN never holds money, and a transaction number is only a claim: the business's team checks it (migrations 0025 and 0040).
 
 export const ORDER_STATUS = {
   awaiting_payment: { name: "Waiting", style: "bg-slate-200 text-slate-600" },
@@ -12,15 +12,18 @@ export const ORDER_STATUS = {
   cancelled: { name: "Cancelled", style: "bg-slate-200 text-slate-600" },
 };
 
-/** Orders that need a person now. */
-export const NEEDS_YOU = ["new", "payment_check"];
+/** Orders that need a person now. An unpaid "pay first" order does not: that is how fake orders stay quiet. */
+export const needsYou = (order) =>
+  order.status === "new" || (order.status === "awaiting_payment" && order.payment_method === "whatsapp" && order.payment_status === "unpaid") || (order.status !== "cancelled" && isWaitingForCheck(order));
+/** The same for a query, without the payments to check: those have their own number. */
+export const NEEDS_YOU_QUERY = "status.eq.new,and(status.eq.awaiting_payment,payment_method.eq.whatsapp,payment_status.eq.unpaid)";
 
 /** Counts as a sale: not cancelled, and not still waiting for its money. */
 export const isSale = (status) => !["cancelled", "awaiting_payment", "payment_check"].includes(status);
 
 export const orderPath = (slug, token) => `/s/${encodeURIComponent(slug)}/order/${encodeURIComponent(token)}`;
 
-/** The same tidy-up and rule as send_payment() in the database. "" means it does not look like a transaction number. */
+/** The same tidy-up and rule as submit_payment() in the database. "" means it does not look like a transaction number. */
 export function cleanRef(text) {
   const ref = String(text ?? "").replace(/\s/g, "").toUpperCase();
   return /^[A-Z0-9-]{4,40}$/.test(ref) ? ref : "";
@@ -40,19 +43,119 @@ export function qrWarning(text) {
   return "";
 }
 
-/** @returns {{ok: true, value: object} | {ok: false, error: string}} */
-export function checkPaymentSettings(form) {
+/** @param {any} form @param {number} methodsOn how many ways to pay are switched on @returns {{ok: true, value: object} | {ok: false, error: string}} */
+export function checkPaymentSettings(form, methodsOn) {
   const value = {
     cod_on: Boolean(form.cod_on),
     qr_on: Boolean(form.qr_on),
-    qr_text: String(form.qr_text ?? ""),
-    payee_name: String(form.payee_name ?? "").trim(),
-    instructions: String(form.instructions ?? "").trim(),
+    whatsapp: waNumber(form.whatsapp),
+    staff_confirm: form.staff_confirm !== false,
   };
   if (!value.cod_on && !value.qr_on) return { ok: false, error: "Keep at least one payment option on." };
-  if (value.qr_on && value.qr_text.length < 8) return { ok: false, error: "Add your payment QR first." };
-  if (value.qr_on && value.payee_name.length < 2) return { ok: false, error: "Enter the account name customers will see when they pay." };
+  if (value.qr_on && methodsOn < 1) return { ok: false, error: "Add a way to pay first." };
+  if (String(form.whatsapp ?? "").trim() && !value.whatsapp) return { ok: false, error: "Enter a WhatsApp number like 98XXXXXXXX, or leave it empty." };
   return { ok: true, value };
+}
+
+export const METHOD_KINDS = {
+  esewa: { name: "eSewa", account: "eSewa ID (phone number)" },
+  khalti: { name: "Khalti", account: "Khalti ID (phone number)" },
+  bank: { name: "Bank or mobile banking", account: "Account number" },
+  qr: { name: "Payment QR", account: "" },
+  manual: { name: "Other", account: "" },
+};
+export const EMPTY_METHOD = { kind: "esewa", name: "eSewa", payee_name: "", account_no: "", bank_name: "", bank_branch: "", qr_text: "", instructions: "", is_on: true, is_default: false };
+
+// What a kind does not use is emptied, so an account the owner no longer sees is never shown to customers.
+const NOT_USED = { esewa: ["bank_name", "bank_branch"], khalti: ["bank_name", "bank_branch"], bank: [], qr: ["account_no", "bank_name", "bank_branch"], manual: ["payee_name", "account_no", "bank_name", "bank_branch", "qr_text"] };
+
+/** The same rules as the payment_methods table. @returns {{ok: true, value: any} | {ok: false, error: string}} */
+export function checkMethod(form) {
+  const v = Object.fromEntries(Object.keys(EMPTY_METHOD).map((k) => [k, typeof form[k] === "string" ? form[k].trim() : form[k]]));
+  for (const field of NOT_USED[v.kind] ?? []) v[field] = "";
+  const bad = (/** @type {string} */ error) => ({ ok: /** @type {const} */ (false), error });
+  if (!v.name) return bad("Give this way to pay a name.");
+  if (v.kind === "manual") {
+    if (v.instructions.length < 5) return bad("Write how the customer pays.");
+    return { ok: true, value: v };
+  }
+  if (v.payee_name.length < 2) return bad("Enter the account name customers will see when they pay.");
+  const hasQr = v.qr_text.length >= 8;
+  if (v.kind === "qr" && !hasQr) return bad("Add your payment QR.");
+  if (!hasQr && v.account_no.length < 4) return bad("Add the account number or a QR.");
+  if (v.kind === "bank" && !hasQr && v.bank_name.length < 2) return bad("Enter the name of the bank.");
+  return { ok: true, value: v };
+}
+
+// Where the money of an order is (orders.payment_status). Separate from where the order is (orders.status).
+export const PAYMENT_STATUS = {
+  unpaid: { name: "Not paid", tone: "neutral" },
+  payment_submitted: { name: "Payment to check", tone: "warn" },
+  verification_pending: { name: "Being checked", tone: "warn" },
+  partially_paid: { name: "Partly paid", tone: "info" },
+  paid: { name: "Paid", tone: "good" },
+  payment_rejected: { name: "Payment rejected", tone: "bad" },
+  refunded: { name: "Refunded", tone: "neutral" },
+};
+/** The customer sent a payment that nobody answered yet. */
+export const isWaitingForCheck = (order) => ["payment_submitted", "verification_pending"].includes(order.payment_status);
+
+export const REJECT_REASONS = ["Payment not received", "Incorrect amount", "Invalid transaction reference", "Duplicate payment evidence", "Incorrect merchant account"];
+
+export const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+/** What is still to pay. The same rule as order_due() in the database. */
+export function amountDue(order) {
+  const paid = Number(order.paid_amount) || 0;
+  if (order.paid_at && !paid) return 0;
+  const kept = paid - (Number(order.refunded_amount) || 0);
+  return Math.max(0, Math.round((Number(order.total) - (Number(order.refund_off) || 0) - kept) * 100) / 100);
+}
+
+/** The money an order brought in, by the same rule as the books (money_in in the database). A claim or an unpaid order brings nothing. A cancelled order keeps its payments until they are given back. */
+export function moneyOf(order) {
+  const paid = Number(order.paid_amount) || 0;
+  if (paid) return paid - (Number(order.refunded_amount) || 0);
+  return isSale(order.status) && (order.paid_at || (order.status === "delivered" && order.payment_method === "cod")) ? Number(order.total) || 0 : 0;
+}
+
+/** An amount as typed: digits with at most two decimals. 0 when it is not one. */
+export function cleanAmount(text) {
+  const value = String(text ?? "").replace(/[,\s]/g, "");
+  return /^\d{1,7}(\.\d{1,2})?$/.test(value) ? Number(value) : 0;
+}
+
+/** Opens WhatsApp with a text that is ready to send. Nothing is sent until the person taps send. "" without a usable number. */
+export function waLink(number, text) {
+  const n = waNumber(number);
+  return n ? "https://wa.me/" + n + "?text=" + encodeURIComponent(text) : "";
+}
+
+/** The customer tells the store about a payment. */
+export const claimText = ({ store, orderNo, name, amount, ref, method }) =>
+  [`Hello ${store}, I sent a payment for order #${orderNo}.`, name && "Name: " + name, "Amount: " + money(amount), method && "Paid with: " + method, ref && "Transaction number: " + ref, "Please check it."].filter(Boolean).join("\n");
+
+/** The store asks the customer about a payment. */
+export const askText = (order, amount) =>
+  `Hello ${order.customer_name}, regarding your NIRMAAN order #${order.order_no}, we need to confirm your payment of NPR ${Number(amount).toLocaleString("en-IN", { maximumFractionDigits: 2 })}. Please share your transaction details or payment confirmation.`;
+
+const NEWS = {
+  confirmed: "is confirmed", preparing: "is being prepared", ready: "is ready", delivered: "was delivered. Thank you", cancelled: "was cancelled",
+};
+function openNews(order) {
+  if (isWaitingForCheck(order)) return "is waiting: we are checking your payment";
+  switch (order.payment_status) {
+    case "partially_paid": return "is waiting for the rest of its payment: " + money(amountDue(order));
+    case "refunded": return amountDue(order) > 0 ? "is waiting for its payment: we gave your last one back" : "is closed: we gave your money back";
+    case "payment_rejected": return "still needs a payment: we could not accept the last one";
+    case "paid": return "is paid";
+    default: return order.status === "new" ? "was received" : "is waiting for its payment";
+  }
+}
+/** The store tells the customer the news of an order, with the link to its page. */
+export function newsText(order, store, link) {
+  const rest = NEWS[order.status] && order.status !== "cancelled" && order.payment_status === "partially_paid" ? ". " + money(amountDue(order)) + " is still to pay" : "";
+  return `Hello ${order.customer_name}, your order #${order.order_no} at ${store} ${NEWS[order.status] ?? openNews(order)}${rest}.\n${link}`;
 }
 
 /**

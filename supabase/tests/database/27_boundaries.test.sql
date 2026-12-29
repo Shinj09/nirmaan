@@ -32,9 +32,11 @@ select set_eq($$select distinct p.proname::text from pg_proc p where p.pronamesp
     and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$$,
   array['admission_form', 'booking_page', 'booking_slots', 'get_preview_site', 'get_public_products', 'get_public_site', 'order_page',
-    'payment_options', 'place_order', 'public_business_details', 'request_booking', 'send_payment', 'submit_admission', 'submit_enquiry',
+    'payment_options', 'place_order', 'public_business_details', 'request_booking', 'send_payment', 'submit_payment', 'submit_admission', 'submit_enquiry',
     -- Answer "no" without a login, or only sort a business type.
-    'claim_ai_generation', 'is_admin', 'is_member', 'is_salon_type', 'is_school_type'],
+    'claim_ai_generation',
+    -- Yes or no for a file name that holds an order secret link.
+    'proof_can_upload', 'is_admin', 'is_member', 'is_salon_type', 'is_school_type'],
   'visitors can call exactly the public functions');
 select * from finish();
 rollback;

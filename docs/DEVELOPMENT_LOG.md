@@ -2,6 +2,23 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: payment verification
+
+- `0040_payment_verification.sql`. Extends orders and pay first (0025, 0032). Order status and payment status are now two things.
+- The owner adds several ways to pay: eSewa, Khalti, bank, QR or own instructions. Before there was one QR.
+- The customer sends a transaction number, amount, note and screenshot. That is only a claim: it confirms nothing and is no sale.
+- New page Payments: confirm (all or a part), reject with a reason, ask on WhatsApp, history. A second tap counts nothing twice.
+- Part payments, the rest in cash, and refunds. The books and analytics count each payment once and a refund as money out.
+- The owner can keep confirming to themselves and the admins. Only they write refunds.
+- Money back on a settled order makes it cheaper; a deposit given back is to pay again. A cancelled order keeps its money in the books until the refund is written down.
+- A rejected payment gives the customer 48 hours to send the right details. While a payment is open, items and refunds wait.
+- WhatsApp orders count on the Orders badge, in the bell and in the sound alert. Unpaid "pay first" orders stay silent.
+- Two reviews of the finished work found about 50 problems; each one is fixed, most with a test. Tried in a real browser and over HTTP on the local copy.
+- Screenshots that were uploaded but never sent as a payment are not cleaned up yet.
+- No eSewa, Khalti or bank API is used, so nothing is verified by itself. That needs a merchant account per business.
+- Not built: branches (NIRMAAN has none yet). Bookings and school fees keep their own flows.
+- Not live yet: `0040` must be applied before this app version, and `notify-enquiry`, `shop-bot` and `ask-nirmaan` must be deployed after it.
+
 ## 29 December 2026: the app no longer goes blank after an update
 
 - Cause: an app left open during an update asked for a page file that no longer existed. The server answered with the home page, marked "keep for a year", and nothing caught the error, so the whole screen went blank. That browser could stay broken after the server was fine.

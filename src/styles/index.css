@@ -227,7 +227,7 @@ body {
 }
 :root[data-mode="dark"] .app-shell :is(.text-amber-700, .text-amber-800, .text-amber-900):not(.light-zone, .light-zone *) { color: var(--color-amber-300); }
 :root[data-mode="dark"] .app-shell :is(.text-green-600, .text-green-700, .text-green-800):not(.light-zone, .light-zone *) { color: oklch(0.82 0.13 150); }
-:root[data-mode="dark"] .app-shell :is(.text-red-600, .text-red-700):not(.light-zone, .light-zone *) { color: oklch(0.76 0.15 25); }
+:root[data-mode="dark"] .app-shell :is(.text-red-600, .text-red-700, .text-red-800):not(.light-zone, .light-zone *) { color: oklch(0.76 0.15 25); }
 :root[data-mode="dark"] .app-shell :is(.text-blue-700, .text-blue-800):not(.light-zone, .light-zone *) { color: oklch(0.8 0.1 250); }
 
 /* ---------- Business websites (SiteRenderer): the design choices of siteLayout.js ---------- */
@@ -243,7 +243,7 @@ body {
 }
 .site[data-surface="dark"] {
   & .bg-slate-800 { background-color: #000; }
-  & :is(.text-red-600, .text-red-700) { color: oklch(0.78 0.14 25); }
+  & :is(.text-red-600, .text-red-700, .text-red-800) { color: oklch(0.78 0.14 25); }
   & :is(.text-green-700, .text-green-800) { color: oklch(0.82 0.13 150); }
 }
 

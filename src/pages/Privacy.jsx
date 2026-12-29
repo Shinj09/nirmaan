@@ -24,10 +24,13 @@ export default function Privacy() {
           <h2 className="font-semibold text-base">What we collect when you place an order</h2>
           <p>
             Your name, phone number, delivery address, an optional note, and the items and total of your order. We do not
-            collect card or bank details. You agree on payment with the store on WhatsApp, or pay the store directly with its own payment QR. To stop fake
-            orders we keep a scrambled form of your internet address for about 2 days. For a QR
-            payment we keep the transaction number you type, so the store can find your payment. Your order has a secret
-            link: anyone who has it can see the items, total and status, but not your name, phone number or address.
+            collect card details. You agree on payment with the store on WhatsApp, or pay the store directly. To stop fake
+            orders we keep a scrambled form of your internet address for about 2 days. If you tell the store about a
+            payment, we keep what you send: the transaction number, amount, way to pay, note and screenshot. A
+            screenshot can show your name and account, so hide what the store does not need. It is stored privately:
+            only the people of that store who check payments can open it. It stays with the order as proof. Your order
+            has a secret link: anyone who has it can see the items, total, status and transaction number, but not your
+            name, phone number, address or screenshot.
           </p>
         </section>
 
