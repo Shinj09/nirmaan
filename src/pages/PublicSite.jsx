@@ -41,8 +41,8 @@ export default function PublicSite() {
       if (result.data.industry === "school") {
         const form = await publicRpc("admission_form", { p_slug: slug });
         if (form.data?.open) setAdmission({ session: String(form.data.session ?? ""), href: applyPath(slug) });
-      } else if (result.data.industry === "store" || result.data.industry === "general") {
-        // Salons are one of these two; for any other business the answer is empty.
+      } else {
+        // Only salons get an answer. Asked for every kind of website, because older salon websites do not say what they are.
         const page = await publicRpc("booking_page", { p_slug: slug });
         if (page.data?.open && page.data.services?.length > 0) setBooking({ href: bookPath(slug) });
       }

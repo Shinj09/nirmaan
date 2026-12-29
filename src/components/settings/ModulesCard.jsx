@@ -6,6 +6,8 @@ import { Card } from "../ui/Card.jsx";
 import Switch from "../ui/Switch.jsx";
 import { MODULE_TEXT, moduleChoices } from "../../platform/moduleText.js";
 import { setModule } from "../../lib/modules.js";
+import { botGap } from "../../lib/botGap.js";
+import { hasModule } from "../../platform/registry.js";
 
 // The parts of NIRMAAN this business uses. Only the owner switches them, and nothing is deleted.
 export default function ModulesCard({ business, role, onChanged }) {
@@ -28,6 +30,17 @@ export default function ModulesCard({ business, role, onChanged }) {
       cancelled = true;
     };
   }, [business.id, off]);
+
+  // A bot that is on but not on the website would look broken, so say what is missing.
+  const [gap, setGap] = useState(/** @type {Awaited<ReturnType<typeof botGap>>} */ (null));
+  useEffect(() => {
+    let cancelled = false;
+    setGap(null);
+    if (hasModule(business, "commerce.bot")) botGap(business).then((g) => !cancelled && setGap(g));
+    return () => {
+      cancelled = true;
+    };
+  }, [business]);
 
   if (switchable.length === 0) return null;
 
@@ -52,6 +65,12 @@ export default function ModulesCard({ business, role, onChanged }) {
             label={MODULE_TEXT[id].name} text={on ? MODULE_TEXT[id].text : MODULE_TEXT[id].off} />
         ))}
       </div>
+      {gap && (
+        <p role="status" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900">
+          <b className="font-medium">Visitors do not see the chat bot yet.</b> {gap.text}{" "}
+          {gap.to && <Link to={gap.to} className="font-semibold underline">{gap.link}</Link>}
+        </p>
+      )}
       {promised.length > 0 && (
         <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900">
           <p className="font-medium">Your website still promises something you switched off:</p>

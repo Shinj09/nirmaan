@@ -557,7 +557,8 @@ function navLinks(sections, info, hasProducts) {
 // Pass onPlaceOrder to turn on the cart and checkout (public site only).
 // Pass admission ({session, href}) when a school's online admissions are open: a bar above the header links to the form.
 // Pass booking ({href}) when a salon takes online bookings: a bar above the header links to the booking page.
-// Pass onAsk when the owner switched the chat bot on: it fills the same cart, so it also needs onPlaceOrder.
+// Pass onAsk when the owner switched the chat bot on: it needs something to talk about, so items to
+// order (onPlaceOrder) or an open booking page.
 // Pass onEnquire to make the enquiry form send (public site only).
 // Pages: with `basePath` ("/s/my-shop") links get real addresses. Pass `page`, `anchor` and `onPage(slug, anchor)` when
 // the parent decides which page is open (public site, editor); without them the website keeps track of it itself (previews).
@@ -568,6 +569,7 @@ export default function SiteRenderer({ site, products = [], payments = undefined
   const info = industryInfo(site.industry);
   // Schools and consultancies take enquiries, not orders, so they never show a cart.
   const ordering = info.ordering && typeof onPlaceOrder === "function" && products.length > 0;
+  const hasBot = Boolean(onAsk && (ordering || booking));
   const logo = safeImage(brand.logoUrl);
 
   const [cart, setCart] = useState({});
@@ -839,16 +841,16 @@ export default function SiteRenderer({ site, products = [], payments = undefined
         </a>
       )}
 
-      {ordering && onAsk && !botOpen && !checkoutOpen && (
+      {hasBot && !botOpen && !checkoutOpen && (
         <button type="button" onClick={() => setBotOpen(true)} style={{ backgroundColor: theme.primaryColor, color: theme.onPrimary || "#ffffff" }}
           className={"fixed left-5 z-40 inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold shadow-lg " + (itemCount > 0 ? "bottom-24" : "bottom-5")}>
-          <Bot className="h-5 w-5" aria-hidden="true" /> Ask or order
+          <Bot className="h-5 w-5" aria-hidden="true" /> {ordering ? "Ask or order" : "Ask us"}
         </button>
       )}
-      {ordering && onAsk && botOpen && (
+      {hasBot && botOpen && (
         <Suspense fallback={null}>
           <OrderBot name={brand.name} theme={theme} lines={lines} total={total} whatsapp={digits(contact.whatsapp).replace("+", "")}
-            onAsk={onAsk} onItems={setLines} messages={talk} setMessages={setTalk}
+            canOrder={ordering} bookHref={booking?.href ?? ""} onAsk={onAsk} onItems={ordering ? setLines : () => {}} messages={talk} setMessages={setTalk}
             onClose={() => setBotOpen(false)} onCheckout={() => { setBotOpen(false); setCheckoutOpen(true); }} />
         </Suspense>
       )}
