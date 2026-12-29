@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
-  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus, CalendarClock, Contact,
+  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus, CalendarClock, Contact, Receipt, ChartColumn,
 } from "lucide-react";
 import { hasModule, industryOf } from "../../platform/registry.js";
 import { industryInfo } from "../../templates/industries.js";
@@ -30,6 +30,7 @@ export function navGroupsFor(business, role) {
     { module: "service.bookings", to: "/bookings", label: "Bookings", icon: CalendarClock, badge: "bookings", keywords: "appointments salon times services opening hours" },
     { module: "commerce.orders", to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders", keywords: "sales cod delivery customers" },
     { module: "core.enquiries", to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries", keywords: "messages leads admissions contact" },
+    { module: "core.customers", to: "/sales", label: "Record a sale", icon: Receipt, keywords: "walk-in counter cash sell pos billing income" },
     { module: "core.people", to: "/attendance", label: "Attendance", icon: CalendarCheck, keywords: "present absent register" },
     // Schools: the staff room, class chats and private conversations with parents.
     { module: "school.family", to: "/messages", label: "Messages", icon: MessagesSquare, badge: "messages", keywords: "chat staff room class parents guardians" },
@@ -61,6 +62,7 @@ export function navGroupsFor(business, role) {
         // Fees and online applications are for the owner and admins only (staff never get this group).
         ...shown([
           { module: "school.fees", to: "/fees", label: "Fees", icon: Wallet, keywords: "fees payments receipts bills dues tuition money" },
+          { module: "commerce.items", to: "/analytics", label: "Analytics and books", icon: ChartColumn, keywords: "reports sales best sellers profit loss expenses journal ledger accounts balance finance audit" },
           { module: "school.admissions", to: "/admissions", label: "Admissions", icon: UserPlus, badge: "admissions", keywords: "applications apply new students enrol enroll intake" },
         ]),
       ],

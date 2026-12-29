@@ -18,6 +18,8 @@ export const pageCode = {
   "/preview": () => import("./pages/Preview.jsx"),
   "/share": () => import("./pages/Share.jsx"),
   "/messages": () => import("./pages/Messages.jsx"),
+  "/sales": () => import("./pages/Sales.jsx"),
+  "/analytics": () => import("./pages/Analytics.jsx"),
   "/fees": () => import("./pages/Fees.jsx"),
   "/admissions": () => import("./pages/Admissions.jsx"),
 };
