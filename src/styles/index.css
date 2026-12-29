@@ -508,3 +508,7 @@ body {
   .print-area, .print-area * { visibility: visible; }
   .print-area { position: absolute; inset: 0; max-height: none; box-shadow: none; overflow: visible; }
 }
+
+/* A spinner only when loading takes a moment, so fast pages do not flicker. */
+.appear-late { animation: appear-late 0.2s 0.2s both; }
+@keyframes appear-late { from { opacity: 0; } }

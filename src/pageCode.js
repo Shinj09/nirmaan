@@ -1,3 +1,5 @@
+import { ignoreFailure } from "./lib/freshCode.js";
+
 // The code of every dashboard page, by address. Each page is its own download.
 export const pageCode = {
   "/dashboard": () => import("./pages/Dashboard.jsx"),
@@ -37,7 +39,7 @@ export function warmPages(paths, code = /** @type {Record<string, () => Promise<
     for (const path of paths) {
       if (stopped) return;
       // A failed download is no problem: the page asks again when it is opened.
-      await code[path]?.().catch(() => {});
+      await code[path]?.().catch(ignoreFailure);
     }
   }, 1500);
   return () => {

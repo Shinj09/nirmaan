@@ -67,8 +67,8 @@ export default function CommandPalette({ open, onClose, commands }) {
         <motion.div
           className="fixed inset-0 z-[70] flex items-start justify-center bg-black/40 px-3 pt-[12vh]"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          animate={{ opacity: 1, pointerEvents: "auto" }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
           onMouseDown={onClose}
         >
           <motion.div
