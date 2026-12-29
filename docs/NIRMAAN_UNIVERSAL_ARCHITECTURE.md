@@ -48,7 +48,8 @@ renamed or copied: that would touch every access rule and give no user anything.
    passes the open business to every page, and no page may look it up by itself.
 4. **Three fixed roles** are written into the access rules. Finer permissions must be added beside them, not instead.
 5. **Money and time are Nepali only**: "Rs." in the pages, Nepal time in five migrations.
-6. **Modules cannot be switched on or off yet.** Since phase 2 every page belongs to a module, but the industry decides.
+6. **Some modules cannot be switched yet.** Owners switch orders, sizes, bookings and admissions; the other school modules
+   stay on, because they also decide what parents see.
 7. **Advertising inside a business's workspace** conflicts with the trust needed for fees and orders. Not planned until decided.
 
 ## 4. Rules for everything new

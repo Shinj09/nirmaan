@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { MODULE_TEXT } from "../platform/moduleText.js";
 
 const FIELD = {
   qr_on: "QR payment on or off", cod_on: "Order on WhatsApp on or off", qr_text: "the payment QR", payee_name: "the name on the QR", instructions: "the payment note",
@@ -24,6 +25,7 @@ export function activityText({ action, details, actor, subject }) {
     case "website_unpublished": return `${who} took the website offline`;
     case "order_deleted": return `${who} deleted order #${d.order_no} (Rs. ${Number(d.total).toLocaleString("en-IN")})`;
     case "fee_payment_voided": return `${who} voided fee receipt ${d.receipt_no} (Rs. ${Number(d.amount).toLocaleString("en-IN")})`;
+    case "module": return `${who} switched ${MODULE_TEXT[d.module]?.name ?? "a part"} ${d.on ? "on" : "off"}`;
     default: return `${who} changed something`;
   }
 }

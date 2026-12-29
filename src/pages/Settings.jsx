@@ -1,6 +1,6 @@
 import { hasModule } from "../platform/registry.js";
 import { typeChoices } from "../templates/industries.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
 import { supabase } from "../lib/supabase.js";
@@ -9,6 +9,7 @@ import { studioError } from "../lib/websiteStudio.js";
 import { deleteFreedImages } from "../utils/imageUpload.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
 import AccountCard from "../components/settings/AccountCard.jsx";
+import ModulesCard from "../components/settings/ModulesCard.jsx";
 import ActivityCard from "../components/settings/ActivityCard.jsx";
 import BusinessDetailsCard from "../components/settings/BusinessDetailsCard.jsx";
 import PaymentCard from "../components/settings/PaymentCard.jsx";
@@ -23,6 +24,7 @@ export default function Settings() {
   const { business, role, ready, refreshBusiness } = useOutletContext();
   const isAdmin = role === "owner" || role === "admin";
   const [form, setForm] = useState({ name: "", business_type: "other", description: "", location: "", phone: "" });
+  const shownProfile = useRef("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState(null);
@@ -31,13 +33,18 @@ export default function Settings() {
 
   useEffect(() => {
     if (!business) return;
-    setForm({
-      name: business.name ?? "",
-      business_type: business.business_type ?? "other",
-      description: business.description ?? "",
-      location: business.location ?? "",
-      phone: business.phone ?? "",
-    });
+    // Switching a module loads the business again. Only a newer profile may replace what is being typed here.
+    const version = business.id + " " + business.updated_at;
+    if (shownProfile.current !== version) {
+      shownProfile.current = version;
+      setForm({
+        name: business.name ?? "",
+        business_type: business.business_type ?? "other",
+        description: business.description ?? "",
+        location: business.location ?? "",
+        phone: business.phone ?? "",
+      });
+    }
     supabase
       .from("websites")
       .select("id, is_published")
@@ -176,6 +183,10 @@ export default function Settings() {
             </motion.button>
           </form>
         </Card>
+      </Item>
+
+      <Item>
+        <ModulesCard key={business.id} business={business} role={role} onChanged={refreshBusiness} />
       </Item>
 
       <Item>

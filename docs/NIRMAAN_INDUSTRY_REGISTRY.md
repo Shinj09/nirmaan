@@ -1,7 +1,8 @@
 # Industry registry
 
 Status: the list is built (Phase 2): `src/platform/registry.js` in the app and four tables filled by migration `0034`.
-The questions at sign-up are Phase 3 and not built.
+Sign-up (Phase 3): the owner describes the business, `suggestType.js` reads the words, and only unclear texts go to the AI
+(`ask-nirmaan`, one word back, same limits as the homepage helper). The owner confirms before anything is saved.
 
 **Changing the list:** edit `registry.js`, then add a migration that contains the same list between `$registry$` marks and
 fills in the businesses again. `registry.test.js` fails until both agree.
@@ -17,8 +18,8 @@ fills in the businesses again. `registry.test.js` fails until both agree.
 }
 ```
 
-Coming with Phase 3: a label, optional modules and a status (`ready`, `basic`, `planned`). Only `ready` and `basic` will be
-offered at sign-up, and `basic` says plainly what is missing.
+`optional` lists modules that start switched off. Sign-up offers the eight types of `FOCUS_TYPES`; other kinds are told
+plainly that NIRMAAN is not ready for them.
 
 ## Status of each industry
 

@@ -72,7 +72,7 @@ select is((select string_agg(who || ' ' || what, ', ') from answers where quick 
 select ok((select count(distinct quick) from answers where what = 'access') >= 5, 'the people in this test do see different conversations');
 select ok((select bool_and(quick is null or quick = '0') from answers where who in ('stranger', 'gone', 'parent', 'oldparent')), 'strangers, former staff and parents see nothing of the team');
 select ok((select quick like '%read%' from answers where who = 'owner' and what = 'access' and quick is not null), 'the conversation about a former student is read only for the office');
-select is((select count(*)::int from pg_policies where schemaname = 'public' and qual like '%my_business_ids%'), 8, 'eight lists use the quick member check');
+select is((select count(*)::int from pg_policies where schemaname = 'public' and qual like '%my_business_ids%'), 9, 'nine lists use the quick member check');
 select ok(not has_function_privilege('authenticated', 'public.chat_threads_open(uuid)', 'execute'), 'users cannot call the conversation helper');
 select ok(not has_function_privilege('anon', 'public.my_business_ids()', 'execute'), 'visitors cannot call the member helper');
 

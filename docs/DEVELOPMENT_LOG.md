@@ -2,6 +2,14 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: Phases 3 and 4, sign-up suggestion and module switches
+
+- Sign-up has two steps: describe the business, then confirm the suggested type and what is switched on. Nothing is saved before.
+- Settings, "What you use": the owner switches online orders, sizes and stock, online booking or online admissions.
+- `0035_module_switches.sql` enforces it: visitors' orders, bookings and applications are refused when the module is off.
+- Not live yet: needs `0033` to `0035` and a new `ask-nirmaan`. The app also works before that, without the switches.
+- Not tested: the AI's own answer, because the local copy has no AI key.
+
 ## 29 December 2026: Phase 2, industry and module lists
 
 - `src/platform/registry.js` and `0034_industry_registry.sql` hold the same list of 10 industries and 13 modules. A test compares them.

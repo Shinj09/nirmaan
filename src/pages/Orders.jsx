@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase.js";
 import AlertsCard from "../components/app/AlertsCard.jsx";
 import OrderEditor from "../components/orders/OrderEditor.jsx";
 import { NEEDS_YOU, ORDER_STATUS } from "../lib/payments.js";
+import { hasModule } from "../platform/registry.js";
 import { canReopen, whyKept } from "../lib/orders.js";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -179,6 +180,9 @@ export default function Orders() {
 
   if (loading) return <p className="p-6">Loading...</p>;
 
+  if (business && !hasModule(business, "commerce.orders")) {
+    return <p className="p-6 text-sm text-slate-600">Online orders are not switched on for this business. The owner can change this in Settings, under &quot;What you use&quot;.</p>;
+  }
   if (!business) {
     return (
       <main className="min-h-screen bg-slate-50 p-6">
