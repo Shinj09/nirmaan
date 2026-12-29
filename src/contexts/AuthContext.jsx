@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { resetLinkAccepted, supabase } from "../lib/supabase.js";
+import { forgetRows } from "../lib/workspace.js";
 
 const AuthContext = createContext(null);
 
@@ -17,7 +18,8 @@ export function AuthProvider({ children }) {
       setSession(data.session);
       setLoading(false);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (event === "SIGNED_OUT") forgetRows();
       setSession(newSession);
     });
     // Only the tab that opened the link from the email moves to the new-password page.

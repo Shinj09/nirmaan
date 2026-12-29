@@ -55,3 +55,20 @@ export function businessFromAddress(/** @type {string} */ search) {
   const rest = params.toString();
   return { id, search: rest ? "?" + rest : "" };
 }
+
+const ROWS = "nirmaan.workspace";
+
+/** The businesses this person had last time, so the dashboard can start before the database answers. Only a head start: the answer replaces it, and the database still decides what they may read. */
+export function savedRows(/** @type {string} */ userId) {
+  const kept = attempt(() => localStorage, (s) => JSON.parse(s.getItem(ROWS) ?? "null"));
+  return kept?.who === userId && Array.isArray(kept.rows) ? /** @type {any[]} */ (kept.rows) : [];
+}
+
+export function rememberRows(/** @type {string} */ userId, /** @type {any[]} */ rows) {
+  attempt(() => localStorage, (s) => s.setItem(ROWS, JSON.stringify({ who: userId, rows })));
+}
+
+/** After logging out nothing about the businesses stays on the device. */
+export function forgetRows() {
+  attempt(() => localStorage, (s) => s.removeItem(ROWS));
+}

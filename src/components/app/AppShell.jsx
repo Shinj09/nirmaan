@@ -9,7 +9,7 @@ import { hasModule } from "../../platform/registry.js";
 import { supabase } from "../../lib/supabase.js";
 import { NEEDS_YOU } from "../../lib/payments.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
-import { businessAddress, businessFromAddress, pickMembership, rememberBusiness, savedBusiness } from "../../lib/workspace.js";
+import { businessAddress, businessFromAddress, pickMembership, rememberBusiness, rememberRows, savedBusiness, savedRows } from "../../lib/workspace.js";
 import { takePendingInvite } from "../../lib/team.js";
 import { resolveMode } from "../../lib/appearance.js";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
@@ -18,6 +18,7 @@ import BusinessSwitcher from "./BusinessSwitcher.jsx";
 import AlertsMenu from "./AlertsMenu.jsx";
 import CommandPalette from "./CommandPalette.jsx";
 import { bottomNavFor, navGroupsFor } from "./nav.js";
+import { warmPages } from "../../pageCode.js";
 import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 import ThemeToggle from "../ui/ThemeToggle.jsx";
@@ -188,17 +189,13 @@ export default function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [assistantSide, setAssistantSide] = useState(/** @type {null | "left" | "right"} */ (null));
 
-  const loadBusiness = useCallback(async () => {
-    const load = (/** @type {string} */ columns) => supabase
-      .from("memberships")
-      .select(columns)
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: true })
-      .order("business_id");
-    let res = await load("role, businesses(*, business_modules(module_id, is_on))");
-    // A database without the module switches (before migration 0035) refuses the first question.
-    if (res.error) res = await load("role, businesses(*)");
-    const mine = /** @type {any[]} */ (res.data ?? []).filter((m) => m.businesses).map((m) => ({ ...m, businesses: withModules(m.businesses) }));
+  const shownRows = useRef("");
+  const showBusiness = useCallback((/** @type {any[]} */ rows) => {
+    // The same answer again changes nothing, so the open page does not load twice.
+    const version = JSON.stringify(rows);
+    if (shownRows.current === version) return;
+    shownRows.current = version;
+    const mine = rows.filter((m) => m.businesses).map((m) => ({ ...m, businesses: withModules(m.businesses) }));
     // Asked for in the address (switching, a new team, a tapped alert), else what is open now, else the last choice.
     const asked = businessFromAddress(window.location.search);
     const chosen = pickMembership(mine, [asked.id, openId.current, savedBusiness(user.id)]);
@@ -211,6 +208,23 @@ export default function AppShell() {
     setReady(true);
   }, [user.id, navigate]);
 
+  const loadBusiness = useCallback(async () => {
+    const load = (/** @type {string} */ columns) => supabase
+      .from("memberships")
+      .select(columns)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .order("business_id");
+    let res = await load("role, businesses(*, business_modules(module_id, is_on))");
+    // A database without the module switches (before migration 0035) refuses the first question.
+    if (res.error) res = await load("role, businesses(*)");
+    // The connection failed: keep the open business on screen instead of offering to create one.
+    if (res.error && openId.current) return;
+    const rows = /** @type {any[]} */ (res.data ?? []);
+    if (!res.error) rememberRows(user.id, rows);
+    showBusiness(rows);
+  }, [user.id, showBusiness]);
+
   // Opened an invite link before logging in: finish joining now.
   useEffect(() => {
     const code = takePendingInvite();
@@ -218,8 +232,12 @@ export default function AppShell() {
   }, [navigate]);
 
   useEffect(() => {
+    // Start with what this device remembers, unless the address asks for a business it does not know.
+    const kept = savedRows(user.id);
+    const asked = businessFromAddress(window.location.search).id;
+    if (kept.some((m) => m.businesses && (!asked || m.businesses.id === asked))) showBusiness(kept);
     loadBusiness();
-  }, [loadBusiness]);
+  }, [user.id, showBusiness, loadBusiness]);
 
   // The red numbers on "Orders", "Enquiries", "Messages", "Admissions" and "Bookings": checked on every page change, every 30 seconds,
   // and right after messages are read (the Messages page sends "nirmaan:recount").
@@ -278,6 +296,7 @@ export default function AppShell() {
   const iconsOnly = appearance.sidebar === "icons";
   const ordering = hasModule(business, "commerce.orders");
   const groups = useMemo(() => navGroupsFor(business, role), [business, role]);
+  useEffect(() => (business ? warmPages(groups.flatMap((g) => g.items.map((item) => item.to))) : undefined), [business, groups]);
   // The editor is a workspace with its own bars, so the phone's bottom bar steps aside there.
   const showBottomNav = location.pathname !== "/editor";
   const dark = resolveMode(appearance.mode) === "dark";

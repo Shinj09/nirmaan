@@ -47,7 +47,13 @@ export default function preloadPages() {
           `(function(f,r){for(var i=0;i<r.length;i++)if(new RegExp(r[i][0]).test(location.pathname)){r[i][1].forEach(function(n){` +
           `var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href="/"+f[n];document.head.appendChild(l)});break}})` +
           `(${JSON.stringify(files)},${JSON.stringify(routes)})`;
-        return [{ tag: "script", children: script, injectTo: "head" }];
+        // The letters every page is written in. Without this the browser asks for them only after the first text is drawn.
+        const font = Object.keys(ctx.bundle ?? {}).find((f) => /geist-latin-wght-normal.*\.woff2$/.test(f));
+        if (!font) throw new Error("vite.preload.js: the main font was not found");
+        return [
+          { tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", crossorigin: "", href: "/" + font }, injectTo: "head-prepend" },
+          { tag: "script", children: script, injectTo: "head" },
+        ];
       },
     },
   };

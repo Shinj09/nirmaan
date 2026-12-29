@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes, useOutletContext } from "react-router-dom"
 const shop = { role: "owner", businesses: { id: "shop", name: "Sita Shop", slug: "sita", business_type: "retail shop" } };
 const school = { role: "staff", businesses: { id: "school", name: "Hill School", slug: "hill", business_type: "school" } };
 let rows = [shop, school];
+let offline = false;
+vi.mock("../../pageCode.js", () => ({ warmPages: () => () => {} }));
 
 vi.mock("../../contexts/AuthContext.jsx", () => ({ useAuth: () => ({ user: { id: "me", email: "me@test.invalid" }, signOut: vi.fn() }) }));
 vi.mock("./AlertsMenu.jsx", () => ({ default: () => null }));
@@ -12,7 +14,7 @@ vi.mock("./AppearanceSync.jsx", () => ({ default: () => null }));
 vi.mock("../ui/FloatingAiButton.jsx", () => ({ default: () => null }));
 vi.mock("../../lib/supabase.js", () => {
   const query = (/** @type {string} */ table) => {
-    const q = /** @type {any} */ ({ then: (/** @type {any} */ ok) => Promise.resolve({ data: table === "memberships" ? rows : [], count: table === "admission_applications" ? 3 : 0, error: null }).then(ok) });
+    const q = /** @type {any} */ ({ then: (/** @type {any} */ ok) => Promise.resolve({ data: table === "memberships" ? rows : [], count: table === "admission_applications" ? 3 : 0, error: table === "memberships" && offline ? { message: "offline" } : null }).then(ok) });
     for (const m of ["select", "eq", "in", "order"]) q[m] = () => q;
     return q;
   };
@@ -34,6 +36,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   rows = [shop, school];
+  offline = false;
 });
 
 describe("AppShell with several businesses", () => {
@@ -71,5 +74,29 @@ describe("AppShell with several businesses", () => {
     open();
     await waitFor(() => screen.getByText("open: Sita Shop as owner"));
     expect(screen.queryByLabelText("Open business")).toBeNull();
+  });
+  it("starts with the remembered business, then shows what the database says", async () => {
+    localStorage.setItem("nirmaan.workspace", JSON.stringify({ who: "me", rows: [{ ...shop, businesses: { ...shop.businesses, name: "Old name" } }] }));
+    open();
+    expect(screen.getByText("open: Old name as owner")).toBeTruthy();
+    await screen.findByText("open: Sita Shop as owner");
+  });
+  it("keeps the remembered business when the connection fails", async () => {
+    localStorage.setItem("nirmaan.workspace", JSON.stringify({ who: "me", rows: [shop] }));
+    offline = true;
+    rows = [];
+    open();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.getByText("open: Sita Shop as owner")).toBeTruthy();
+  });
+  it("closes a remembered business they no longer belong to, and ignores another person's", async () => {
+    localStorage.setItem("nirmaan.workspace", JSON.stringify({ who: "me", rows: [shop] }));
+    rows = [];
+    open();
+    await screen.findByText("open: none as null");
+    cleanup();
+    localStorage.setItem("nirmaan.workspace", JSON.stringify({ who: "someone-else", rows: [shop] }));
+    open();
+    expect(screen.getByText("loading")).toBeTruthy();
   });
 });
