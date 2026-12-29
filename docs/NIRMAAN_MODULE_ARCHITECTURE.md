@@ -29,6 +29,7 @@ A test compares both lists, so a module cannot exist in one half only.
 | `commerce.items` | Menu / Products | – | `products` |
 | `commerce.sizes` | Sizes and counted stock in Products | `commerce.items` | `product_variants`, `size_charts` |
 | `commerce.orders` | Orders | `commerce.items` | `orders`, `order_items`, `payment_settings` |
+| `commerce.bot` | Chat on the website; off until switched on | `commerce.orders` | `bot_usage` (counts only) |
 | `service.bookings` | Bookings | `core.people` | `booking_*`, `bookings` |
 | `school.classes` | Classes | `core.people` | `classes`, `subjects` |
 | `school.marks` | Marks | `school.classes` | `assessments`, `marks` |

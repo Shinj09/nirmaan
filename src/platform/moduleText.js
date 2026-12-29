@@ -16,6 +16,10 @@ export const MODULE_TEXT = {
     name: "Sizes, colours and stock", text: "Count the pieces of every size and colour",
     off: "Items have one price and an in-stock switch, without sizes.",
   },
+  "commerce.bot": {
+    name: "Chat bot", text: "An AI on your website answers from your own items and fills the customer's cart. You still confirm every order",
+    off: "An AI could answer visitors and fill their cart for you. It is off until you switch it on.",
+  },
   "service.bookings": {
     name: "Online booking", text: "Customers choose a service, a day and a free time",
     off: "The booking page closes, and visitors contact you instead.",

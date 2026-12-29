@@ -45,6 +45,13 @@ export default function Privacy() {
             uses the assistant in its dashboard, your order&apos;s number, total, status and time can be sent to
             Google&apos;s Gemini service, without your name or contact details.
           </p>
+          <p>
+            Some stores have a chat bot on their website. What you type there, the items in your cart and the store&apos;s
+            public information go to Google&apos;s Gemini service to write the answer. Phone numbers and email addresses
+            are taken out first, but an address or a name you type is not recognised, so please keep those for the order
+            form. NIRMAAN does not store the chat, and the store cannot read it. To stop misuse we keep only a scrambled
+            form of your internet address with the time of each message, for about 2 days.
+          </p>
         </section>
 
         <section className="space-y-2">

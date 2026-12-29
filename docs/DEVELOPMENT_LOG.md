@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: Phase 9a, a chat bot that prepares orders
+
+- `commerce.bot`, off until the owner switches it on: visitors chat on the website, and the bot fills the usual cart. Checkout, stock, payment and the shop's confirmation are unchanged; the bot cannot order.
+- `supabase/functions/shop-bot` and `_shared/order-bot.ts`: the AI gets a numbered list and answers with numbers. Code drops unknown items, sold-out sizes, false prices, discounts and links.
+- Phone numbers and email addresses are removed before the text goes to the AI. A typed name or street address is not recognised. Chats are not stored.
+- `0037_chat_bot.sql`: limits per visitor (30 an hour), shop (300 a day) and in all (1,500 a day), adjustable without a new deploy; `SHOP_BOT_ENABLED=false` stops every bot.
+- Tested with a stand-in for the AI. How well the real one understands Nepali and mixed messages is not tested yet.
+- Not included: WhatsApp, Instagram, Messenger, TikTok, voice, bookings by chat, and a list of chats for the owner.
+
 ## 29 December 2026: Phase 6a, customers
 
 - Customers page for the owner and admins: everyone who ordered, booked or wrote, joined by phone number, with history, money and notes.

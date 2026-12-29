@@ -488,3 +488,10 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/delete-account/deno.json"
 entrypoint = "./functions/delete-account/index.ts"
+
+[functions.shop-bot]
+enabled = true
+# Visitors are not logged in. bot_context() decides which shop has a bot and counts every message (see index.ts).
+verify_jwt = false
+import_map = "./functions/shop-bot/deno.json"
+entrypoint = "./functions/shop-bot/index.ts"

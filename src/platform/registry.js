@@ -23,6 +23,7 @@ export const MODULES = {
   "commerce.items": { needs: [], switchable: false },
   "commerce.orders": { needs: ["commerce.items"], switchable: true },
   "commerce.sizes": { needs: ["commerce.items"], switchable: true },
+  "commerce.bot": { needs: ["commerce.orders"], switchable: true },
   "service.bookings": { needs: ["core.people"], switchable: true },
   "school.classes": { needs: ["core.people"], switchable: false },
   "school.marks": { needs: ["school.classes"], switchable: false },
@@ -42,13 +43,13 @@ export const INDUSTRY_LIST = [
   { id: "coaching", site: "school", words: "coaching|tuition|institute", modules: SCHOOL, optional: [] },
   { id: "college", site: "school", words: "college|campus", modules: SCHOOL, optional: [] },
   { id: "school", site: "school", words: "school|academy|montessori|kindergarten|education(?!.*consult)", modules: SCHOOL, optional: [] },
-  { id: "salon", site: "store", words: "beauty|salon|parlou?r|barber|makeup| spa | nails? ", modules: [...ALWAYS, "commerce.orders", "service.bookings"], optional: ["commerce.sizes"] },
+  { id: "salon", site: "store", words: "beauty|salon|parlou?r|barber|makeup| spa | nails? ", modules: [...ALWAYS, "commerce.orders", "service.bookings"], optional: ["commerce.sizes", "commerce.bot"] },
   { id: "services", site: "consultancy", words: "consult|professional|agency|legal| law |account| tax |audit|real estate|clinic|advis", modules: ALWAYS, optional: [] },
-  { id: "hotel", site: "food", words: "hotel|resort|homestay|guest ?house|hostel", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
-  { id: "restaurant", site: "food", words: "restaurant| caf|bakery|food|momo|kitchen| bar |catering", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
-  { id: "clothing", site: "store", words: "clothing|fashion|boutique", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: [] },
-  { id: "shop", site: "store", words: "shop|store|retail|commerce|cosmetic|pharmacy|mart ", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: [] },
-  { id: "other", site: "general", words: "", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
+  { id: "hotel", site: "food", words: "hotel|resort|homestay|guest ?house|hostel", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes", "commerce.bot"] },
+  { id: "restaurant", site: "food", words: "restaurant| caf|bakery|food|momo|kitchen| bar |catering", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes", "commerce.bot"] },
+  { id: "clothing", site: "store", words: "clothing|fashion|boutique", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: ["commerce.bot"] },
+  { id: "shop", site: "store", words: "shop|store|retail|commerce|cosmetic|pharmacy|mart ", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: ["commerce.bot"] },
+  { id: "other", site: "general", words: "", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes", "commerce.bot"] },
 ];
 
 const byId = new Map(INDUSTRY_LIST.map((i) => [i.id, i]));

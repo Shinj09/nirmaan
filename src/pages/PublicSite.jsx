@@ -13,7 +13,7 @@ export default function PublicSite() {
   const { slug, page = HOME } = useParams();
   const { hash } = useLocation();
   const navigate = useNavigate();
-  const [state, setState] = useState({ status: "loading", site: null, products: [], payments: paymentOptions(null), ordering: false });
+  const [state, setState] = useState({ status: "loading", site: null, products: [], payments: paymentOptions(null), ordering: false, bot: false });
   // Set when a school has online admissions open: the website then shows an "Apply online" bar.
   const [admission, setAdmission] = useState(/** @type {null | {session: string, href: string}} */ (null));
   // Set when a salon takes online bookings: the website then shows a "Book a time online" bar.
@@ -29,14 +29,14 @@ export default function PublicSite() {
         publicRpc("get_public_products", { p_slug: slug }),
         publicRpc("payment_options", { p_slug: slug }),
       ]);
-      if (siteRes.error || !siteRes.data) return setState({ status: "notfound", site: null, products: [], payments: paymentOptions(null), ordering: false });
+      if (siteRes.error || !siteRes.data) return setState({ status: "notfound", site: null, products: [], payments: paymentOptions(null), ordering: false, bot: false });
       const result = validateSite(siteRes.data); // validate again before drawing
-      if (!result.ok) return setState({ status: "notfound", site: null, products: [], payments: paymentOptions(null), ordering: false });
+      if (!result.ok) return setState({ status: "notfound", site: null, products: [], payments: paymentOptions(null), ordering: false, bot: false });
       // The browser tab shows the business's own logo, when it has one, instead of NIRMAAN's.
       const logo = safeImage(result.data.brand.logoUrl);
       if (logo) for (const link of document.querySelectorAll('link[rel="icon"]')) link.setAttribute("href", logo);
       const products = !productsRes.error && Array.isArray(productsRes.data) ? productsRes.data : [];
-      setState({ status: "ok", site: result.data, products, payments: paymentOptions(payRes.data), ordering: payRes.data?.orders !== false });
+      setState({ status: "ok", site: result.data, products, payments: paymentOptions(payRes.data), ordering: payRes.data?.orders !== false, bot: payRes.data?.bot === true });
       publicRpc("public_business_details", { p_slug: slug }).then(({ data }) => setLegal(data ?? null));
       if (result.data.industry === "school") {
         const form = await publicRpc("admission_form", { p_slug: slug });
@@ -80,6 +80,12 @@ export default function PublicSite() {
     return { ok: true, orderNo: data.order_no, total: data.total };
   }
 
+  // The chat bot suggests items for the cart. It cannot order: that stays with the visitor and placeOrder().
+  async function askBot(messages, cart) {
+    const { data, error } = await publicFunction("shop-bot", { slug, messages, cart });
+    return error ? { error: error.message } : data;
+  }
+
   // Enquiries are written only by the submit_enquiry database function, which checks every field.
   async function sendEnquiry({ kind, name, phone, email, subject, message, preferredTime }) {
     const { data, error } = await publicRpc("submit_enquiry", {
@@ -110,5 +116,5 @@ export default function PublicSite() {
   // The owner renamed or removed this page: old links go to Home instead of an error.
   const base = "/s/" + slug;
   if (!open) return <Navigate to={base} replace />;
-  return <SiteRenderer page={page} anchor={hash} basePath={base} onPage={(to, spot) => navigate(base + (to ? "/" + to : "") + spot)} site={state.site} products={state.products} payments={state.payments} onPlaceOrder={state.ordering ? placeOrder : undefined} onEnquire={sendEnquiry} admission={admission} booking={booking} legal={legal} animated />;
+  return <SiteRenderer page={page} anchor={hash} basePath={base} onPage={(to, spot) => navigate(base + (to ? "/" + to : "") + spot)} site={state.site} products={state.products} payments={state.payments} onPlaceOrder={state.ordering ? placeOrder : undefined} onAsk={state.bot ? askBot : undefined} onEnquire={sendEnquiry} admission={admission} booking={booking} legal={legal} animated />;
 }
