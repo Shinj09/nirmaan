@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   LogOut, Menu as MenuIcon, X, SlidersHorizontal, Store, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe, MoreHorizontal,
 } from "lucide-react";
+import { withModules } from "../../lib/modules.js";
 import { hasModule } from "../../platform/registry.js";
 import { supabase } from "../../lib/supabase.js";
 import { NEEDS_YOU } from "../../lib/payments.js";
@@ -188,13 +189,16 @@ export default function AppShell() {
   const [assistantSide, setAssistantSide] = useState(/** @type {null | "left" | "right"} */ (null));
 
   const loadBusiness = useCallback(async () => {
-    const { data } = await supabase
+    const load = (/** @type {string} */ columns) => supabase
       .from("memberships")
-      .select("role, businesses(*)")
+      .select(columns)
       .eq("user_id", user.id)
       .order("created_at", { ascending: true })
       .order("business_id");
-    const mine = (data ?? []).filter((m) => m.businesses);
+    let res = await load("role, businesses(*, business_modules(module_id, is_on))");
+    // A database without the module switches (before migration 0035) refuses the first question.
+    if (res.error) res = await load("role, businesses(*)");
+    const mine = /** @type {any[]} */ (res.data ?? []).filter((m) => m.businesses).map((m) => ({ ...m, businesses: withModules(m.businesses) }));
     // Asked for in the address (switching, a new team, a tapped alert), else what is open now, else the last choice.
     const asked = businessFromAddress(window.location.search);
     const chosen = pickMembership(mine, [asked.id, openId.current, savedBusiness(user.id)]);

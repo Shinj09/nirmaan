@@ -8,39 +8,44 @@
 const ALWAYS = ["core.website", "core.enquiries", "core.people", "commerce.items"];
 const SCHOOL = [...ALWAYS, "school.classes", "school.marks", "school.notices", "school.fees", "school.admissions", "school.family"];
 
-/** Every module, and the modules it cannot work without. @type {Record<string, string[]>} */
+/**
+ * Every module, the modules it cannot work without, and whether an owner may switch it. The four basics always stay on.
+ * The other school modules also decide what parents see, so they are not switchable yet.
+ * @type {Record<string, { needs: string[], switchable: boolean }>}
+ */
 export const MODULES = {
-  "core.website": [],
-  "core.enquiries": [],
-  "core.people": [],
-  "commerce.items": [],
-  "commerce.orders": ["commerce.items"],
-  "commerce.sizes": ["commerce.items"],
-  "service.bookings": ["core.people"],
-  "school.classes": ["core.people"],
-  "school.marks": ["school.classes"],
-  "school.notices": ["school.classes"],
-  "school.fees": ["school.classes"],
-  "school.admissions": ["school.classes"],
-  "school.family": ["school.classes"],
+  "core.website": { needs: [], switchable: false },
+  "core.enquiries": { needs: [], switchable: false },
+  "core.people": { needs: [], switchable: false },
+  "commerce.items": { needs: [], switchable: false },
+  "commerce.orders": { needs: ["commerce.items"], switchable: true },
+  "commerce.sizes": { needs: ["commerce.items"], switchable: true },
+  "service.bookings": { needs: ["core.people"], switchable: true },
+  "school.classes": { needs: ["core.people"], switchable: false },
+  "school.marks": { needs: ["school.classes"], switchable: false },
+  "school.notices": { needs: ["school.classes"], switchable: false },
+  "school.fees": { needs: ["school.classes"], switchable: false },
+  "school.admissions": { needs: ["school.classes"], switchable: true },
+  "school.family": { needs: ["school.classes"], switchable: false },
 };
 
 /**
  * "site" is the kind of website (templates/industries.js); it is saved inside websites, so those five names never change.
- * @typedef {{ id: string, site: "food" | "store" | "school" | "consultancy" | "general", words: string, modules: string[] }} Industry
+ * "modules" are on from the start, "optional" ones can be switched on.
+ * @typedef {{ id: string, site: "food" | "store" | "school" | "consultancy" | "general", words: string, modules: string[], optional: string[] }} Industry
  * @type {Industry[]}
  */
 export const INDUSTRY_LIST = [
-  { id: "coaching", site: "school", words: "coaching|tuition|institute", modules: SCHOOL },
-  { id: "college", site: "school", words: "college|campus", modules: SCHOOL },
-  { id: "school", site: "school", words: "school|academy|montessori|kindergarten|education(?!.*consult)", modules: SCHOOL },
-  { id: "salon", site: "store", words: "beauty|salon|parlou?r|barber|makeup| spa | nails? ", modules: [...ALWAYS, "commerce.orders", "service.bookings"] },
-  { id: "services", site: "consultancy", words: "consult|professional|agency|legal| law |account| tax |audit|real estate|clinic|advis", modules: ALWAYS },
-  { id: "hotel", site: "food", words: "hotel|resort|homestay|guest ?house|hostel", modules: [...ALWAYS, "commerce.orders"] },
-  { id: "restaurant", site: "food", words: "restaurant| caf|bakery|food|momo|kitchen| bar |catering", modules: [...ALWAYS, "commerce.orders"] },
-  { id: "clothing", site: "store", words: "clothing|fashion|boutique", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"] },
-  { id: "shop", site: "store", words: "shop|store|retail|commerce|cosmetic|pharmacy|mart ", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"] },
-  { id: "other", site: "general", words: "", modules: [...ALWAYS, "commerce.orders"] },
+  { id: "coaching", site: "school", words: "coaching|tuition|institute", modules: SCHOOL, optional: [] },
+  { id: "college", site: "school", words: "college|campus", modules: SCHOOL, optional: [] },
+  { id: "school", site: "school", words: "school|academy|montessori|kindergarten|education(?!.*consult)", modules: SCHOOL, optional: [] },
+  { id: "salon", site: "store", words: "beauty|salon|parlou?r|barber|makeup| spa | nails? ", modules: [...ALWAYS, "commerce.orders", "service.bookings"], optional: ["commerce.sizes"] },
+  { id: "services", site: "consultancy", words: "consult|professional|agency|legal| law |account| tax |audit|real estate|clinic|advis", modules: ALWAYS, optional: [] },
+  { id: "hotel", site: "food", words: "hotel|resort|homestay|guest ?house|hostel", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
+  { id: "restaurant", site: "food", words: "restaurant| caf|bakery|food|momo|kitchen| bar |catering", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
+  { id: "clothing", site: "store", words: "clothing|fashion|boutique", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: [] },
+  { id: "shop", site: "store", words: "shop|store|retail|commerce|cosmetic|pharmacy|mart ", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: [] },
+  { id: "other", site: "general", words: "", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
 ];
 
 const byId = new Map(INDUSTRY_LIST.map((i) => [i.id, i]));
@@ -53,15 +58,23 @@ export function industryOfType(/** @type {unknown} */ type) {
   return rules.find(([, re]) => re.test(words))?.[0] ?? OTHER;
 }
 
-/** @typedef {{ industry_id?: string | null, business_type?: string | null } | null | undefined} BusinessLike */
+/** "modules" holds only what the owner changed: { "commerce.orders": false }.
+ * @typedef {{ industry_id?: string | null, business_type?: string | null, modules?: Record<string, boolean> } | null | undefined} BusinessLike */
 
 /** What the database stored. The words are only used while the database is older than this app. */
 export function industryOf(/** @type {BusinessLike} */ business) {
   return byId.get(business?.industry_id ?? "") ?? industryOfType(business?.business_type);
 }
 
-/** Whether a business uses a module. This decides what is shown; the database decides what is allowed. */
+/** Whether a business uses a module. This decides what is shown; the database (business_has_module) decides what is allowed. */
 export function hasModule(/** @type {BusinessLike} */ business, /** @type {string} */ id) {
   if (!(id in MODULES)) throw new Error("Unknown module: " + id);
-  return industryOf(business).modules.includes(id);
+  const { modules, optional } = industryOf(business);
+  if (!modules.includes(id) && !optional.includes(id)) return false;
+  return business?.modules?.[id] ?? modules.includes(id);
+}
+
+/** The modules the owner of this kind of business may switch. */
+export function switchableModules(/** @type {Industry} */ industry) {
+  return [...industry.modules, ...industry.optional].filter((id) => MODULES[id].switchable);
 }

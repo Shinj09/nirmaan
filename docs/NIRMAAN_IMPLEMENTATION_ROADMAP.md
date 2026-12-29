@@ -6,10 +6,10 @@ Each phase is small, tested alone, and leaves the app working. A phase is done w
 |---|---|---|
 | 0 | Audit and these six files | done, 29 December 2026 |
 | 1 | Activity log, boundary test for all tables | merged; the live database still needs `0033` |
-| 1b | Switch between businesses, for people who belong to several | built and tested locally |
-| 2 | Industry and module lists in the database and code; one stored answer for the type | built and tested locally; needs `0034` |
-| 3 | Sign-up questions, proposal, owner confirms | next |
-| 4 | Switching modules on and off, checked by the database | planned |
+| 1b | Switch between businesses, for people who belong to several | merged |
+| 2 | Industry and module lists in the database and code; one stored answer for the type | merged; `0034` is not on the live database yet |
+| 3 | Sign-up questions, proposal, owner confirms | built and tested locally, together with phase 4 |
+| 4 | Switching modules on and off, checked by the database | built and tested locally; needs `0035` |
 | 5 | Website sections follow the modules | partly there: words and main button already follow the type |
 | 6 | Customers, suppliers, tasks | planned |
 | 7 | Hotel rooms; counter sales (POS); tables and kitchen | after the salon trial |

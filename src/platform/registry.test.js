@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { navGroupsFor } from "../components/app/nav.js";
 import { BUSINESS_TYPES } from "../templates/industries.js";
-import { INDUSTRY_LIST, MODULES, hasModule, industryOf, industryOfType } from "./registry.js";
+import { INDUSTRY_LIST, MODULES, hasModule, industryOf, industryOfType, switchableModules } from "./registry.js";
 
 // Recorded from the app before the registry existed: which pages every known type had, for the owner and for staff.
 const BEFORE = [
@@ -43,7 +43,7 @@ describe("industries and modules", () => {
     for (const { id, modules } of INDUSTRY_LIST) {
       for (const m of modules) {
         expect(MODULES, `${id}: ${m}`).toHaveProperty([m]);
-        expect(modules, `${id}: ${m} needs more`).toEqual(expect.arrayContaining(MODULES[m]));
+        expect(modules, `${id}: ${m} needs more`).toEqual(expect.arrayContaining(MODULES[m].needs));
       }
     }
   });
@@ -57,6 +57,16 @@ describe("industries and modules", () => {
   it("recognise older free text by whole words", () => {
     expect(["Spa", "Nail studio", "Barber", "Beauty Salon"].map((t) => industryOfType(t).id)).toEqual(["salon", "salon", "salon", "salon"]);
     expect(["coworking space", "Café & Bar", "Education consultancy", "Montessori"].map((t) => industryOfType(t).id)).toEqual(["other", "restaurant", "services", "school"]);
+  });
+
+  it("follow the owner's switches, but only where the industry offers them", () => {
+    const shop = { industry_id: "shop", modules: { "commerce.orders": false, "service.bookings": true } };
+    expect(hasModule(shop, "commerce.orders")).toBe(false);
+    expect(hasModule(shop, "commerce.sizes")).toBe(true);
+    expect(hasModule(shop, "service.bookings")).toBe(false);
+    expect(hasModule({ industry_id: "restaurant", modules: { "commerce.sizes": true } }, "commerce.sizes")).toBe(true);
+    expect(switchableModules(industryOf({ industry_id: "school" }))).toEqual(["school.admissions"]);
+    expect(navGroupsFor(shop, "owner").flatMap((g) => g.items.map((i) => i.to))).not.toContain("/orders");
   });
 
   it("refuse a misspelled module instead of quietly hiding a page", () => {

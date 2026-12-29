@@ -1,12 +1,17 @@
 # Module architecture
 
-Status: the module list is built (Phase 2) and decides which pages show. Switching modules on and off is Phase 4 and **not built yet**.
+Status: the module list is built (Phase 2) and decides which pages show. Owners switch the optional modules in Settings (Phase 4, migration `0035`):
+`commerce.orders`, `commerce.sizes`, `service.bookings` and `school.admissions`. The other school modules also decide what
+parents see, so they are not switchable yet.
+
+Only a change is stored (`business_modules`). `business_has_module()` gives the answer, and the functions visitors call use
+it too. A module with open orders, bookings or applications cannot be switched off. Nothing is deleted.
 
 ## Two halves, one id
 
 | Half | Holds | Why there |
 |---|---|---|
-| Database: `module_registry`, `module_dependencies`, `industry_modules`, later `business_modules` | Module ids, what needs what, what an industry or business has | The database must be able to refuse |
+| Database: `module_registry`, `module_dependencies`, `industry_modules`, `business_modules` | Module ids, what needs what, what an industry or business has | The database must be able to refuse |
 | Code: `src/platform/registry.js` and `components/app/nav.js` | The same ids; label, icon, page address and search words | Belongs to the pages and is reviewed with them |
 
 A test compares both lists, so a module cannot exist in one half only.

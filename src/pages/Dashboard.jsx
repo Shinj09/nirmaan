@@ -1,8 +1,7 @@
 import { hasModule } from "../platform/registry.js";
-import { FOCUS_TYPES } from "../templates/industries.js";
+import CreateBusiness from "../components/onboarding/CreateBusiness.jsx";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useOutletContext } from "react-router-dom";
-import { cleanCode } from "../lib/team.js";
+import { Link, Navigate, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
 import {
   ShoppingBag, Banknote, BellRing, UtensilsCrossed, Check, ArrowUpRight,
@@ -15,11 +14,6 @@ import SchoolOverview from "../components/dashboard/SchoolOverview.jsx";
 import { Card } from "../components/ui/Card.jsx";
 import { ORDER_STATUS, isSale } from "../lib/payments.js";
 
-
-function makeSlug(name) {
-  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "business";
-  return base + "-" + Math.random().toString(36).slice(2, 6);
-}
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 const dayKey = (d) => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
@@ -66,109 +60,6 @@ function Kpi({ icon: Icon, tone, label, value, format, caption }) {
   );
 }
 
-function CreateBusiness({ onCreated, userId }) {
-  const [form, setForm] = useState({ name: "", business_type: "restaurant", description: "", location: "", phone: "" });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  function update(field, value) {
-    setForm((f) => ({ ...f, [field]: value }));
-  }
-
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    const { error: err } = await supabase
-      .from("businesses")
-      .insert({ ...form, owner_id: userId, slug: makeSlug(form.name) })
-      .select()
-      .single();
-    setBusy(false);
-    if (err) return setError("Error: " + err.message);
-    onCreated();
-  }
-
-  const input = "w-full rounded-xl border border-sage-300 bg-cream px-4 py-2.5 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-forest-700/20";
-  return (
-    <div className="mx-auto max-w-xl space-y-4 p-6 pt-10">
-      <Link to="/family" className="block rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm hover:bg-amber-100">
-        <b>Parent or guardian?</b> If your child's school gave you a code, enter it here to see their attendance and marks.
-      </Link>
-      <Card>
-        <h1 className="text-2xl font-bold">Welcome to NIRMAAN</h1>
-        <p className="mt-1 text-sm text-slate-600">Tell us about your business. You can change all of this later.</p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Business name</span>
-            <input className={input} placeholder="For example Himalayan Momo House" value={form.name} onChange={(e) => update("name", e.target.value)} required />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Business type</span>
-            <select className={input} value={form.business_type} onChange={(e) => update("business_type", e.target.value)}>
-              {FOCUS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">About your business</span>
-            <textarea className={input} rows={3} placeholder="What do you sell, and who do you serve?" value={form.description} onChange={(e) => update("description", e.target.value)} />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Location</span>
-            <input className={input} placeholder="Location (for example Butwal, Rupandehi)" value={form.location} onChange={(e) => update("location", e.target.value)} />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Phone</span>
-            <input className={input} placeholder="Phone (for example 98XXXXXXXX)" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
-          </label>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <motion.button whileTap={{ scale: 0.98 }} disabled={busy} className="w-full rounded-xl bg-amber-500 py-3 font-semibold text-forest-950 hover:bg-amber-400 disabled:opacity-50">
-            {busy ? "Creating..." : "Create my business"}
-          </motion.button>
-        </form>
-      </Card>
-      <JoinWithCode />
-      <p className="text-center text-xs"><Link to="/delete-account" className="text-slate-600 underline">Delete my account</Link></p>
-    </div>
-  );
-}
-
-// For someone who was told a code (by phone or SMS) instead of getting the link.
-function JoinWithCode() {
-  const navigate = useNavigate();
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const code = cleanCode(text);
-        if (!code) return setError("Codes have 10 letters and numbers, like ABCDE-FGHJK.");
-        navigate("/join/" + code);
-      }}
-      className="mt-4 rounded-3xl border border-sage-200 bg-white/70 p-5"
-    >
-      <p className="text-sm font-semibold">Joining someone else's business?</p>
-      <p className="mt-1 text-xs text-slate-600">Type the invite code the owner gave you.</p>
-      <div className="mt-3 flex gap-2">
-        <input
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setError("");
-          }}
-          placeholder="ABCDE-FGHJK"
-          aria-label="Invite code"
-          maxLength={14}
-          className="min-w-0 flex-1 rounded-xl border border-sage-300 bg-cream px-4 py-2.5 font-mono text-sm uppercase outline-none focus:border-forest-700"
-        />
-        <button className="rounded-xl border border-sage-300 px-5 py-2.5 text-sm font-semibold hover:bg-sage-100">Join</button>
-      </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-    </form>
-  );
-}
-
 // No business yet: a guardian goes to their family page; everyone else sets up a business.
 function NoBusiness({ userId, onCreated }) {
   const [hasChildren, setHasChildren] = useState(/** @type {boolean | null} */ (null));
@@ -184,6 +75,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { business, ready, refreshBusiness, newOrders, role } = useOutletContext();
   const school = hasModule(business, "school.classes");
+  const ordering = hasModule(business, "commerce.orders");
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
@@ -238,7 +130,7 @@ export default function Dashboard() {
     { done: !!stats.website, label: "Create your website", to: "/ai" },
     { done: stats.menuCount > 0, label: "Add your menu items", to: "/menu" },
     { done: !!stats.website?.is_published, label: "Publish your website", to: "/settings" },
-    { done: stats.totalOrders > 0, label: "Share your link and get your first order", to: "/share" },
+    ...(ordering ? [{ done: stats.totalOrders > 0, label: "Share your link and get your first order", to: "/share" }] : []),
   ];
   const doneCount = steps.filter((s) => s.done).length;
 
@@ -269,6 +161,7 @@ export default function Dashboard() {
       </Item>
 
       <Item className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {ordering && (<>
         <Kpi
           icon={ShoppingBag}
           tone="bg-forest-900/10 text-forest-800"
@@ -291,6 +184,7 @@ export default function Dashboard() {
           format={(n) => money(n)}
           caption="Without cancelled or unconfirmed QR orders"
         />
+        </>)}
         <Kpi
           icon={UtensilsCrossed}
           tone="bg-purple-100 text-purple-700"
@@ -301,6 +195,7 @@ export default function Dashboard() {
       </Item>
 
       <div className="grid gap-6 lg:grid-cols-3">
+        {ordering && (
         <Item className="lg:col-span-2">
           <Card className="h-full">
             <div className="flex items-center justify-between">
@@ -335,6 +230,7 @@ export default function Dashboard() {
             </div>
           </Card>
         </Item>
+        )}
 
         <Item>
           <Card className="h-full">
@@ -369,7 +265,7 @@ export default function Dashboard() {
               <div className="flex h-full flex-col items-start justify-center gap-2">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-green-100 text-green-700"><Check className="h-5 w-5" /></span>
                 <h2 className="font-semibold">You are all set up</h2>
-                <p className="text-sm text-slate-600">Your business is online and has taken its first order.</p>
+                <p className="text-sm text-slate-600">{ordering ? "Your business is online and has taken its first order." : "Your business is online."}</p>
               </div>
             )}
           </Card>
@@ -377,6 +273,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
+        {ordering && (
         <Item className="lg:col-span-2">
           <Card className="h-full">
             <div className="flex items-center justify-between">
@@ -405,6 +302,7 @@ export default function Dashboard() {
             )}
           </Card>
         </Item>
+        )}
 
         <Item>
           <Card className="h-full">

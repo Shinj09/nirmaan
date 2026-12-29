@@ -29,7 +29,7 @@ grant select, insert on tok to anon, authenticated;
 
 -- Nothing set up: customers agree with the store on WhatsApp (0032).
 set local role anon;
-select is(public.payment_options('test-pay-shop'), '{"cod": true, "qr": false}'::jsonb, 'without settings a shop takes orders to agree on');
+select is(public.payment_options('test-pay-shop'), '{"cod": true, "qr": false, "orders": true}'::jsonb, 'without settings a shop takes orders to agree on');
 select is(public.payment_options('nowhere'), null, 'an unknown shop has no options');
 select is(public.place_order('test-pay-shop', 'Name', '9800000100', 'Street', '', '[{"product_id":"9a300000-0000-0000-0000-000000000001","quantity":1}]') ->> 'payment',
   'whatsapp', 'the old way of ordering still works');
@@ -55,7 +55,7 @@ select is((select qr_text from public.payment_settings where business_id = '9a20
 
 -- A customer orders and pays.
 set local role anon;
-select is(public.payment_options('test-pay-shop'), '{"cod": false, "qr": true}'::jsonb, 'the shop now asks for payment first, and the QR is not shown here');
+select is(public.payment_options('test-pay-shop'), '{"cod": false, "qr": true, "orders": true}'::jsonb, 'the shop now asks for payment first, and the QR is not shown here');
 select throws_ok($$select public.t_buy('9800000200')$$, 'P0001', null, 'an order without payment is refused, also from an old page');
 insert into tok select 'a', (public.t_buy('9800000200', 'qr') ->> 'token')::uuid;
 insert into tok select 'b', (public.t_buy('9800000201', 'qr') ->> 'token')::uuid;
