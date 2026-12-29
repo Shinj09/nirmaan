@@ -2,6 +2,12 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: the chat bot's script and unknown services
+
+- The second try with the real AI showed two faults: a question in Devanagari got an answer in English letters, and a service that is not listed was called "not offered".
+- The AI now sees examples only in the visitor's own script. An empty list tells it to say "I do not know".
+- No database change. Needs `shop-bot` deployed again, then the same questions once more.
+
 ## 29 December 2026: the chat bot's language and tone
 
 - First try with the real AI, six made-up messages: 1.3 to 1.8 seconds, nothing invented. But Nepali in English letters was answered in English, and the bot recited its rules.

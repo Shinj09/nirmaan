@@ -59,6 +59,23 @@ describe("the visitor's language", () => {
     expect(read({ reply: "Added", cart: [{ item: 2, quantity: 1 }] }, [], "roman")?.reply).toBe("Maaf garnuhos, Tea sakiyo.");
     expect(read({ reply: "Rs. 1 ma huncha", cart: [] }, [], "roman")?.reply).toMatch(/Thyakkai mulya/);
   });
+  it("shows examples only in the visitor's own script", () => {
+    const examples = (/** @type {"en" | "ne" | "roman"} */ lang) => systemPrompt({ name: "S" }, items, 3, [], lang).split("EXAMPLES")[1].split("FACTS")[0];
+    expect(examples("ne")).toMatch(/[\u0900-\u097f]/);
+    expect(examples("ne")).not.toMatch(/hajur|sodhnuhos|Sorry/);
+    expect(examples("roman")).toMatch(/hajur/);
+    expect(examples("roman")).not.toMatch(/[\u0900-\u097f]|Sorry/);
+    expect(examples("en")).not.toMatch(/[\u0900-\u097f]|hajur/);
+  });
+  it("does not let an empty list mean that the business has nothing", () => {
+    const empty = systemPrompt({ name: "S" }, [], 0, [], "roman");
+    expect(empty).toContain("has not listed its products, services or prices yet");
+    expect(empty).not.toMatch(/k k cha\?|cart ma rakhe/);
+    expect(systemPrompt({ name: "S" }, items, 3, [], "roman")).not.toContain("has not listed");
+    expect(systemPrompt({ name: "S", services: [{ name: "Haircut", price: 500, minutes: 30 }] }, [], 0, [])).not.toContain("has not listed");
+    // A search that found nothing is not an empty shop.
+    expect(systemPrompt({ name: "S" }, [], 90, [])).not.toContain("has not listed");
+  });
   it("gives no example price that the AI could repeat", () => {
     const rules = systemPrompt({ name: "S" }, [], 0, []);
     expect(rules.match(/Rs\. \d+/g)).toEqual(["Rs. 180"]); // the format, blocked by the price check unless it is real
