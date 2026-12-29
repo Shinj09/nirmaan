@@ -8,6 +8,7 @@ import { studioError } from "../lib/websiteStudio.js";
 import { deleteFreedImages } from "../utils/imageUpload.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
 import AccountCard from "../components/settings/AccountCard.jsx";
+import ActivityCard from "../components/settings/ActivityCard.jsx";
 import BusinessDetailsCard from "../components/settings/BusinessDetailsCard.jsx";
 import PaymentCard from "../components/settings/PaymentCard.jsx";
 import TeamCard from "../components/settings/TeamCard.jsx";
@@ -212,6 +213,10 @@ export default function Settings() {
             <p className={"mt-3 text-sm " + (wMessage.startsWith("Error") ? "text-red-600" : "text-green-700")}>{wMessage}</p>
           )}
         </Card>
+      </Item>
+
+      <Item>
+        <ActivityCard key={business.id} business={business} />
       </Item>
       </>)}
     </Stagger>
