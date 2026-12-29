@@ -23,6 +23,7 @@ const Notices = lazy(() => import("./pages/Notices.jsx"));
 const SchoolCalendar = lazy(() => import("./pages/SchoolCalendar.jsx"));
 const Orders = lazy(() => import("./pages/Orders.jsx"));
 const Bookings = lazy(() => import("./pages/Bookings.jsx"));
+const Customers = lazy(() => import("./pages/Customers.jsx"));
 const Enquiries = lazy(() => import("./pages/Enquiries.jsx"));
 const Preview = lazy(() => import("./pages/Preview.jsx"));
 const Share = lazy(() => import("./pages/Share.jsx"));
@@ -60,6 +61,7 @@ export default function AuthedApp() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/bookings" element={<Bookings />} />
+          <Route path="/customers" element={<Customers />} />
           <Route path="/enquiries" element={<Enquiries />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/people" element={<People />} />

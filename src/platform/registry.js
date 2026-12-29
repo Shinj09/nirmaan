@@ -5,11 +5,13 @@
 // "words" recognise the free text older businesses stored. They are checked in this order, on lower-case letters with one
 // space between and around the words, and must mean the same in JavaScript and PostgreSQL: no \b, no \w.
 
-const ALWAYS = ["core.website", "core.enquiries", "core.people", "commerce.items"];
-const SCHOOL = [...ALWAYS, "school.classes", "school.marks", "school.notices", "school.fees", "school.admissions", "school.family"];
+const BASICS = ["core.website", "core.enquiries", "core.people", "commerce.items"];
+// Schools know families through People and Admissions, so they have no customer list.
+const ALWAYS = [...BASICS, "core.customers"];
+const SCHOOL = [...BASICS, "school.classes", "school.marks", "school.notices", "school.fees", "school.admissions", "school.family"];
 
 /**
- * Every module, the modules it cannot work without, and whether an owner may switch it. The four basics always stay on.
+ * Every module, the modules it cannot work without, and whether an owner may switch it. The basics always stay on.
  * The other school modules also decide what parents see, so they are not switchable yet.
  * @type {Record<string, { needs: string[], switchable: boolean }>}
  */
@@ -17,9 +19,11 @@ export const MODULES = {
   "core.website": { needs: [], switchable: false },
   "core.enquiries": { needs: [], switchable: false },
   "core.people": { needs: [], switchable: false },
+  "core.customers": { needs: [], switchable: false },
   "commerce.items": { needs: [], switchable: false },
   "commerce.orders": { needs: ["commerce.items"], switchable: true },
   "commerce.sizes": { needs: ["commerce.items"], switchable: true },
+  "commerce.bot": { needs: ["commerce.orders"], switchable: true },
   "service.bookings": { needs: ["core.people"], switchable: true },
   "school.classes": { needs: ["core.people"], switchable: false },
   "school.marks": { needs: ["school.classes"], switchable: false },
@@ -39,13 +43,13 @@ export const INDUSTRY_LIST = [
   { id: "coaching", site: "school", words: "coaching|tuition|institute", modules: SCHOOL, optional: [] },
   { id: "college", site: "school", words: "college|campus", modules: SCHOOL, optional: [] },
   { id: "school", site: "school", words: "school|academy|montessori|kindergarten|education(?!.*consult)", modules: SCHOOL, optional: [] },
-  { id: "salon", site: "store", words: "beauty|salon|parlou?r|barber|makeup| spa | nails? ", modules: [...ALWAYS, "commerce.orders", "service.bookings"], optional: ["commerce.sizes"] },
+  { id: "salon", site: "store", words: "beauty|salon|parlou?r|barber|makeup| spa | nails? ", modules: [...ALWAYS, "commerce.orders", "service.bookings"], optional: ["commerce.sizes", "commerce.bot"] },
   { id: "services", site: "consultancy", words: "consult|professional|agency|legal| law |account| tax |audit|real estate|clinic|advis", modules: ALWAYS, optional: [] },
-  { id: "hotel", site: "food", words: "hotel|resort|homestay|guest ?house|hostel", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
-  { id: "restaurant", site: "food", words: "restaurant| caf|bakery|food|momo|kitchen| bar |catering", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
-  { id: "clothing", site: "store", words: "clothing|fashion|boutique", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: [] },
-  { id: "shop", site: "store", words: "shop|store|retail|commerce|cosmetic|pharmacy|mart ", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: [] },
-  { id: "other", site: "general", words: "", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes"] },
+  { id: "hotel", site: "food", words: "hotel|resort|homestay|guest ?house|hostel", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes", "commerce.bot"] },
+  { id: "restaurant", site: "food", words: "restaurant| caf|bakery|food|momo|kitchen| bar |catering", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes", "commerce.bot"] },
+  { id: "clothing", site: "store", words: "clothing|fashion|boutique", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: ["commerce.bot"] },
+  { id: "shop", site: "store", words: "shop|store|retail|commerce|cosmetic|pharmacy|mart ", modules: [...ALWAYS, "commerce.orders", "commerce.sizes"], optional: ["commerce.bot"] },
+  { id: "other", site: "general", words: "", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes", "commerce.bot"] },
 ];
 
 const byId = new Map(INDUSTRY_LIST.map((i) => [i.id, i]));

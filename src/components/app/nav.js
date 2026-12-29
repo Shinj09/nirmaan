@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
-  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus, CalendarClock,
+  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus, CalendarClock, Contact,
 } from "lucide-react";
 import { hasModule, industryOf } from "../../platform/registry.js";
 import { industryInfo } from "../../templates/industries.js";
@@ -55,6 +55,7 @@ export function navGroupsFor(business, role) {
         ...shown([
           { module: "commerce.items", to: "/menu", label: info.itemsNav, icon: ITEM_ICON[site], keywords: "menu products items prices programmes services" },
           { module: "core.people", to: "/people", label: "People", icon: Users, keywords: "staff employees students teachers" },
+          { module: "core.customers", to: "/customers", label: "Customers", icon: Contact, keywords: "clients buyers regulars notes phone numbers crm" },
         ]),
         ...schoolItems,
         // Fees and online applications are for the owner and admins only (staff never get this group).

@@ -6,6 +6,7 @@ export const MODULE_TEXT = {
   "core.website": { name: "Website", text: "Your own website, built with AI and edited by you" },
   "core.enquiries": { name: "Enquiries", text: "Messages that visitors send from your website" },
   "core.people": { name: "People", text: "Your staff, and students if you run a school" },
+  "core.customers": { name: "Customers", text: "Everyone who ordered, booked or wrote, with your own notes" },
   "commerce.items": { name: "Items and prices", text: "What you sell or offer, with photos" },
   "commerce.orders": {
     name: "Online orders", text: "Customers order from your website and pay by QR or agree on WhatsApp",
@@ -14,6 +15,10 @@ export const MODULE_TEXT = {
   "commerce.sizes": {
     name: "Sizes, colours and stock", text: "Count the pieces of every size and colour",
     off: "Items have one price and an in-stock switch, without sizes.",
+  },
+  "commerce.bot": {
+    name: "Chat bot", text: "An AI on your website answers from your own items and fills the customer's cart. You still confirm every order",
+    off: "An AI could answer visitors and fill their cart for you. It is off until you switch it on.",
   },
   "service.bookings": {
     name: "Online booking", text: "Customers choose a service, a day and a free time",

@@ -45,6 +45,13 @@ export default function Privacy() {
             uses the assistant in its dashboard, your order&apos;s number, total, status and time can be sent to
             Google&apos;s Gemini service, without your name or contact details.
           </p>
+          <p>
+            Some stores have a chat bot on their website. What you type there, the items in your cart and the store&apos;s
+            public information go to Google&apos;s Gemini service to write the answer. Phone numbers and email addresses
+            are taken out first, but an address or a name you type is not recognised, so please keep those for the order
+            form. NIRMAAN does not store the chat, and the store cannot read it. To stop misuse we keep only a scrambled
+            form of your internet address with the time of each message, for about 2 days.
+          </p>
         </section>
 
         <section className="space-y-2">
@@ -122,6 +129,15 @@ export default function Privacy() {
             bill is cancelled, and a wrong payment is voided with a reason, so the history stays complete.
           </p>
           <p>Students&apos; details, admission applications, chats and fee records are never sent to AI services.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-semibold text-base">A business&apos;s customer list</h2>
+          <p>
+            A business sees the orders, bookings and enquiries that came with the same phone number together, as one
+            customer. Its owner and admins can add your name, email and a note. Other businesses never see this list, and
+            it is not sent to AI services. Ask the business if you want to know or remove what it wrote about you.
+          </p>
         </section>
 
         <section className="space-y-2">

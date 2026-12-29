@@ -15,7 +15,7 @@ database are never dropped or renamed.
 | industry_registry, module_registry, module_dependencies, organization_modules | small tables, see the module file | Phase 2 |
 | industry_configurations | not needed: the industry's list plus `business_modules` says the same | dropped from the plan |
 | branches | `branches`, then `branch_id` on records that need it | when a business with two branches needs it |
-| business_customers | customers made from orders and bookings, matched by phone number | Phase 6 |
+| business_customers | `customers`: notes and walk-ins; orders, bookings and enquiries are joined by phone number when read | built in `0036` |
 | business_suppliers, business_tasks | new tables | Phase 6 |
 | business_roles, business_permissions | extra permissions beside owner/admin/staff | after modules |
 | business_events, business_automation_rules | a queue of events with retries | Phase 10 |

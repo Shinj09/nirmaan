@@ -5,13 +5,14 @@ import { BUSINESS_TYPES } from "../templates/industries.js";
 import { INDUSTRY_LIST, MODULES, hasModule, industryOf, industryOfType, switchableModules } from "./registry.js";
 
 // Recorded from the app before the registry existed: which pages every known type had, for the owner and for staff.
+// Added on purpose since then: Customers (0036), for the owner and admins of every business except schools.
 const BEFORE = [
-  { types: ["restaurant", "cafe", "hotel"], group: "food", salon: false, sizes: false, school: false, owner: "dashboard | orders enquiries attendance | menu people | editor ai share | settings", staff: "dashboard | orders enquiries attendance | settings" },
-  { types: ["travel agency", "education consultancy", "consultancy", "professional services", "real estate"], group: "consultancy", salon: false, sizes: false, school: false, owner: "dashboard | enquiries attendance | menu people | editor ai share | settings", staff: "dashboard | enquiries attendance | settings" },
-  { types: ["retail shop", "ecommerce", "clothing brand", "boutique"], group: "store", salon: false, sizes: true, school: false, owner: "dashboard | orders enquiries attendance | menu people | editor ai share | settings", staff: "dashboard | orders enquiries attendance | settings" },
-  { types: ["beauty salon"], group: "store", salon: true, sizes: false, school: false, owner: "dashboard | bookings orders enquiries attendance | menu people | editor ai share | settings", staff: "dashboard | bookings orders enquiries attendance | settings" },
+  { types: ["restaurant", "cafe", "hotel"], group: "food", salon: false, sizes: false, school: false, owner: "dashboard | orders enquiries attendance | menu people customers | editor ai share | settings", staff: "dashboard | orders enquiries attendance | settings" },
+  { types: ["travel agency", "education consultancy", "consultancy", "professional services", "real estate"], group: "consultancy", salon: false, sizes: false, school: false, owner: "dashboard | enquiries attendance | menu people customers | editor ai share | settings", staff: "dashboard | enquiries attendance | settings" },
+  { types: ["retail shop", "ecommerce", "clothing brand", "boutique"], group: "store", salon: false, sizes: true, school: false, owner: "dashboard | orders enquiries attendance | menu people customers | editor ai share | settings", staff: "dashboard | orders enquiries attendance | settings" },
+  { types: ["beauty salon"], group: "store", salon: true, sizes: false, school: false, owner: "dashboard | bookings orders enquiries attendance | menu people customers | editor ai share | settings", staff: "dashboard | bookings orders enquiries attendance | settings" },
   { types: ["school", "college", "coaching / tuition", "education"], group: "school", salon: false, sizes: false, school: true, owner: "dashboard | enquiries attendance messages | menu people classes marks notices calendar fees admissions | editor ai share | settings", staff: "dashboard | enquiries attendance messages | classes marks notices calendar | settings" },
-  { types: ["portfolio", "other", "", null], group: "general", salon: false, sizes: false, school: false, owner: "dashboard | orders enquiries attendance | menu people | editor ai share | settings", staff: "dashboard | orders enquiries attendance | settings" },
+  { types: ["portfolio", "other", "", null], group: "general", salon: false, sizes: false, school: false, owner: "dashboard | orders enquiries attendance | menu people customers | editor ai share | settings", staff: "dashboard | orders enquiries attendance | settings" },
 ];
 
 describe("industries and modules", () => {

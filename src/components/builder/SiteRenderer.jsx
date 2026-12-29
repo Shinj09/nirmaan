@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useRef, useState } from "react";
-import { Mail, MapPin, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Bot, Mail, MapPin, Menu, MessageCircle, Minus, Phone, Plus, Search, ShoppingBag, X } from "lucide-react";
 import ProductOptions from "./ProductOptions.jsx";
 import { cartKey, cartLine, productOptions } from "../../lib/clothing.js";
 import CartCheckout from "./CartCheckout.jsx";
@@ -10,6 +10,9 @@ import { industryInfo } from "../../templates/industries.js";
 import { badgeLabel, inStock, onSale, productPhotos, salePercent, soldOutLabel } from "../../lib/products.js";
 import SiteSearch from "./SiteSearch.jsx";
 import { isMapUrl } from "../../templates/mapLink.js";
+
+// Loaded when a visitor opens it, so websites stay as light as before.
+const OrderBot = lazy(() => import("./OrderBot.jsx"));
 import { footerLines } from "../../lib/businessDetails.js";
 import { SOCIAL_SITES, isSocialUrl } from "../../templates/social.js";
 import { HOME, pageList, pageOf, pageWithAnchor, sectionShows, visiblePages } from "../../templates/sitePages.js";
@@ -554,11 +557,12 @@ function navLinks(sections, info, hasProducts) {
 // Pass onPlaceOrder to turn on the cart and checkout (public site only).
 // Pass admission ({session, href}) when a school's online admissions are open: a bar above the header links to the form.
 // Pass booking ({href}) when a salon takes online bookings: a bar above the header links to the booking page.
+// Pass onAsk when the owner switched the chat bot on: it fills the same cart, so it also needs onPlaceOrder.
 // Pass onEnquire to make the enquiry form send (public site only).
 // Pages: with `basePath` ("/s/my-shop") links get real addresses. Pass `page`, `anchor` and `onPage(slug, anchor)` when
 // the parent decides which page is open (public site, editor); without them the website keeps track of it itself (previews).
-/** @param {{ page?: string, anchor?: string, onPage?: (slug: string, anchor: string) => void, basePath?: string, site: any, products?: any[], payments?: {cod: boolean, qr: boolean}, onPlaceOrder?: Function, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, legal?: any, animated?: boolean }} props */
-export default function SiteRenderer({ site, products = [], payments = undefined, onPlaceOrder, onEnquire, admission = null, booking = null, legal = null, page = undefined, anchor = "", onPage = undefined, basePath = "" }) {
+/** @param {{ page?: string, anchor?: string, onPage?: (slug: string, anchor: string) => void, basePath?: string, site: any, products?: any[], payments?: {cod: boolean, qr: boolean}, onPlaceOrder?: Function, onAsk?: (messages: any[], cart: any[]) => Promise<any>, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, legal?: any, animated?: boolean }} props */
+export default function SiteRenderer({ site, products = [], payments = undefined, onPlaceOrder, onAsk = undefined, onEnquire, admission = null, booking = null, legal = null, page = undefined, anchor = "", onPage = undefined, basePath = "" }) {
   const { brand, sections, contact } = site;
   const theme = siteTheme(site.theme);
   const info = industryInfo(site.industry);
@@ -568,6 +572,8 @@ export default function SiteRenderer({ site, products = [], payments = undefined
 
   const [cart, setCart] = useState({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [botOpen, setBotOpen] = useState(false);
+  const [talk, setTalk] = useState(/** @type {{ role: string, text: string }[]} */ ([])); // kept while the chat is closed
   const [searches, setSearches] = useState(0); // counts picked search results: the item list then starts fresh
   const [category, setCategory] = useState(""); // picked in the item list or on a category tile
   const soldOutText = soldOutLabel(site.industry);
@@ -639,6 +645,21 @@ export default function SiteRenderer({ site, products = [], payments = undefined
       const q = (next[id] || 0) - 1;
       if (q <= 0) delete next[id];
       else next[id] = q;
+      return next;
+    });
+  }
+
+  // The chat bot names a new quantity for a line. The same rules as for the buttons: only what can be bought.
+  function setLines(items) {
+    setCart((c) => {
+      const next = { ...c };
+      for (const i of items) {
+        const key = cartKey(i.product_id, i.variant_id);
+        const line = cartLine(products, key);
+        const qty = Math.min(Math.trunc(Number(i.quantity)) || 0, line?.max ?? 0);
+        if (qty > 0) next[key] = qty;
+        else delete next[key];
+      }
       return next;
     });
   }
@@ -818,7 +839,21 @@ export default function SiteRenderer({ site, products = [], payments = undefined
         </a>
       )}
 
-      {ordering && itemCount > 0 && !checkoutOpen && (
+      {ordering && onAsk && !botOpen && !checkoutOpen && (
+        <button type="button" onClick={() => setBotOpen(true)} style={{ backgroundColor: theme.primaryColor, color: theme.onPrimary || "#ffffff" }}
+          className={"fixed left-5 z-40 inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold shadow-lg " + (itemCount > 0 ? "bottom-24" : "bottom-5")}>
+          <Bot className="h-5 w-5" aria-hidden="true" /> Ask or order
+        </button>
+      )}
+      {ordering && onAsk && botOpen && (
+        <Suspense fallback={null}>
+          <OrderBot name={brand.name} theme={theme} lines={lines} total={total} whatsapp={digits(contact.whatsapp).replace("+", "")}
+            onAsk={onAsk} onItems={setLines} messages={talk} setMessages={setTalk}
+            onClose={() => setBotOpen(false)} onCheckout={() => { setBotOpen(false); setCheckoutOpen(true); }} />
+        </Suspense>
+      )}
+
+      {ordering && itemCount > 0 && !checkoutOpen && !botOpen && (
         <div className="fixed bottom-0 inset-x-0 p-3 z-40">
           <button
             onClick={() => setCheckoutOpen(true)}
