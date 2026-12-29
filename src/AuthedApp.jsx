@@ -35,6 +35,8 @@ const Enquiries = lazy(pageCode["/enquiries"]);
 const Preview = lazy(pageCode["/preview"]);
 const Share = lazy(pageCode["/share"]);
 const Messages = lazy(pageCode["/messages"]);
+const Sales = lazy(pageCode["/sales"]);
+const Analytics = lazy(pageCode["/analytics"]);
 const Fees = lazy(pageCode["/fees"]);
 const Admissions = lazy(pageCode["/admissions"]);
 
@@ -73,6 +75,8 @@ export default function AuthedApp() {
           <Route path="/notices" element={<Notices />} />
           <Route path="/calendar" element={<SchoolCalendar />} />
           <Route path="/messages" element={<Messages />} />
+          <Route path="/sales" element={<Sales />} />
+          <Route path="/analytics" element={<Analytics />} />
           <Route path="/fees" element={<Fees />} />
           <Route path="/admissions" element={<Admissions />} />
           <Route path="/editor" element={<Editor />} />

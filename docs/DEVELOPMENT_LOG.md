@@ -2,6 +2,16 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: analytics, walk-in sales and books
+
+- `/analytics` for the owner and admins of every kind of business: money in, best sellers, days, hours, how it was paid, new and returning customers. In the same place: journal, ledger, profit and loss, balance sheet, trial balance, Excel files and checks for an accountant.
+- `/sales` for the whole team, not in schools: walk-in sales with items, counted stock and "pays later".
+- Migration `0039`. The books read orders, bookings, fees and sales and never change them. Entries are taken back, never erased. A period can be closed for good by the owner.
+- Decisions: money counts when it was received; no VAT; not tax invoices; the app does not call anything "audited".
+- Guesses in the books: a finished booking, and an order agreed on WhatsApp, count as cash. The owner can move money between cash and bank.
+- Local test with 20,000 orders: analytics for a year 0.15 seconds, opening the books again 0.1 seconds. The first opening writes 3,000 entries at a time.
+- Not live yet: needs `0039` before the merge.
+
 ## 29 December 2026: fewer waits
 
 Each question to the database takes about 170 ms from Nepal, so the work was to ask fewer questions one after another.
