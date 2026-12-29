@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: security and bug check before the first users
+
+- Live, read-only: every table refuses a visitor without a login, no files can be listed, and every privileged database function has a fixed search path. No known weak packages, and no keys in the repository's history.
+- Local: the owner of one business tried to read and delete in all tables, and to call every action, of another business. Nothing came through.
+- Fixed: pages can no longer be shown inside another website, plus other standard protections (`public/_headers`).
+- Sign-up and log-in explain email confirmation, so that it can be switched on.
+- Every dashboard page opened in seven kinds of business at phone size: no crash. Fixed: the AI builder was slightly too wide.
+- Open: email confirmation is still off, and there is no check against robots at sign-up.
+
 ## 29 December 2026: a whole salon, played through as owner and customer
 
 - On a local copy: sign-up, services, hours, items, publishing, an order up to "delivered", a booking up to "confirmed", and the customer list. Every step worked.
