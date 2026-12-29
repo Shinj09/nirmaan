@@ -2,6 +2,13 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: a second try for the chat bot
+
+- Measured on the live bot: the function and the database take about 0.3 seconds. The AI took 1 to 6 seconds for the same question, and one of five tries failed.
+- `_shared/second-try.ts`: when there is no answer after 2.5 seconds, or the call fails, the AI is asked once more and the first good answer wins. Never more than two calls, and none again after a used-up limit or a wrong key.
+- The log now names the reason of a failed attempt, never the visitor's words.
+- No database change. Needs `shop-bot` deployed again.
+
 ## 29 December 2026: the chat bot's script and unknown services
 
 - The second try with the real AI showed two faults: a question in Devanagari got an answer in English letters, and a service that is not listed was called "not offered".
