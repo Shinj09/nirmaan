@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
-import { useAuth } from "../contexts/AuthContext.jsx";
 import AlertsCard from "../components/app/AlertsCard.jsx";
 import OrderEditor from "../components/orders/OrderEditor.jsx";
 import { NEEDS_YOU, ORDER_STATUS } from "../lib/payments.js";
@@ -38,9 +37,8 @@ function playBeep(ctx) {
 }
 
 export default function Orders() {
-  const { user } = useAuth();
-  const [business, setBusiness] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { business, role, ready: shellReady } = useOutletContext();
+  const isAdmin = role === "owner" || role === "admin";
   const [editingId, setEditingId] = useState(null);
   const [orders, setOrders] = useState([]);
   const [unpaid, setUnpaid] = useState([]);
@@ -93,24 +91,12 @@ export default function Orders() {
     setMessage("");
   }, [notifyNewOrders]);
 
+  const businessId = business?.id;
   useEffect(() => {
-    async function load() {
-      const { data, error } = await supabase
-        .from("memberships")
-        .select("role, businesses(*)")
-        .eq("user_id", user.id)
-        .limit(1);
-      if (error) {
-        setMessage("Error: " + error.message);
-      } else if (data.length > 0 && data[0].businesses) {
-        setBusiness(data[0].businesses);
-        setIsAdmin(data[0].role === "owner" || data[0].role === "admin");
-        await loadOrders(data[0].businesses.id);
-      }
-      setLoading(false);
-    }
-    load();
-  }, [user.id, loadOrders]);
+    if (!shellReady) return;
+    if (!businessId) return setLoading(false);
+    loadOrders(businessId).then(() => setLoading(false));
+  }, [shellReady, businessId, loadOrders]);
 
   // Check for new orders every 15 seconds, and straight away when the owner returns to this tab.
   useEffect(() => {

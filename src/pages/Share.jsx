@@ -1,42 +1,28 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import QRCode from "qrcode";
 import { supabase } from "../lib/supabase.js";
-import { useAuth } from "../contexts/AuthContext.jsx";
 
 export default function Share() {
-  const { user } = useAuth();
-  const [business, setBusiness] = useState(null);
+  const { business, ready } = useOutletContext();
   const [hasSite, setHasSite] = useState(false);
   const [published, setPublished] = useState(false);
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState("");
   const [loading, setLoading] = useState(true);
 
+  const businessId = business?.id;
   useEffect(() => {
-    async function load() {
-      const { data } = await supabase
-        .from("memberships")
-        .select("businesses(*)")
-        .eq("user_id", user.id)
-        .limit(1);
-      if (data && data.length > 0 && data[0].businesses) {
-        const b = data[0].businesses;
-        setBusiness(b);
-        const siteRes = await supabase
-          .from("websites")
-          .select("is_published")
-          .eq("business_id", b.id)
-          .maybeSingle();
-        if (siteRes.data) {
-          setHasSite(true);
-          setPublished(siteRes.data.is_published);
-        }
+    if (!ready) return;
+    if (!businessId) return setLoading(false);
+    supabase.from("websites").select("is_published").eq("business_id", businessId).maybeSingle().then(({ data }) => {
+      if (data) {
+        setHasSite(true);
+        setPublished(data.is_published);
       }
       setLoading(false);
-    }
-    load();
-  }, [user.id]);
+    });
+  }, [ready, businessId]);
 
   const link = business ? window.location.origin + "/s/" + business.slug : "";
   const onLocalhost = /localhost|127\.0\.0\.1/.test(window.location.hostname);
