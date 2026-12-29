@@ -2,6 +2,13 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: the chat bot's language and tone
+
+- First try with the real AI, six made-up messages: 1.3 to 1.8 seconds, nothing invented. But Nepali in English letters was answered in English, and the bot recited its rules.
+- Code now recognises the language (`languageOf`) and tells the AI. Our own sentences exist in English, Nepali and Nepali in English letters.
+- The instructions ask for a friendly shopkeeper's tone, with examples that hold no prices.
+- No database change. Needs `shop-bot` deployed again, then a new try with the real AI, carts and sizes included.
+
 ## 29 December 2026: the chat bot for salons
 
 - The bot also knows the services on an open booking page and shows a "Book a time" button. It does not book, and does not know which times are free.
