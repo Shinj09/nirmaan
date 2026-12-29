@@ -20,8 +20,10 @@ export const PAGE_PATHS = {
   calendar: "/calendar",
   fees: "/fees",
   admissions: "/admissions",
+  sales: "/sales",
+  analytics: "/analytics",
 };
-const ADMIN_PAGES = new Set(["items", "people", "editor", "ai", "share", "fees", "admissions"]);
+const ADMIN_PAGES = new Set(["items", "people", "editor", "ai", "share", "fees", "admissions", "analytics"]);
 
 const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
@@ -37,7 +39,7 @@ function price(v) {
  * @param {{ role: string|null, products: {id: string}[], hasPhoto: boolean, pages?: Set<string> }} ctx
  *   pages: the paths in the person's own dashboard menu; when given, "open" goes only there.
  * @returns {null | {type: "add_item", name: string, price: number, category: string, description: string, usePhoto: boolean}
- *   | {type: "edit_item", itemId: string, changes: Record<string, any>} | {type: "open", page: string, path: string}}
+ *   | {type: "read_daybook"} | {type: "edit_item", itemId: string, changes: Record<string, any>} | {type: "open", page: string, path: string}}
  */
 export function cleanAction(action, { role, products, hasPhoto, pages }) {
   if (!action || typeof action !== "object") return null;
@@ -51,6 +53,9 @@ export function cleanAction(action, { role, products, hasPhoto, pages }) {
     return { type: "open", page: action.page, path };
   }
   if (!admin) return null;
+
+  // The app then sends the photo again, sharper, to be read line by line.
+  if (action.type === "read_daybook") return hasPhoto ? { type: "read_daybook" } : null;
 
   if (action.type === "add_item") {
     const name = text(action.name, 100);

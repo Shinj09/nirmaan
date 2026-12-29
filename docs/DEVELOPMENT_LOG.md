@@ -2,6 +2,14 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: a photo of the day book
+
+- The owner or an admin sends the assistant a photo of a day book page. The AI copies the lines, the owner checks them, and only the ticked lines are saved.
+- Lines start unticked when they are hard to read, have no clear date, or match an entry of the same day and amount. The totals written on the page are compared with the lines.
+- Not for schools: their day books hold children's names, which never go to an AI. The photo is not stored.
+- No migration. The `assistant` function must be deployed again.
+- The reading itself is not tested yet with a real page and the real AI.
+
 ## 29 December 2026: analytics, walk-in sales and books
 
 - `/analytics` for the owner and admins of every kind of business: money in, best sellers, days, hours, how it was paid, new and returning customers. In the same place: journal, ledger, profit and loss, balance sheet, trial balance, Excel files and checks for an accountant.
@@ -10,7 +18,7 @@ Newest first. One entry per finished phase; details are in the pull requests.
 - Decisions: money counts when it was received; no VAT; not tax invoices; the app does not call anything "audited".
 - Guesses in the books: a finished booking, and an order agreed on WhatsApp, count as cash. The owner can move money between cash and bank.
 - Local test with 20,000 orders: analytics for a year 0.15 seconds, opening the books again 0.1 seconds. The first opening writes 3,000 entries at a time.
-- Not live yet: needs `0039` before the merge.
+- Live since 29 December 2026, with `0039`.
 
 ## 29 December 2026: fewer waits
 

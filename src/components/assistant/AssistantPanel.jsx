@@ -9,6 +9,8 @@ import { navGroupsFor } from "../app/nav.js";
 import { itemWords } from "../../templates/industries.js";
 import { hasModule } from "../../platform/registry.js";
 import { prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
+import { asksForDayBook } from "../../lib/dayBook.js";
+import DayBookCard from "./DayBookCard.jsx";
 import AiMonkey from "../ui/AiMonkey.jsx";
 
 const rs = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -19,8 +21,8 @@ function greeting(role, noun, school) {
   return role === "staff"
     ? { text: "Hi! Ask me about today's attendance, orders and enquiries.", chips: [who, "Any new enquiries?"] }
     : {
-        text: "Hi! Send me a photo and I will add it as a " + noun + ". I can also change prices, mark things sold out, and tell you who is in today and about new orders and enquiries.",
-        chips: ["Add from a photo", who, school ? "Any new enquiries?" : "New orders today?"],
+        text: "Hi! Send me a photo and I will add it as a " + noun + "." + (school ? "" : " Or a photo of your day book, and I will fill in your books for you to check.") + " I can also change prices, mark things sold out, and tell you who is in today and about new orders and enquiries.",
+        chips: ["Add from a photo", ...(school ? [] : ["Read my day book"]), who, school ? "Any new enquiries?" : "New orders today?"],
       };
 }
 
@@ -31,7 +33,7 @@ function ActionCard({ msg, products, onConfirm, onCancel }) {
   if (a.type === "open") {
     return (
       <button type="button" onClick={() => onConfirm(msg, null)} className="mt-2 rounded-full bg-forest-900 px-4 py-1.5 text-xs font-semibold text-white">
-        Open {a.page === "items" ? "your list" : a.page === "ai" ? "the AI builder" : a.page}
+        Open {a.page === "items" ? "your list" : a.page === "ai" ? "the AI builder" : a.page === "sales" ? "Record a sale" : a.page === "analytics" ? "Analytics and books" : a.page}
       </button>
     );
   }
@@ -101,6 +103,8 @@ export default function AssistantPanel({ business, role, side = "right", onClose
   const fileRef = useRef(null);
   const listRef = useRef(null);
   const nextId = useRef(1);
+  const wantsBook = useRef(false); // the photo about to be chosen is a page of the day book
+  const canReadBook = role !== "staff" && !hasModule(business, "school.classes");
 
   async function loadProducts() {
     const { data } = await supabase.from("products").select("id, name, price, category, is_available, in_stock").eq("business_id", business.id);
@@ -127,7 +131,8 @@ export default function AssistantPanel({ business, role, side = "right", onClose
     const problem = validateImageFile(file);
     if (problem) return setMessages((l) => [...l, { id: nextId.current++, role: "assistant", text: problem }]);
     const preview = URL.createObjectURL(file);
-    setPhoto({ file, preview, ai: null });
+    setPhoto({ file, preview, ai: null, book: wantsBook.current });
+    wantsBook.current = false;
     try {
       const ai = await prepareImageForAi(file, 768);
       setPhoto((p) => (p && p.preview === preview ? { ...p, ai } : p));
@@ -136,11 +141,28 @@ export default function AssistantPanel({ business, role, side = "right", onClose
     }
   }
 
+  // Handwriting needs a sharper photo than a product does.
+  async function readBook(file) {
+    let ai;
+    try {
+      ai = await prepareImageForAi(file, 1600);
+      if (ai.data.length > 900_000) ai = await prepareImageForAi(file, 1100);
+    } catch {
+      return { text: "I could not open this photo. Please try another one." };
+    }
+    const res = await callAssistant({ business_id: business.id, mode: "daybook", photo: ai });
+    if (res.error) return { text: res.error };
+    const page = res.data?.page;
+    if (!page?.isDayBook) return { text: "I could not find money in and out in this photo. Lay the page flat, in good light, and take the photo from straight above." };
+    return { text: `I read ${page.lines.length} ${page.lines.length === 1 ? "line" : "lines"}. Please check them: I can misread handwriting.`, page };
+  }
+
   async function send(raw) {
     const typed = raw.trim();
     if (busy || (photo && !photo.ai)) return;
     if (!typed && !photo) return;
-    const text = typed || "Add this as a " + noun + ".";
+    const book = Boolean(photo && canReadBook && (photo.book || asksForDayBook(typed)));
+    const text = typed || (book ? "Read my day book." : "Add this as a " + noun + ".");
     const sentPhoto = photo;
     const mine = { id: nextId.current++, role: "user", text, photoPreview: sentPhoto?.preview };
     const history = [...messages, mine];
@@ -148,11 +170,21 @@ export default function AssistantPanel({ business, role, side = "right", onClose
     setInput("");
     setPhoto(null);
     setBusy(true);
+    if (book) {
+      const answer = await readBook(sentPhoto.file);
+      setBusy(false);
+      return setMessages((l) => [...l, { id: nextId.current++, role: "assistant", ...answer }]);
+    }
     const res = await callAssistant({
       business_id: business.id,
       messages: history.filter((m) => m.text).map((m) => ({ role: m.role, text: m.text })),
       photo: sentPhoto ? sentPhoto.ai : undefined,
     });
+    if (!res.error && res.data.action?.type === "read_daybook" && sentPhoto && canReadBook) {
+      const answer = await readBook(sentPhoto.file);
+      setBusy(false);
+      return setMessages((l) => [...l, { id: nextId.current++, role: "assistant", ...answer }]);
+    }
     setBusy(false);
     if (res.error) return setMessages((l) => [...l, { id: nextId.current++, role: "assistant", text: res.error }]);
     const list = res.data.action?.type === "edit_item" ? await loadProducts() : products;
@@ -215,7 +247,8 @@ export default function AssistantPanel({ business, role, side = "right", onClose
   }
 
   function chip(c) {
-    if (c === "Add from a photo") fileRef.current?.click();
+    wantsBook.current = c === "Read my day book";
+    if (c === "Add from a photo" || wantsBook.current) fileRef.current?.click();
     else send(c);
   }
 
@@ -250,7 +283,8 @@ export default function AssistantPanel({ business, role, side = "right", onClose
             <p className={"inline-block max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-sm " + (m.role === "user" ? "bg-forest-900 text-white" : "bg-white text-slate-800 shadow-sm")}>
               {m.text}
             </p>
-            {m.action && <ActionCard msg={m} products={products} onConfirm={confirm} onCancel={(x) => patch(x.id, { status: "cancelled" })} />}
+            {m.page && <DayBookCard business={business} page={m.page} onOpenBooks={() => { navigate("/analytics?tab=journal"); onClose(); }} />}
+            {m.action && m.action.type !== "read_daybook" && <ActionCard msg={m} products={products} onConfirm={confirm} onCancel={(x) => patch(x.id, { status: "cancelled" })} />}
             {m.chips?.length > 0 && m.id === messages[messages.length - 1].id && !busy && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {m.chips.map((c) => (
@@ -288,6 +322,7 @@ export default function AssistantPanel({ business, role, side = "right", onClose
             </motion.span>
           )}
         </AnimatePresence>
+        {photo && <p className="mb-1 px-1 text-xs text-slate-600">Google&apos;s AI reads this photo. Cover names or numbers it should not see.</p>}
         <div className="flex items-end gap-1.5">
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="Choose a photo for the assistant"
             onChange={(e) => {
@@ -295,7 +330,7 @@ export default function AssistantPanel({ business, role, side = "right", onClose
               e.target.value = "";
             }}
           />
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={busy || role === "staff"} aria-label="Attach a photo"
+          <button type="button" onClick={() => { wantsBook.current = false; fileRef.current?.click(); }} disabled={busy || role === "staff"} aria-label="Attach a photo"
             className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-sage-100 hover:text-slate-900 disabled:opacity-30">
             <ImagePlus className="h-5 w-5" />
           </button>
