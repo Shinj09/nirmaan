@@ -1,16 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addPairs, cartKey, cartLine, optionLine, optionPayload, optionsProblem, productOptions, readChart, sellsSizes, suggestSize } from "./clothing.js";
+import { addPairs, cartKey, cartLine, optionLine, optionPayload, optionsProblem, productOptions, readChart, suggestSize } from "./clothing.js";
 
 const kurta = { id: "p1", name: "Kurta", options: [
   { id: "v1", size: "M", colour: "Red", left: 2 }, { id: "v2", size: "L", colour: "Red", left: 5 }, { id: "v3", size: "S", colour: "Red", left: 0 }] };
 const CHART = [{ size: "S", chest: 34, waist: 28 }, { size: "M", chest: 38, waist: 32 }, { size: "L", chest: 42, waist: 36 }];
 
 describe("clothing", () => {
-  it("is for shops, not menus, schools or salons", () => {
-    expect(["clothing brand", "boutique", "retail shop"].every(sellsSizes)).toBe(true);
-    expect(["restaurant", "school", "beauty salon", "hotel"].some(sellsSizes)).toBe(false);
-  });
-
   it("understands a cart line, and never sells more than is left", () => {
     expect(cartLine([kurta], cartKey("p1", "v1"))).toMatchObject({ name: "Kurta (M, Red)", max: 2 });
     expect(cartLine([kurta], cartKey("p1", "v2"))?.max).toBe(50);

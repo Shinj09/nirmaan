@@ -41,14 +41,14 @@ renamed or copied: that would touch every access rule and give no user anything.
 
 ## 3. Conflicts between the brief and the app
 
-1. **The type of a business is guessed from words in two places**: `src/templates/industries.js` and the SQL functions
-   `is_school_type` and `is_salon_type`. They can disagree. Phase 2 replaces both with one stored answer.
+1. **The type of a business was guessed from words in two places** that could disagree. Solved in phase 2: one list, and
+   one answer stored by the database (`industry_id`).
 2. **Hotels are treated as food businesses** and get a menu, not rooms.
 3. **Only the first business of a person was opened.** Solved in phase 1b: `src/lib/workspace.js` decides once, `AppShell`
    passes the open business to every page, and no page may look it up by itself.
 4. **Three fixed roles** are written into the access rules. Finer permissions must be added beside them, not instead.
 5. **Money and time are Nepali only**: "Rs." in the pages, Nepal time in five migrations.
-6. **"School" pages exist in the navigation code**, not as modules that can be switched on or off.
+6. **Modules cannot be switched on or off yet.** Since phase 2 every page belongs to a module, but the industry decides.
 7. **Advertising inside a business's workspace** conflicts with the trust needed for fees and orders. Not planned until decided.
 
 ## 4. Rules for everything new

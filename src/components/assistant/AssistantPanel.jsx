@@ -7,7 +7,7 @@ import { callAssistant } from "../../lib/assistantApi.js";
 import { cleanAction } from "../../lib/assistantActions.js";
 import { navGroupsFor } from "../app/nav.js";
 import { itemWords } from "../../templates/industries.js";
-import { isSchool } from "../../lib/people.js";
+import { hasModule } from "../../platform/registry.js";
 import { prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
 import AiMonkey from "../ui/AiMonkey.jsx";
 
@@ -92,7 +92,7 @@ function ActionCard({ msg, products, onConfirm, onCancel }) {
 export default function AssistantPanel({ business, role, side = "right", onClose }) {
   const navigate = useNavigate();
   const noun = itemWords(business.business_type).noun;
-  const hello = greeting(role, noun, isSchool(business.business_type));
+  const hello = greeting(role, noun, hasModule(business, "school.classes"));
   const [messages, setMessages] = useState(/** @type {any[]} */ ([{ id: 0, role: "assistant", text: hello.text, chips: hello.chips }]));
   const [input, setInput] = useState("");
   const [photo, setPhoto] = useState(null);

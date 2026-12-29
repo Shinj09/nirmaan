@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, bookingError, checkBooking, checkService, clock, dayBounds, duration, hoursProblem, isSalon, nepalDay, nepalTime,
+  addDays, bookingError, checkBooking, checkService, clock, dayBounds, duration, hoursProblem, nepalDay, nepalTime,
   openDays, replyMessage, servicePrice, shortDay, suggestedHours, reminderMessage,
 } from "./booking.js";
 
@@ -14,11 +14,6 @@ describe("reminder message", () => {
 });
 
 describe("booking helpers", () => {
-  it("knows which businesses are salons", () => {
-    expect(["beauty salon", "Spa", "Nail studio", "Barber"].every(isSalon)).toBe(true);
-    expect(["coworking space", "cafe", "retail shop", null].some(isSalon)).toBe(false);
-  });
-
   it("uses Nepal time whatever the phone's time zone", () => {
     expect(nepalDay("2026-12-26T18:20:00Z")).toBe("2026-12-27");
     expect(nepalTime("2026-12-26T18:20:00Z")).toBe("00:05");

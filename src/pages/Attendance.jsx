@@ -1,8 +1,9 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { STATUSES, byRoll, classOrder, isSchool, localDay, peopleWords, tally } from "../lib/people.js";
+import { STATUSES, byRoll, classOrder, localDay, peopleWords, tally } from "../lib/people.js";
 import { classKey, classLabel } from "../lib/school.js";
 import { formatBS } from "../lib/bsDate.js";
 
@@ -18,7 +19,7 @@ const nice = (day) => new Date(day + "T12:00:00").toLocaleDateString("en-GB", { 
 
 export default function Attendance() {
   const { business, role } = useOutletContext();
-  const school = isSchool(business?.business_type);
+  const school = hasModule(business, "school.classes");
   const words = peopleWords(business?.business_type);
   const today = localDay();
   const [day, setDay] = useState(today);

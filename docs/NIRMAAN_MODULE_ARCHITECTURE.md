@@ -1,13 +1,13 @@
 # Module architecture
 
-Status: design for Phases 2 and 4. **Not built yet.** Today the navigation code decides which pages a business sees.
+Status: the module list is built (Phase 2) and decides which pages show. Switching modules on and off is Phase 4 and **not built yet**.
 
 ## Two halves, one id
 
 | Half | Holds | Why there |
 |---|---|---|
-| Database: `module_registry`, `module_dependencies`, `business_modules` | Module ids, what needs what, what each business has on | The database must be able to refuse |
-| Code: `src/platform/modules.js` | Label, icon, page addresses, search words, website sections, dashboard cards | Belongs to the pages and is reviewed with them |
+| Database: `module_registry`, `module_dependencies`, `industry_modules`, later `business_modules` | Module ids, what needs what, what an industry or business has | The database must be able to refuse |
+| Code: `src/platform/registry.js` and `components/app/nav.js` | The same ids; label, icon, page address and search words | Belongs to the pages and is reviewed with them |
 
 A test compares both lists, so a module cannot exist in one half only.
 
@@ -20,7 +20,8 @@ A test compares both lists, so a module cannot exist in one half only.
 | `core.enquiries` | Enquiries | – | `enquiries` |
 | `core.people` | People, Attendance | – | `people`, `attendance` |
 | `core.activity` | Settings | – | `business_activity` |
-| `commerce.items` | Menu / Products | – | `products`, `product_variants`, `size_charts` |
+| `commerce.items` | Menu / Products | – | `products` |
+| `commerce.sizes` | Sizes and counted stock in Products | `commerce.items` | `product_variants`, `size_charts` |
 | `commerce.orders` | Orders | `commerce.items` | `orders`, `order_items`, `payment_settings` |
 | `service.bookings` | Bookings | `core.people` | `booking_*`, `bookings` |
 | `school.classes` | Classes | `core.people` | `classes`, `subjects` |

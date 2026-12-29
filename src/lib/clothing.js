@@ -1,6 +1,4 @@
 // Sizes, colours, counted pieces and size charts (migration 0027). Nothing here talks to the server.
-import { industryFromType } from "../templates/industries.js";
-import { isSalon } from "./booking.js";
 
 /** The database allows the same number. */
 export const MAX_OPTIONS = 60;
@@ -11,11 +9,6 @@ export const MEASURES = [
   { id: "waist", label: "Waist" },
   { id: "hips", label: "Hips" },
 ];
-
-/** Shops of every kind can sell in sizes and colours; menus, schools and salons do not need them. */
-export function sellsSizes(type) {
-  return industryFromType(type) === "store" && !isSalon(type);
-}
 
 /** "M, Red", "M" or "Red" */
 export function optionName(o) {

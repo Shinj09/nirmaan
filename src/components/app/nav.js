@@ -2,8 +2,8 @@ import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
   GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus, CalendarClock,
 } from "lucide-react";
-import { industryFromType, industryInfo } from "../../templates/industries.js";
-import { isSalon } from "../../lib/booking.js";
+import { hasModule, industryOf } from "../../platform/registry.js";
+import { industryInfo } from "../../templates/industries.js";
 
 // The dashboard's pages, grouped the same way in the sidebar, the phone bar and Ctrl+K search.
 // `keywords` are other words people might type to find a page.
@@ -16,61 +16,61 @@ const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap
  */
 
 /**
- * Schools and consultancies take enquiries, not orders, and call their list "Programmes" or "Services".
- * Staff handle daily work only, so the website and product tools are hidden from them.
+ * Every page names the module it belongs to, and shows only when the business has that module.
+ * Staff handle daily work only, so the website, item and money pages are hidden from them.
  * @returns {NavGroup[]}
  */
 export function navGroupsFor(business, role) {
-  const industry = industryFromType(business?.business_type);
-  const info = industryInfo(industry);
-  const school = industry === "school";
+  const { site } = industryOf(business);
+  const info = industryInfo(site);
+  /** @param {(NavItem & { module: string })[]} items @returns {NavItem[]} */
+  const shown = (items) => items.filter((i) => hasModule(business, i.module)).map(({ module: _module, ...item }) => item);
 
-  const daily = [
-    ...(isSalon(business?.business_type) ? [{ to: "/bookings", label: "Bookings", icon: CalendarClock, badge: /** @type {const} */ ("bookings"), keywords: "appointments salon times services opening hours" }] : []),
-    ...(info.ordering ? [{ to: "/orders", label: "Orders", icon: ShoppingBag, badge: /** @type {const} */ ("orders"), keywords: "sales cod delivery customers" }] : []),
-    { to: "/enquiries", label: "Enquiries", icon: Inbox, badge: /** @type {const} */ ("enquiries"), keywords: "messages leads admissions contact" },
-    { to: "/attendance", label: "Attendance", icon: CalendarCheck, keywords: "present absent register" },
+  const daily = shown([
+    { module: "service.bookings", to: "/bookings", label: "Bookings", icon: CalendarClock, badge: "bookings", keywords: "appointments salon times services opening hours" },
+    { module: "commerce.orders", to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders", keywords: "sales cod delivery customers" },
+    { module: "core.enquiries", to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries", keywords: "messages leads admissions contact" },
+    { module: "core.people", to: "/attendance", label: "Attendance", icon: CalendarCheck, keywords: "present absent register" },
     // Schools: the staff room, class chats and private conversations with parents.
-    ...(school ? [{ to: "/messages", label: "Messages", icon: MessagesSquare, badge: /** @type {const} */ ("messages"), keywords: "chat staff room class parents guardians" }] : []),
-  ];
-  const schoolItems = school
-    ? [
-        { to: "/classes", label: "Classes", icon: BookOpen, keywords: "grades sections subjects" },
-        { to: "/marks", label: "Marks", icon: ClipboardCheck, keywords: "exams results report cards" },
-        { to: "/notices", label: "Notices", icon: Megaphone, keywords: "announcements circular news staff room" },
-        { to: "/calendar", label: "Calendar", icon: CalendarDays, keywords: "holidays exams events bs nepali patro" },
-      ]
-    : [];
+    { module: "school.family", to: "/messages", label: "Messages", icon: MessagesSquare, badge: "messages", keywords: "chat staff room class parents guardians" },
+  ]);
+  const schoolItems = shown([
+    { module: "school.classes", to: "/classes", label: "Classes", icon: BookOpen, keywords: "grades sections subjects" },
+    { module: "school.marks", to: "/marks", label: "Marks", icon: ClipboardCheck, keywords: "exams results report cards" },
+    { module: "school.notices", to: "/notices", label: "Notices", icon: Megaphone, keywords: "announcements circular news staff room" },
+    { module: "school.notices", to: "/calendar", label: "Calendar", icon: CalendarDays, keywords: "holidays exams events bs nepali patro" },
+  ]);
   const account = { label: "Account", items: [{ to: "/settings", label: "Settings", icon: Settings, keywords: "password team invite profile business details" }] };
   const overview = { label: null, items: [{ to: "/dashboard", label: "Overview", icon: LayoutDashboard, keywords: "home dashboard today" }] };
 
   if (role === "staff") {
-    return [overview, { label: "Daily work", items: daily }, ...(school ? [{ label: "School", items: schoolItems }] : []), account];
+    return [overview, { label: "Daily work", items: daily }, ...(schoolItems.length ? [{ label: "School", items: schoolItems }] : []), account];
   }
   return [
     overview,
     { label: "Daily work", items: daily },
     {
-      label: school ? "School" : "Business",
+      label: schoolItems.length ? "School" : "Business",
       items: [
-        { to: "/menu", label: info.itemsNav, icon: ITEM_ICON[industry], keywords: "menu products items prices programmes services" },
-        { to: "/people", label: "People", icon: Users, keywords: "staff employees students teachers" },
+        ...shown([
+          { module: "commerce.items", to: "/menu", label: info.itemsNav, icon: ITEM_ICON[site], keywords: "menu products items prices programmes services" },
+          { module: "core.people", to: "/people", label: "People", icon: Users, keywords: "staff employees students teachers" },
+        ]),
         ...schoolItems,
-        // Fees are for the owner and admins only (staff never get this group).
-        ...(school ? [{ to: "/fees", label: "Fees", icon: Wallet, keywords: "fees payments receipts bills dues tuition money" }] : []),
-        // Online admission applications: owner and admins only, like fees.
-        ...(school
-          ? [{ to: "/admissions", label: "Admissions", icon: UserPlus, badge: /** @type {const} */ ("admissions"), keywords: "applications apply new students enrol enroll intake" }]
-          : []),
+        // Fees and online applications are for the owner and admins only (staff never get this group).
+        ...shown([
+          { module: "school.fees", to: "/fees", label: "Fees", icon: Wallet, keywords: "fees payments receipts bills dues tuition money" },
+          { module: "school.admissions", to: "/admissions", label: "Admissions", icon: UserPlus, badge: "admissions", keywords: "applications apply new students enrol enroll intake" },
+        ]),
       ],
     },
     {
       label: "Website",
-      items: [
-        { to: "/editor", label: "Website editor", icon: Palette, keywords: "design colours sections publish" },
-        { to: "/ai", label: "AI builder", icon: Sparkles, keywords: "generate write website" },
-        { to: "/share", label: "Share and QR", icon: QrCode, keywords: "qr code link poster" },
-      ],
+      items: shown([
+        { module: "core.website", to: "/editor", label: "Website editor", icon: Palette, keywords: "design colours sections publish" },
+        { module: "core.website", to: "/ai", label: "AI builder", icon: Sparkles, keywords: "generate write website" },
+        { module: "core.website", to: "/share", label: "Share and QR", icon: QrCode, keywords: "qr code link poster" },
+      ]),
     },
     account,
   ];

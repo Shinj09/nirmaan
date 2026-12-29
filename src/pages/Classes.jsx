@@ -1,8 +1,9 @@
+import { hasModule } from "../platform/registry.js";
 import { useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { BookOpen, Plus, Trash2, Users, Wand2 } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { SCHOOL_CLASSES, isSchool } from "../lib/people.js";
+import { SCHOOL_CLASSES } from "../lib/people.js";
 import { classKey, classLabel, usualSubjects } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
 
@@ -51,7 +52,7 @@ export default function Classes() {
   };
   const addMissing = () => run(() => supabase.from("classes").insert(missing.map((m) => ({ business_id: business.id, ...m }))));
 
-  if (business && !isSchool(business.business_type)) {
+  if (business && !hasModule(business, "school.classes")) {
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">Classes are for schools. Your business type can be changed in Settings.</div></div>;
   }
 

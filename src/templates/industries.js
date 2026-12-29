@@ -1,6 +1,8 @@
+import { industryOfType } from "../platform/registry.js";
+
 // What kind of business a website is for. It decides the main button ("Order", "Apply", "Book"),
 // what the product list is called, whether a cart is shown, and which form visitors fill in.
-// The business profile stores free text (business_type); industryFromType turns it into one of these.
+// Which industries and modules exist is in platform/registry.js; this file holds the words of the website.
 
 export const INDUSTRY_IDS = ["food", "store", "school", "consultancy", "general"];
 
@@ -80,18 +82,9 @@ export function typeChoices(current = "") {
   return [...FOCUS_TYPES, { value: current, label: current[0].toUpperCase() + current.slice(1) }];
 }
 
-/** @type {[string, RegExp][]} */
-const MATCH = [
-  ["school", /school|college|academy|campus|coaching|tuition|institute|education(?!.*consult)|montessori|kindergarten/],
-  ["consultancy", /consult|professional|agency|legal|law|account|tax|audit|real estate|clinic|advis/],
-  ["food", /restaurant|cafe|café|bakery|food|momo|kitchen|hotel|bar\b|catering/],
-  ["store", /shop|store|retail|ecommerce|e-commerce|clothing|fashion|boutique|beauty|salon|cosmetic|pharmacy|mart/],
-];
-
+/** The kind of website for a business type in words. */
 export function industryFromType(type) {
-  const t = String(type || "").toLowerCase();
-  for (const [id, re] of MATCH) if (re.test(t)) return id;
-  return "general";
+  return industryOfType(type).site;
 }
 
 export function industryInfo(id) {

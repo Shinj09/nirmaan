@@ -1,24 +1,24 @@
 # Industry registry
 
-Status: design for Phase 2. **Not built yet.** Today the type is free text (see the architecture file, section 3).
+Status: the list is built (Phase 2): `src/platform/registry.js` in the app and four tables filled by migration `0034`.
+The questions at sign-up are Phase 3 and not built.
+
+**Changing the list:** edit `registry.js`, then add a migration that contains the same list between `$registry$` marks and
+fills in the businesses again. `registry.test.js` fails until both agree.
 
 ## Entry
 
 ```js
 {
-  id: "salon",                       // stored on the business, never changed later
-  group: "wellness",
-  label: "Beauty salon",
-  aliases: ["parlour", "barber"],    // only to suggest an answer, never to decide access
-  modules: ["bookings", "people"],   // switched on at the start
-  optional: ["items", "orders"],     // offered to the owner
-  website: { action: "Book now", sections: ["services", "team", "hours"] },
-  words: { items: "Services" },
-  status: "ready"                    // ready | basic | planned
+  id: "salon",                       // stored on the business by the database
+  site: "store",                     // the kind of website, one of five
+  words: "beauty|salon|barber",      // recognises older free text
+  modules: ["core.people", "service.bookings"]
 }
 ```
 
-Only `ready` and `basic` are offered at sign-up. `basic` says plainly what is missing.
+Coming with Phase 3: a label, optional modules and a status (`ready`, `basic`, `planned`). Only `ready` and `basic` will be
+offered at sign-up, and `basic` says plainly what is missing.
 
 ## Status of each industry
 
@@ -51,5 +51,5 @@ Only `ready` and `basic` are offered at sign-up. `basic` says plainly what is mi
 
 ## Moving existing businesses
 
-A new column `industry_id`, filled once from `business_type` by the same rules as today, so no page changes for anyone.
-The free text stays as the owner's own description. The two SQL word checks then read `industry_id`.
+Done in `0034`: `businesses.industry_id` is always set by the database from `business_type`; what the app sends is ignored.
+All 19 known types were compared before and after: same pages, same access. The two SQL word checks ask the same list.
