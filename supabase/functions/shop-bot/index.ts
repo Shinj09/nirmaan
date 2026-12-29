@@ -2,7 +2,7 @@
 // The chat bot on a business's website. Visitors are not logged in: bot_context() decides whether this shop has a bot,
 // counts the message, and returns only what the public website shows. Nothing said here is stored, and no order is made.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { ANSWER_SCHEMA, cleanCart, cleanMessages, cleanServices, pickItems, readAnswer, systemPrompt } from "../_shared/order-bot.ts";
+import { ANSWER_SCHEMA, cleanCart, cleanMessages, cleanServices, languageOf, pickItems, readAnswer, systemPrompt } from "../_shared/order-bot.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -49,13 +49,14 @@ Deno.serve(async (req: Request) => {
     if (shop.verdict !== "ok") return refuse("The chat bot is very busy today. You can still use the rest of the website.", 429);
 
     const items = pickItems(shop.products, messages);
+    const lang = languageOf(messages);
     const cart = shop.orders === false ? [] : cleanCart(input.cart, items);
     const model = Deno.env.get("GEMINI_BOT_MODEL") ?? Deno.env.get("GEMINI_CHAT_MODEL") ?? Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt(shop, items, shop.products.length, cart) }] },
+        systemInstruction: { parts: [{ text: systemPrompt(shop, items, shop.products.length, cart, lang) }] },
         contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
         generationConfig: { temperature: 0.2, maxOutputTokens: 700, responseMimeType: "application/json", responseSchema: ANSWER_SCHEMA },
       }),
@@ -67,7 +68,7 @@ Deno.serve(async (req: Request) => {
     }
     const data = await res.json();
     const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
-    const answer = readAnswer(text, items, cart, messages[messages.length - 1].text, cleanServices(shop), shop.orders !== false);
+    const answer = readAnswer(text, items, cart, lang, cleanServices(shop), shop.orders !== false);
     if (!answer) return refuse("Sorry, I did not get that. Please say it another way.", 502);
     return reply(answer);
   } catch (err) {

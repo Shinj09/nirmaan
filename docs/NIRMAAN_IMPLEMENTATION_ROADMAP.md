@@ -14,7 +14,7 @@ Each phase is small, tested alone, and leaves the app working. A phase is done w
 | 6 | Customers; later tasks and suppliers | customers in review, `0036` is live; the rest is planned |
 | 7 | Hotel rooms; counter sales (POS); tables and kitchen | after the salon trial |
 | 8 | eSewa/Khalti, email, WhatsApp and social messages | waits for provider accounts |
-| 9 | AI helper: guard rails, cached general answers, fast replies, voice | first part: the website chat bot that fills the cart, live but off everywhere and not tried with the real AI; services and the booking button need `0038` and `shop-bot` deployed again; the rest is planned |
+| 9 | AI helper: guard rails, cached general answers, fast replies, voice | first part: the website chat bot that fills the cart, live; the first real AI try was safe but stiff, better language and tone need `shop-bot` deployed again; the rest is planned |
 | 10 | Agent tools and automation rules | waits for a decision on where the agent runs |
 | 11 | Reports, subscriptions, limits | planned; advertising undecided |
 | 12 | Load, security and recovery tests | runs through all phases |
