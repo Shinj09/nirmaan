@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -12,6 +12,8 @@ import { useAuth } from "../../contexts/AuthContext.jsx";
 import { businessAddress, businessFromAddress, pickMembership, rememberBusiness, rememberRows, savedBusiness, savedRows } from "../../lib/workspace.js";
 import { takePendingInvite } from "../../lib/team.js";
 import { resolveMode } from "../../lib/appearance.js";
+import PageGuard from "../common/PageGuard.jsx";
+import PageLoading from "../common/PageLoading.jsx";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import AppearanceSync from "./AppearanceSync.jsx";
 import BusinessSwitcher from "./BusinessSwitcher.jsx";
@@ -390,8 +392,8 @@ export default function AppShell() {
               key="backdrop"
               className="fixed inset-0 z-40 bg-black/50 lg:hidden"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              animate={{ opacity: 1, pointerEvents: "auto" }}
+              exit={{ opacity: 0, pointerEvents: "none" }}
               onClick={() => setOpen(false)}
             />
             <motion.aside
@@ -431,7 +433,12 @@ export default function AppShell() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Outlet context={{ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries, newBookings }} />
+            {/* Inside the part that is new for every page: a tap answers at once, also while the page still downloads. */}
+            <PageGuard>
+              <Suspense fallback={<PageLoading />}>
+                <Outlet context={{ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries, newBookings }} />
+              </Suspense>
+            </PageGuard>
           </motion.div>
         </div>
       </div>

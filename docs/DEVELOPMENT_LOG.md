@@ -2,6 +2,16 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: the app no longer goes blank after an update
+
+- Cause: an app left open during an update asked for a page file that no longer existed. The server answered with the home page, marked "keep for a year", and nothing caught the error, so the whole screen went blank. That browser could stay broken after the server was fine.
+- `worker/index.js`: a missing file under `/assets/` now gets a real "not found" that nobody may keep. Opening pages works as before and does not run the worker.
+- `PageGuard`: when one page fails, only that page shows a message with a "Load it again" button, which also replaces wrongly kept files. The menu keeps working.
+- A page downloaded ahead of time that fails no longer reloads the app. On a slow connection a tap shows a spinner at once. Layers that are closing no longer take taps.
+- Tested in a real browser with a removed file: the old version stayed blank, the new one recovered.
+- Load test on the local copy, 200,000 orders and 1,000 users in 40 seconds: 0 failed; websites 95% under 20 ms, analytics for a year 95% under 180 ms. The live plan's limits are not measured by this.
+- More indexes on `order_items` were tried with 300,000 lines and made no difference, so none were added.
+
 ## 29 December 2026: a photo of the day book
 
 - The owner or an admin sends the assistant a photo of a day book page. The AI copies the lines, the owner checks them, and only the ticked lines are saved.
