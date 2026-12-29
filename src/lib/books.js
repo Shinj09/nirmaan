@@ -128,9 +128,9 @@ export const MONEY_FORMS = [
   { id: "loanPaid", name: "Paid back a loan", debit: "loan", credit: "money" },
 ];
 
-/** The two lines of one of the forms above. */
+/** The two lines of one of the forms above. "picked" is the id of an account, or the key of one that every business has. */
 export function moneyLines(/** @type {any} */ form, /** @type {number} */ amount, /** @type {string} */ money, /** @type {string} */ picked) {
-  const side = (/** @type {string} */ s) => (s === "money" ? { key: money } : s === "pick" ? { account: picked } : { key: s });
+  const side = (/** @type {string} */ s) => (s === "money" ? { key: money } : s === "pick" ? (/^[0-9a-f-]{36}$/.test(picked) ? { account: picked } : { key: picked }) : { key: s });
   return [{ ...side(form.debit), debit: String(amount), credit: "0" }, { ...side(form.credit), debit: "0", credit: String(amount) }];
 }
 
