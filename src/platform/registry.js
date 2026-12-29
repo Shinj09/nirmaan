@@ -23,7 +23,7 @@ export const MODULES = {
   "commerce.items": { needs: [], switchable: false },
   "commerce.orders": { needs: ["commerce.items"], switchable: true },
   "commerce.sizes": { needs: ["commerce.items"], switchable: true },
-  "commerce.bot": { needs: ["commerce.orders"], switchable: true },
+  "commerce.bot": { needs: ["commerce.items"], switchable: true },
   "service.bookings": { needs: ["core.people"], switchable: true },
   "school.classes": { needs: ["core.people"], switchable: false },
   "school.marks": { needs: ["school.classes"], switchable: false },

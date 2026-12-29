@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: the chat bot for salons
+
+- The bot also knows the services on an open booking page and shows a "Book a time" button. It does not book, and does not know which times are free.
+- It works without online orders when booking is open (`0038_bot_services.sql`).
+- Settings says what is missing when the bot is on but visitors cannot see it: `src/lib/botGap.js`.
+- Fixed: older salon websites without a stored kind never showed the booking bar.
+- Fixed: with an empty cart the price check let "Rs. 0" through.
+- Needs `0038`, then `shop-bot` deployed again. Not tried with the real AI yet.
+
 ## 29 December 2026: Phase 9a, a chat bot that prepares orders
 
 - `commerce.bot`, off until the owner switches it on: visitors chat on the website, and the bot fills the usual cart. Checkout, stock, payment and the shop's confirmation are unchanged; the bot cannot order.

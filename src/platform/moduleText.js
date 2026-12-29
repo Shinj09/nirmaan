@@ -17,8 +17,8 @@ export const MODULE_TEXT = {
     off: "Items have one price and an in-stock switch, without sizes.",
   },
   "commerce.bot": {
-    name: "Chat bot", text: "An AI on your website answers from your own items and fills the customer's cart. You still confirm every order",
-    off: "An AI could answer visitors and fill their cart for you. It is off until you switch it on.",
+    name: "Chat bot", text: "An AI on your website answers from your own items and services, fills the cart and shows the booking button. You still confirm everything",
+    off: "An AI could answer visitors for you, from your own items and services. It is off until you switch it on.",
   },
   "service.bookings": {
     name: "Online booking", text: "Customers choose a service, a day and a free time",

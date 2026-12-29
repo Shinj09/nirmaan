@@ -2,7 +2,7 @@
 // The chat bot on a business's website. Visitors are not logged in: bot_context() decides whether this shop has a bot,
 // counts the message, and returns only what the public website shows. Nothing said here is stored, and no order is made.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { ANSWER_SCHEMA, cleanCart, cleanMessages, pickItems, readAnswer, systemPrompt } from "../_shared/order-bot.ts";
+import { ANSWER_SCHEMA, cleanCart, cleanMessages, cleanServices, pickItems, readAnswer, systemPrompt } from "../_shared/order-bot.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -46,10 +46,10 @@ Deno.serve(async (req: Request) => {
     }
     if (shop.verdict === "off") return refuse("This website has no chat bot.", 404);
     if (shop.verdict === "visitor") return refuse("You have sent many messages. Please try again in an hour, or contact us directly.", 429);
-    if (shop.verdict !== "ok") return refuse("The chat bot is very busy today. You can still order from the item list.", 429);
+    if (shop.verdict !== "ok") return refuse("The chat bot is very busy today. You can still use the rest of the website.", 429);
 
     const items = pickItems(shop.products, messages);
-    const cart = cleanCart(input.cart, items);
+    const cart = shop.orders === false ? [] : cleanCart(input.cart, items);
     const model = Deno.env.get("GEMINI_BOT_MODEL") ?? Deno.env.get("GEMINI_CHAT_MODEL") ?? Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST",
@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
     }
     const data = await res.json();
     const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
-    const answer = readAnswer(text, items, cart, messages[messages.length - 1].text);
+    const answer = readAnswer(text, items, cart, messages[messages.length - 1].text, cleanServices(shop), shop.orders !== false);
     if (!answer) return refuse("Sorry, I did not get that. Please say it another way.", 502);
     return reply(answer);
   } catch (err) {

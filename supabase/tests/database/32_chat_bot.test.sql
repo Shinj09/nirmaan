@@ -1,7 +1,7 @@
 -- The website chat bot (0037): off until the owner wants it, only public facts, and limits that hold.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(27);
 create temp table ids (k text primary key, id uuid not null default gen_random_uuid());
 insert into ids (k) select unnest(array['owner','shop','rival','school']);
 create function pg_temp.i(p text) returns uuid language sql stable as $$ select id from ids where k = p $$;
@@ -26,7 +26,8 @@ select set_config('request.jwt.claims', json_build_object('sub', pg_temp.i('owne
 set local role authenticated;
 select lives_ok($$ select public.set_module((select id from ids where k = 'shop'), 'commerce.bot', true) $$, 'the owner switches it on');
 select throws_ok($$ select public.set_module((select id from ids where k = 'school'), 'commerce.bot', true) $$, '22023', null, 'a school has no order bot');
-select throws_ok($$ select public.set_module((select id from ids where k = 'shop'), 'commerce.orders', false) $$, '22023', null, 'orders cannot go off under a running bot');
+select lives_ok($$ select public.set_module((select id from ids where k = 'shop'), 'commerce.orders', false) $$, 'orders can go off under a running bot');
+select is(public.payment_options('bot-shop') ->> 'orders', 'false', 'and then nobody can order');
 select throws_ok($$ select public.bot_context('bot-shop', '', 1, 1, 1) $$, '42501', null, 'an app user cannot call it');
 select throws_ok($$ select * from public.bot_usage $$, '42501', null, 'or read the counts');
 reset role;
@@ -34,6 +35,8 @@ set local role anon;
 select throws_ok($$ select public.bot_context('bot-shop', '', 1, 1, 1) $$, '42501', null, 'nor can a visitor');
 reset role;
 
+select is(pg_temp.ask('bot-shop', '1.1.1.1'), 'off', 'without orders or bookings the bot has nothing to do');
+delete from public.business_modules where business_id = pg_temp.i('shop') and module_id = 'commerce.orders';
 select is(public.payment_options('bot-shop') ->> 'bot', 'true', 'now the website shows it');
 select is(pg_temp.ask('bot-rival', '1.1.1.1'), 'off', 'another business of the same owner stays off');
 select is(pg_temp.ask('nobody', '1.1.1.1'), 'off', 'an unknown address is just off');
@@ -46,5 +49,18 @@ select is(pg_temp.ask('bot-shop', 'not an address'), 'ok', 'an unreadable addres
 select ok(not exists (select 1 from public.bot_usage where visitor like '%1.1.1.1%'), 'the internet address is stored scrambled');
 update public.websites set is_published = false where business_id = pg_temp.i('shop');
 select is(pg_temp.ask('bot-shop', '4.4.4.4'), 'off', 'an unpublished website has no bot');
+
+-- A salon without online orders.
+insert into public.businesses (id, owner_id, name, slug, business_type) values (gen_random_uuid(), pg_temp.i('owner'), 'Salon', 'bot-salon', 'beauty salon');
+insert into ids select 'salon', id from public.businesses where slug = 'bot-salon';
+insert into public.websites (business_id, config, is_published) values (pg_temp.i('salon'), '{}', true) on conflict (business_id) do update set is_published = true;
+insert into public.business_modules (business_id, module_id, is_on) values (pg_temp.i('salon'), 'commerce.bot', true), (pg_temp.i('salon'), 'commerce.orders', false);
+insert into public.booking_services (business_id, name, minutes, price, is_active) values (pg_temp.i('salon'), 'Haircut', 30, 500, true), (pg_temp.i('salon'), 'Secret', 30, 1, false);
+select is(pg_temp.ask('bot-salon', '5.5.5.5'), 'off', 'services stay unknown while booking is closed');
+insert into public.booking_settings (business_id, is_open, hours) values (pg_temp.i('salon'), true, '[null,{"open":"10:00","close":"18:00"},null,null,null,null,null]') on conflict (business_id) do update set is_open = true;
+select is(pg_temp.ask('bot-salon', '5.5.5.5'), 'ok', 'with booking open the bot works without orders');
+select is(public.bot_context('bot-salon', '5.5.5.5', 30, 300, 100000) -> 'orders', 'false'::jsonb, 'it is told that nobody can order');
+select is(jsonb_path_query_array(public.bot_context('bot-salon', '5.5.5.5', 30, 300, 100000), '$.services[*].name'), '["Haircut"]'::jsonb, 'it knows only the services visitors can see');
+select is(public.bot_context('bot-rival', '5.5.5.5', 30, 300, 100000) -> 'services', null, 'and no other business gives anything away');
 select * from finish();
 rollback;

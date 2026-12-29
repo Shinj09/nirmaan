@@ -7,6 +7,8 @@ const site = { sections: [{ type: "hero", heading: "Welcome", buttonText: "Order
 vi.mock("../../lib/supabase.js", () => ({
   supabase: { rpc: (...a) => rpc(...a), from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { config: site } }) }) }) }) },
 }));
+const gap = vi.fn();
+vi.mock("../../lib/botGap.js", () => ({ botGap: (...a) => gap(...a) }));
 const { default: ModulesCard } = await import("./ModulesCard.jsx");
 const shop = { id: "b1", industry_id: "shop", modules: { "commerce.orders": false } };
 const show = (role, onChanged = vi.fn(), business = shop) => render(<MemoryRouter><ModulesCard business={business} role={role} onChanged={onChanged} /></MemoryRouter>);
@@ -38,6 +40,14 @@ describe("What you use", () => {
     show("owner", vi.fn(), { ...shop, modules: {} });
     await Promise.resolve();
     expect(screen.queryByText(/still promises/)).toBeNull();
+  });
+  it("says why visitors do not see a chat bot that is on", async () => {
+    gap.mockResolvedValue({ text: "Add an item first: it answers from your item list.", to: "/menu", link: "Add an item" });
+    show("owner");
+    expect(gap).not.toHaveBeenCalled(); // it is off here
+    cleanup();
+    show("owner", vi.fn(), { ...shop, modules: { "commerce.bot": true } });
+    expect((await screen.findByRole("link", { name: "Add an item" })).getAttribute("href")).toBe("/menu");
   });
   it("is read only for an admin", () => {
     show("admin");

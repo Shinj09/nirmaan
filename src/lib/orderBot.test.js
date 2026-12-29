@@ -38,6 +38,31 @@ describe("what the AI is told", () => {
   });
 });
 
+describe("a business with an open booking page", () => {
+  const services = [{ id: "s1", name: "Haircut", price: 500, minutes: 30, description: "" }, { id: "s2", name: "Bridal", price: null, minutes: 120, description: "" }];
+  const salon = { name: "Glow", type: "beauty salon", orders: false, services };
+
+  it("tells the AI its services, without their ids, and that nobody can order", () => {
+    const prompt = systemPrompt(salon, items, 3, []);
+    expect(prompt).toContain("- Haircut | Rs. 500 | 30 minutes");
+    expect(prompt).toContain("- Bridal | price: ask the business | 120 minutes");
+    expect(prompt).toContain("Online orders are switched off");
+    expect(prompt).not.toContain("s1");
+    expect(systemPrompt({ name: "Shop" }, items, 3, [])).not.toContain("Book a time");
+  });
+
+  it("allows the real price of a service, and no other", () => {
+    const answer = (/** @type {string} */ reply) => readAnswer(JSON.stringify({ reply, cart: [] }), items, [], "haircut?", services)?.reply;
+    expect(answer("Haircut is Rs. 500.")).toBe("Haircut is Rs. 500.");
+    expect(answer("Haircut is Rs. 300.")).toMatch(/exact prices/);
+    expect(answer("Bridal is Rs. 0.")).toMatch(/exact prices/);
+  });
+
+  it("puts nothing in a cart that does not exist", () => {
+    expect(readAnswer(JSON.stringify({ reply: "Please contact us.", cart: [{ item: 1, quantity: 1 }, { item: 2, quantity: 1 }] }), items, [], "hi", services, false)).toEqual({ reply: "Please contact us.", items: [] });
+  });
+});
+
 describe("what comes out of the AI's answer", () => {
   it("turns numbers into real items", () => {
     expect(read({ reply: "Added.", cart: [{ item: 1, quantity: 2 }, { item: 3, choice: "a", quantity: 1 }] })).toEqual({

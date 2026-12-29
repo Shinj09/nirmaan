@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Send, X } from "lucide-react";
+import { CalendarDays, MessageCircle, Send, X } from "lucide-react";
 
-// The chat bot on a business's website. It only fills the cart: the visitor still checks the order, and the shop
-// confirms it. The words stay in this browser tab and are gone after a reload.
+// The chat bot on a business's website. It only fills the cart and shows the way to the booking page: the visitor
+// still checks the order or picks the time, and the shop confirms it. The words stay in this browser tab and are gone after a reload.
 
 const money = (/** @type {number} */ n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-const STARTERS = ["What do you have?", "What is popular?", "के के पाइन्छ?"];
+const ITEM_STARTERS = ["What do you have?", "के के पाइन्छ?"];
+const SERVICE_STARTERS = ["Which services do you have?", "When are you open?", "सेवाको मूल्य कति हो?"];
 
 /**
  * @param {{
  *   name: string, theme: any, lines: { id: string, productId: string, optionId?: string, name: string, price: number, qty: number }[], total: number,
- *   whatsapp: string, onAsk: (messages: any[], cart: any[]) => Promise<{ reply?: string, items?: any[], error?: string }>,
+ *   whatsapp: string, canOrder: boolean, bookHref: string, onAsk: (messages: any[], cart: any[]) => Promise<{ reply?: string, items?: any[], error?: string }>,
  *   onItems: (items: any[]) => void, onClose: () => void, onCheckout: () => void,
  *   messages: { role: string, text: string }[], setMessages: (next: any) => void,
  * }} props
  */
-export default function OrderBot({ name, theme, lines, total, whatsapp, onAsk, onItems, onClose, onCheckout, messages, setMessages }) {
+export default function OrderBot({ name, theme, lines, total, whatsapp, canOrder, bookHref, onAsk, onItems, onClose, onCheckout, messages, setMessages }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,10 +61,10 @@ export default function OrderBot({ name, theme, lines, total, whatsapp, onAsk, o
       </div>
 
       <div ref={box} role="log" aria-live="polite" className="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
-        <p className="w-fit max-w-[85%] rounded-2xl bg-slate-100 px-3 py-2">Namaste! Ask me about our items, or tell me what you would like and I will put it in your cart.</p>
+        <p className="w-fit max-w-[85%] rounded-2xl bg-slate-100 px-3 py-2">{"Namaste! " + (canOrder ? `Ask me about our items${bookHref ? " and services" : ""}, or tell me what you would like and I will put it in your cart.` : "Ask me about our services and prices. You choose the time yourself with the button below.")}</p>
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2">
-            {STARTERS.map((s) => <button key={s} type="button" onClick={() => send(s)} className="min-h-11 rounded-full border px-3">{s}</button>)}
+            {(bookHref ? SERVICE_STARTERS : ITEM_STARTERS).map((s) => <button key={s} type="button" onClick={() => send(s)} className="min-h-11 rounded-full border px-3">{s}</button>)}
           </div>
         )}
         {messages.map((m, i) => (
@@ -81,6 +82,12 @@ export default function OrderBot({ name, theme, lines, total, whatsapp, onAsk, o
           </ul>
           <button type="button" onClick={onCheckout} style={primary} className="mt-2 min-h-11 w-full rounded-full font-semibold">Check my order &middot; {money(total)}</button>
           <p className="mt-1 text-center text-xs text-slate-600">Nothing is ordered yet.</p>
+        </div>
+      )}
+
+      {bookHref && (
+        <div className="border-t px-3 py-2">
+          <a href={bookHref} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border text-sm font-semibold"><CalendarDays className="h-4 w-4" aria-hidden="true" /> Book a time</a>
         </div>
       )}
 

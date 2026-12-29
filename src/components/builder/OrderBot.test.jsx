@@ -25,6 +25,15 @@ describe("the chat bot on a website", () => {
     expect(screen.queryByRole("button", { name: "Ask or order" })).toBeNull();
   });
 
+  it("shows a salon without orders its booking page, and no cart", async () => {
+    render(<SiteRenderer site={site} products={[]} booking={{ href: "/s/glow/book" }} onAsk={vi.fn(async () => ({ reply: "Haircut is Rs. 500.", items: [{ product_id: "p1", quantity: 1 }] }))} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask us" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Which services do you have?" }));
+    expect(await screen.findByText("Haircut is Rs. 500.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Book a time" })).toHaveAttribute("href", "/s/glow/book");
+    expect(screen.queryByText("Nothing is ordered yet.")).toBeNull();
+  });
+
   it("fills the cart but orders nothing: the visitor goes to the usual form", async () => {
     const { onPlaceOrder } = await ask(vi.fn(async () => ({ reply: "Two momo added.", items: [{ product_id: "p1", quantity: 2 }, { product_id: "p2", quantity: 1 }, { product_id: "zz", quantity: 1 }] })));
     expect(await screen.findByText("Two momo added.")).toBeInTheDocument();
