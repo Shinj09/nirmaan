@@ -41,7 +41,7 @@ const isFinished = (o) => o.expired || o.status === "cancelled" || (o.status ===
 export default function PublicOrder() {
   const { slug, token } = useParams();
   // The name is not on this page, because anyone with the link can open it. The browser that ordered still knows it.
-  const name = useLocation().state?.name ?? "";
+  const { name = "", method = "" } = useLocation().state ?? {};
   const [order, setOrder] = useState(/** @type {any} */ (null));
   const [status, setStatus] = useState("loading");
 
@@ -87,9 +87,9 @@ export default function PublicOrder() {
             {order.pay && !checking && (agree ? (
               <details className="rounded-2xl bg-white shadow-sm">
                 <summary className="flex min-h-12 cursor-pointer items-center px-5 py-3 text-sm font-semibold">Pay now instead</summary>
-                <Pay order={order} token={token} onSent={load} />
+                <Pay order={order} token={token} first={method} onSent={load} />
               </details>
-            ) : <Pay order={order} token={token} onSent={load} />)}
+            ) : <Pay order={order} token={token} first={method} onSent={load} />)}
             {order.payment === "qr" && order.status === "awaiting_payment" && !order.expired && !order.pay && (
               <p className="rounded-2xl bg-white p-6 text-slate-700 shadow-sm">The store is not taking payments here right now. Please contact the store about this order.</p>
             )}

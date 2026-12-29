@@ -14,9 +14,9 @@ const base = {
   whatsapp: "9800000001", claim: null, tries_left: 5, expired: false, hold_until: null, items: [{ name: "Bag", quantity: 2, total: 2000 }],
   pay: { methods: [{ id: "m1", kind: "bank", name: "Bank", payee: "Fake Shop", account: "00112233", bank: "Fake Bank", branch: "Patan", qr: "", instructions: "" }, { id: "m2", kind: "esewa", name: "eSewa", payee: "Fake Shop", account: "9800000001", bank: "", branch: "", qr: "FAKE-QR-TEXT", instructions: "" }] },
 };
-function open(order) {
+function open(order, method) {
   api.order = order;
-  render(<MemoryRouter initialEntries={[{ pathname: "/s/shop/order/" + TOKEN, state: { name: "Asha" } }]}><Routes><Route path="/s/:slug/order/:token" element={<PublicOrder />} /></Routes></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[{ pathname: "/s/shop/order/" + TOKEN, state: { name: "Asha", method } }]}><Routes><Route path="/s/:slug/order/:token" element={<PublicOrder />} /></Routes></MemoryRouter>);
 }
 beforeEach(() => {
   api.publicRpc.mockReset().mockImplementation(async (name) => (name === "order_page" ? { data: api.order, error: null } : { data: { ok: true }, error: null }));
@@ -102,4 +102,14 @@ it("asks for no more money for a cancelled order, or for one that is paid", asyn
   expect(await screen.findByText("Order cancelled")).toBeInTheDocument();
   expect(screen.queryByText("Still to pay")).toBeNull();
   expect(orderNews({ ...base, payment_status: "paid", paid: true, due: 0 })[0]).toBe("Payment confirmed");
+});
+
+it("opens on the way to pay that was chosen at checkout", async () => {
+  open(base, "m2");
+  expect(await screen.findByRole("radio", { name: "eSewa" })).toBeChecked();
+});
+
+it("falls back to the first one when that way to pay is gone", async () => {
+  open(base, "gone");
+  expect(await screen.findByRole("radio", { name: "Bank" })).toBeChecked();
 });

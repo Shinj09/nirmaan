@@ -55,7 +55,8 @@ select is((select string_agg(qr_text || ' ' || payee_name, ',') from public.paym
 
 -- A customer orders and pays.
 set local role anon;
-select is(public.payment_options('test-pay-shop'), '{"cod": false, "qr": true, "orders": true, "bot": false}'::jsonb, 'the shop now asks for payment first, and the QR is not shown here');
+select is(public.payment_options('test-pay-shop') - 'methods', '{"cod": false, "qr": true, "orders": true, "bot": false}'::jsonb, 'the shop now asks for payment first');
+select is((select string_agg(k || '=' || (m ->> k), ',' order by k) from jsonb_array_elements(public.payment_options('test-pay-shop') -> 'methods') m, jsonb_object_keys(m) k where k <> 'id'), 'name=QR payment', 'and names the ways to pay, without the account or QR (0041)');
 select throws_ok($$select public.t_buy('9800000200')$$, 'P0001', null, 'an order without payment is refused, also from an old page');
 insert into tok select 'a', (public.t_buy('9800000200', 'qr') ->> 'token')::uuid;
 insert into tok select 'b', (public.t_buy('9800000201', 'qr') ->> 'token')::uuid;

@@ -5,10 +5,17 @@ const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractio
 const digitsOnly = (s) => (s || "").replace(/[^0-9]/g, "");
 
 export default function CartCheckout({
-  lines, total, theme, whatsapp, onChangeQty, onClose, onPlaceOrder, onDone, payments = { cod: true, qr: false },
+  lines, total, theme, whatsapp, onChangeQty, onClose, onPlaceOrder, onDone, payments = { cod: true, qr: false, methods: [] },
 }) {
   const [form, setForm] = useState({ name: "", phone: "", address: "", note: "" });
-  const [payment, setPayment] = useState(payments.qr ? "qr" : "cod");
+  // One choice per way to pay. "qr" stands for paying first when the names are not known.
+  const named = payments.qr ? payments.methods ?? [] : [];
+  const choices = [
+    ...(payments.qr ? (named.length ? named.map((m) => [m.id, m.name]) : [["qr", "Pay now"]]) : []),
+    ...(payments.cod || !payments.qr ? [["cod", "Agree with the store on WhatsApp"]] : []),
+  ];
+  const [choice, setChoice] = useState(choices[0][0]);
+  const payment = choice === "cod" ? "cod" : "qr";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);
@@ -24,6 +31,7 @@ export default function CartCheckout({
     const res = await onPlaceOrder({
       ...form,
       payment,
+      method: named.some((m) => m.id === choice) ? choice : undefined,
       items: lines.map((l) => ({ product_id: l.productId ?? l.id, quantity: l.qty, ...(l.optionId ? { variant_id: l.optionId } : {}) })),
     });
     setBusy(false);
@@ -106,19 +114,21 @@ export default function CartCheckout({
               value={form.address} onChange={(e) => update("address", e.target.value)} maxLength={300} required />
             <input className="w-full border rounded-md px-3 py-2" placeholder="Note (optional)"
               value={form.note} onChange={(e) => update("note", e.target.value)} maxLength={300} />
-            {payments.cod && payments.qr ? (
+            {choices.length > 1 && (
               <fieldset className="space-y-2">
-                <legend className="mb-1 text-sm font-medium">Payment</legend>
-                {[["qr", "Pay now"], ["cod", "Agree with the store on WhatsApp"]].map(([value, label]) => (
+                <legend className="mb-1 text-sm font-medium">How do you want to pay?</legend>
+                {choices.map(([value, label]) => (
                   <label key={value} className="flex min-h-11 items-center gap-3 rounded-md border px-3 text-sm">
-                    <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} />
-                    {label}
+                    <input type="radio" name="payment" value={value} checked={choice === value} onChange={() => setChoice(value)} />
+                    <span className="min-w-0 break-words">{label}</span>
                   </label>
                 ))}
               </fieldset>
-            ) : (
-              <p className="text-sm text-slate-600">{payments.qr ? "Payment: pay now. The next page shows how to pay the store." : "The next page opens WhatsApp. The store confirms your order there."}</p>
             )}
+            <p className="text-sm text-slate-600">
+              {payment === "cod" ? "The next page opens WhatsApp. The store confirms your order there."
+                : (choices.length === 1 && named.length ? "Payment: " + named[0].name + ". " : "") + "The next page shows how to pay the store. You pay in your own app, then send the transaction number or a screenshot."}
+            </p>
             <p className="text-xs text-slate-500">
               By placing this order you agree that the store may use your name, phone number and address to deliver it
               and to contact you about it.{" "}

@@ -14,9 +14,9 @@ const input = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 
 const clock = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 /** How to pay, and the form for afterwards. */
-export function Pay({ order, token, onSent }) {
+export function Pay({ order, token, first = "", onSent }) {
   const methods = order.pay.methods ?? [];
-  const [chosen, setChosen] = useState(methods[0]?.id);
+  const [chosen, setChosen] = useState(first || methods[0]?.id); // what the customer chose at checkout
   const method = methods.find((m) => m.id === chosen) ?? methods[0];
   const [picture, setPicture] = useState("");
   const [copied, setCopied] = useState(false);
