@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
     const payload = JSON.stringify(order ? {
       title: (alert.check_payment ? "Check payment for order #" : "New order #") + alert.order_no,
       body: [alert.name, "Rs. " + alert.total].filter(Boolean).join(" · ").slice(0, 140),
-      url: "/orders" + b,
+      url: (alert.check_payment ? "/payments" : "/orders") + b,
       tag: "order-" + alert.order_no, // never the token: it opens the customer's order page
     } : {
       title: booking ? "New booking request" : TITLES[alert.kind] ?? TITLES.enquiry,

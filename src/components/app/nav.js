@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingBag, UtensilsCrossed, Palette, Sparkles, QrCode, Settings, Inbox,
-  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus, CalendarClock, Contact, Receipt, ChartColumn,
+  GraduationCap, Briefcase, Package, LayoutGrid, BookOpen, CalendarCheck, ClipboardCheck, Users, Megaphone, CalendarDays, MessagesSquare, Wallet, UserPlus, CalendarClock, Contact, Receipt, ChartColumn, BadgeCheck,
 } from "lucide-react";
 import { hasModule, industryOf } from "../../platform/registry.js";
 import { industryInfo } from "../../templates/industries.js";
@@ -11,7 +11,7 @@ import { industryInfo } from "../../templates/industries.js";
 const ITEM_ICON = { food: UtensilsCrossed, store: Package, school: GraduationCap, consultancy: Briefcase, general: LayoutGrid };
 
 /**
- * @typedef {{ to: string, label: string, icon: any, badge?: "orders" | "enquiries" | "messages" | "admissions" | "bookings", keywords?: string }} NavItem
+ * @typedef {{ to: string, label: string, icon: any, badge?: "orders" | "payments" | "enquiries" | "messages" | "admissions" | "bookings", keywords?: string }} NavItem
  * @typedef {{ label: string | null, items: NavItem[] }} NavGroup
  */
 
@@ -29,6 +29,7 @@ export function navGroupsFor(business, role) {
   const daily = shown([
     { module: "service.bookings", to: "/bookings", label: "Bookings", icon: CalendarClock, badge: "bookings", keywords: "appointments salon times services opening hours" },
     { module: "commerce.orders", to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders", keywords: "sales cod delivery customers" },
+    { module: "commerce.orders", to: "/payments", label: "Payments", icon: BadgeCheck, badge: "payments", keywords: "verify confirm paid esewa khalti bank qr screenshot transaction reject refund" },
     { module: "core.enquiries", to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries", keywords: "messages leads admissions contact" },
     { module: "core.customers", to: "/sales", label: "Record a sale", icon: Receipt, keywords: "walk-in counter cash sell pos billing income" },
     { module: "core.people", to: "/attendance", label: "Attendance", icon: CalendarCheck, keywords: "present absent register" },

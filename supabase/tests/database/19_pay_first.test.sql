@@ -51,7 +51,7 @@ update public.payment_settings set qr_text = 'ADMIN-QR-TEXT';
 set local request.jwt.claim.sub = '9a100000-0000-0000-0000-000000000004';
 select is((select count(*)::int from public.payment_settings), 0, 'another shop cannot see it');
 reset role;
-select is((select qr_text from public.payment_settings where business_id = '9a200000-0000-0000-0000-000000000001'), 'FAKE-QR-TEXT', 'an admin cannot change it either');
+select is((select string_agg(qr_text || ' ' || payee_name, ',') from public.payment_methods where business_id = '9a200000-0000-0000-0000-000000000001'), 'FAKE-QR-TEXT Fake Payee', 'it became the first way to pay (0040), and an admin cannot change it either');
 
 -- A customer orders and pays.
 set local role anon;

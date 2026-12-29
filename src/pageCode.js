@@ -14,6 +14,7 @@ export const pageCode = {
   "/notices": () => import("./pages/Notices.jsx"),
   "/calendar": () => import("./pages/SchoolCalendar.jsx"),
   "/orders": () => import("./pages/Orders.jsx"),
+  "/payments": () => import("./pages/Payments.jsx"),
   "/bookings": () => import("./pages/Bookings.jsx"),
   "/customers": () => import("./pages/Customers.jsx"),
   "/enquiries": () => import("./pages/Enquiries.jsx"),

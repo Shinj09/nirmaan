@@ -109,7 +109,7 @@ export default function CartCheckout({
             {payments.cod && payments.qr ? (
               <fieldset className="space-y-2">
                 <legend className="mb-1 text-sm font-medium">Payment</legend>
-                {[["qr", "Pay now with QR"], ["cod", "Agree with the store on WhatsApp"]].map(([value, label]) => (
+                {[["qr", "Pay now"], ["cod", "Agree with the store on WhatsApp"]].map(([value, label]) => (
                   <label key={value} className="flex min-h-11 items-center gap-3 rounded-md border px-3 text-sm">
                     <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} />
                     {label}
@@ -117,7 +117,7 @@ export default function CartCheckout({
                 ))}
               </fieldset>
             ) : (
-              <p className="text-sm text-slate-600">{payments.qr ? "Payment: pay now with QR. The next page shows the store's QR." : "The next page opens WhatsApp. The store confirms your order there."}</p>
+              <p className="text-sm text-slate-600">{payments.qr ? "Payment: pay now. The next page shows how to pay the store." : "The next page opens WhatsApp. The store confirms your order there."}</p>
             )}
             <p className="text-xs text-slate-500">
               By placing this order you agree that the store may use your name, phone number and address to deliver it

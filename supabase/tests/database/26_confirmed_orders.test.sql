@@ -37,7 +37,8 @@ select throws_ok($$select * from public.order_visits$$, '42501', null, 'or read 
 reset role;
 create temp table ids as select k, o.id from tok join public.orders o on o.track_token = tok.t;
 grant select on ids to authenticated;
-select is(public.claim_order_alert((select t from tok where k = 'a')), null, 'a waiting order does not ring the store''s phones');
+select is(public.claim_order_alert((select t from tok where k = 'a')) ->> 'check_payment', 'false', 'an order to agree on WhatsApp rings the store''s phones (0040)');
+select is(public.claim_order_alert((select t from tok where k = 'a')), null, 'once');
 set local role authenticated;
 set local request.jwt.claim.sub = '9f100000-0000-0000-0000-000000000002';
 select throws_ok($$update public.orders set status = 'confirmed' where id = (select id from ids where k = 'a')$$, '22023', 'Check the payment first.', 'staff cannot confirm it without marking it paid');

@@ -146,7 +146,7 @@ export function systemPrompt(shop: Any, items: Product[], total: number, cart: L
   });
   const services = cleanServices(shop);
   const rows = Array.isArray(shop?.hours?.rows) ? shop.hours.rows.slice(0, 7) : [];
-  const pay = [shop?.pay?.qr && "by the business's payment QR", shop?.pay?.cod && "after agreeing with the business on WhatsApp"].filter(Boolean).join(", or ");
+  const pay = [shop?.pay?.qr && "by paying the business directly first", shop?.pay?.cod && "after agreeing with the business on WhatsApp"].filter(Boolean).join(", or ");
   const nothing = total === 0 && services.length === 0;
   const example = EXAMPLES[lang];
   return [

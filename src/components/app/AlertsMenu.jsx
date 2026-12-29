@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Bell, CalendarClock, Inbox, ShoppingBag } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { timeAgo } from "../../lib/search.js";
-import { NEEDS_YOU } from "../../lib/payments.js";
+import { NEEDS_YOU_QUERY, isWaitingForCheck } from "../../lib/payments.js";
 import { hasModule } from "../../platform/registry.js";
 import { clock, nepalDay, nepalTime, shortDay } from "../../lib/booking.js";
 
@@ -17,7 +17,7 @@ const KIND = { admission: "Admission enquiry", appointment: "Appointment request
  * database when it opens. The number is the same one as on the sidebar. Opening it changes nothing;
  * an order stops being new when someone updates it on the Orders page.
  */
-export default function AlertsMenu({ business, ordering, count, tone = "dark", className = "" }) {
+export default function AlertsMenu({ business, ordering, canCheck = false, count, tone = "dark", className = "" }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState(/** @type {any[] | null} */ (null));
   const [failed, setFailed] = useState(false);
@@ -49,8 +49,8 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
     (async () => {
       const [orders, enquiries, bookings] = await Promise.all([
         ordering
-          ? supabase.from("orders").select("id, order_no, customer_name, total, status, created_at")
-              .eq("business_id", business.id).in("status", NEEDS_YOU).order("created_at", { ascending: false }).limit(5)
+          ? supabase.from("orders").select("id, order_no, customer_name, total, status, payment_status, created_at")
+              .eq("business_id", business.id).or(NEEDS_YOU_QUERY + (canCheck ? ",payment_status.in.(payment_submitted,verification_pending)" : "")).order("created_at", { ascending: false }).limit(5)
           : Promise.resolve({ data: [], error: null }),
         supabase.from("enquiries").select("id, kind, name, subject, created_at")
           .eq("business_id", business.id).eq("status", "new").order("created_at", { ascending: false }).limit(5),
@@ -63,8 +63,8 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
       if (orders.error) setFailed(true);
       const list = [
         ...(orders.data ?? []).map((o) => ({
-          id: "o" + o.id, to: "/orders", icon: ShoppingBag, at: o.created_at,
-          title: (o.status === "payment_check" ? "Check payment for order #" : "New order #") + o.order_no, detail: o.customer_name + " · " + money(o.total),
+          id: "o" + o.id, to: isWaitingForCheck(o) && canCheck ? "/payments" : o.status === "awaiting_payment" ? "/orders?tab=unpaid" : "/orders", icon: ShoppingBag, at: o.created_at,
+          title: (isWaitingForCheck(o) && canCheck ? "Check payment for order #" : o.status === "awaiting_payment" ? "Agree on order #" : "New order #") + o.order_no, detail: o.customer_name + " · " + money(o.total),
         })),
         // Missing enquiries table (older database): show orders only.
         ...(enquiries.error ? [] : enquiries.data ?? []).map((q) => ({
@@ -81,7 +81,7 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
     return () => {
       cancelled = true;
     };
-  }, [open, business, ordering, salon]);
+  }, [open, business, ordering, salon, canCheck]);
 
   const label = count > 0 ? `Alerts, ${count} new` : "Alerts";
   const buttonTone = tone === "dark" ? "text-white hover:bg-forest-800" : "text-slate-600 hover:bg-sage-100";
@@ -143,7 +143,7 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
                     const Icon = it.icon;
                     return (
                       <li key={it.id}>
-                        <Link to={it.to} className="flex min-h-11 items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-sage-100">
+                        <Link to={it.to} onClick={() => setOpen(false)} className="flex min-h-11 items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-sage-100">
                           <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-800">
                             <Icon className="h-4 w-4" aria-hidden="true" />
                           </span>

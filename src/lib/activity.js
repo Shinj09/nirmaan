@@ -2,7 +2,7 @@ import { supabase } from "./supabase.js";
 import { MODULE_TEXT } from "../platform/moduleText.js";
 
 const FIELD = {
-  qr_on: "QR payment on or off", cod_on: "Order on WhatsApp on or off", qr_text: "the payment QR", payee_name: "the name on the QR", instructions: "the payment note",
+  qr_on: "pay first on or off", cod_on: "Order on WhatsApp on or off", qr_text: "the payment QR", payee_name: "the name on the QR", instructions: "the payment note", whatsapp: "the WhatsApp number for payments", staff_confirm: "whether staff can confirm payments",
   name: "name", business_type: "business type", phone: "phone", location: "location", description: "description",
 };
 const fields = (/** @type {any} */ d) => (Array.isArray(d.fields) ? d.fields : []).map((f) => FIELD[f] ?? f).join(", ");
@@ -20,6 +20,7 @@ export function activityText({ action, details, actor, subject }) {
     case "member_role": return `${who} changed ${whom} from ${d.from} to ${d.to}`;
     case "member_removed": return actor && actor !== subject ? `${who} removed ${whom} from the team` : `${subject || "A team member"} left the team`;
     case "payment_settings": return d.first ? `${who} set up the payment settings` : `${who} changed the payment settings: ${fields(d)}`;
+    case "payment_method": return `${who} ${d.did === "added" ? "added" : d.did === "removed" ? "removed" : "changed"} the way to pay "${d.name}"`;
     case "profile": return `${who} changed the business profile: ${fields(d)}`;
     case "website_published": return `${who} published the website`;
     case "website_unpublished": return `${who} took the website offline`;

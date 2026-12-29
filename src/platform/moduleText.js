@@ -9,7 +9,7 @@ export const MODULE_TEXT = {
   "core.customers": { name: "Customers", text: "Everyone who ordered, booked or wrote, with your own notes" },
   "commerce.items": { name: "Items and prices", text: "What you sell or offer, with photos" },
   "commerce.orders": {
-    name: "Online orders", text: "Customers order from your website and pay by QR or agree on WhatsApp",
+    name: "Online orders", text: "Customers order from your website and pay you directly, or agree on WhatsApp",
     off: "Your website still shows your items and prices, but nobody can order online.",
   },
   "commerce.sizes": {

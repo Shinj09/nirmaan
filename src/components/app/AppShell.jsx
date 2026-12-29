@@ -7,7 +7,6 @@ import {
 import { withModules } from "../../lib/modules.js";
 import { hasModule } from "../../platform/registry.js";
 import { supabase } from "../../lib/supabase.js";
-import { NEEDS_YOU } from "../../lib/payments.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { businessAddress, businessFromAddress, pickMembership, rememberBusiness, rememberRows, savedBusiness, savedRows } from "../../lib/workspace.js";
 import { takePendingInvite } from "../../lib/team.js";
@@ -18,6 +17,8 @@ import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import AppearanceSync from "./AppearanceSync.jsx";
 import BusinessSwitcher from "./BusinessSwitcher.jsx";
 import AlertsMenu from "./AlertsMenu.jsx";
+import { NEEDS_YOU_QUERY } from "../../lib/payments.js";
+import { usePaymentRights } from "../../lib/usePaymentRights.js";
 import CommandPalette from "./CommandPalette.jsx";
 import { bottomNavFor, navGroupsFor } from "./nav.js";
 import { warmPages } from "../../pageCode.js";
@@ -181,6 +182,8 @@ export default function AppShell() {
   const openId = useRef(/** @type {string | null} */ (null));
   const [ready, setReady] = useState(false);
   const [newOrders, setNewOrders] = useState(0);
+  const [newPayments, setNewPayments] = useState(0);
+  const canCheck = usePaymentRights(hasModule(business, "commerce.orders") ? business : null, role);
   const [newEnquiries, setNewEnquiries] = useState(0);
   const [newMessages, setNewMessages] = useState(0);
   const [newAdmissions, setNewAdmissions] = useState(0);
@@ -252,8 +255,10 @@ export default function AppShell() {
       supabase.from(table).select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "new");
     const none = Promise.resolve({ data: 0, count: 0, error: null });
     async function countNew() {
-      const [orders, enquiries, messages, admissions, bookings] = await Promise.all([
-        supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).in("status", NEEDS_YOU),
+      const [orders, payments, enquiries, messages, admissions, bookings] = await Promise.all([
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).or(NEEDS_YOU_QUERY),
+        // Payments that customers sent. Empty for staff who may not check them (the database decides).
+        hasModule(business, "commerce.orders") ? supabase.from("payment_submissions").select("id", { count: "exact", head: true }).eq("business_id", business.id).in("status", ["sent", "checking"]) : none,
         countOf("enquiries"),
         school ? supabase.rpc("chat_unread_total", { p_business_id: business.id }) : none,
         // Only the owner and admins can read applications.
@@ -262,6 +267,7 @@ export default function AppShell() {
       ]);
       if (cancelled) return;
       setNewOrders(orders.count || 0);
+      setNewPayments(payments.error ? 0 : payments.count || 0);
       // Before a migration is applied its table or function is missing: show no number.
       setNewEnquiries(enquiries.error ? 0 : enquiries.count || 0);
       setNewMessages(messages.error ? 0 : Number(messages.data) || 0);
@@ -287,10 +293,10 @@ export default function AppShell() {
     navigate("/login");
   }
 
-  const badges = { orders: newOrders, enquiries: newEnquiries, messages: newMessages, admissions: newAdmissions, bookings: newBookings };
+  const badges = { orders: newOrders, payments: newPayments, enquiries: newEnquiries, messages: newMessages, admissions: newAdmissions, bookings: newBookings };
 
   // "(3) NIRMAAN" in the browser tab, so new orders, enquiries and messages are seen from other tabs too.
-  const waiting = newOrders + newEnquiries + newMessages + newAdmissions + newBookings;
+  const waiting = newOrders + newPayments + newEnquiries + newMessages + newAdmissions + newBookings;
   useEffect(() => {
     document.title = (waiting > 0 ? "(" + waiting + ") " : "") + "NIRMAAN";
   }, [waiting]);
@@ -382,7 +388,7 @@ export default function AppShell() {
           <Search className="h-5 w-5" aria-hidden="true" />
         </button>
         <ThemeToggle />
-        <AlertsMenu business={business} ordering={ordering} count={newOrders + newEnquiries + newBookings} />
+        <AlertsMenu business={business} ordering={ordering} canCheck={canCheck === true} count={newOrders + newPayments + newEnquiries + newBookings} />
       </header>
 
       <AnimatePresence>
@@ -423,7 +429,7 @@ export default function AppShell() {
           {searchButton}
           <div className="ml-auto flex items-center gap-1 text-slate-600">
             <ThemeToggle className="hover:!bg-sage-100" />
-            <AlertsMenu business={business} ordering={ordering} count={newOrders + newEnquiries + newBookings} tone="light" />
+            <AlertsMenu business={business} ordering={ordering} canCheck={canCheck === true} count={newOrders + newPayments + newEnquiries + newBookings} tone="light" />
           </div>
         </header>
         <div className="app-content">

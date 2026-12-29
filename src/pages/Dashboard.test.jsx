@@ -12,7 +12,7 @@ vi.mock("../lib/supabase.js", () => ({
         : table === "orders" ? { data: [], count: unpaid ? db.unpaid : 0 } : { data: null, count: 0 });
       /** @type {any} */
       const query = { then: (/** @type {any} */ ok) => Promise.resolve(answer()).then(ok) };
-      for (const step of ["select", "neq", "gte", "order", "limit", "maybeSingle"]) query[step] = () => query;
+      for (const step of ["select", "neq", "or", "gte", "order", "limit", "maybeSingle"]) query[step] = () => query;
       query.eq = (/** @type {string} */ column, /** @type {string} */ value) => { if (column === "status") unpaid = value === "awaiting_payment"; return query; };
       return query;
     },
