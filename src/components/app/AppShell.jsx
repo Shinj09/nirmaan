@@ -412,7 +412,7 @@ export default function AppShell() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Outlet context={{ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries }} />
+            <Outlet context={{ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries, newBookings }} />
           </motion.div>
         </div>
       </div>

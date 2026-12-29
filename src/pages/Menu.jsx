@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import { hasModule, industryOf } from "../platform/registry.js";
-import { itemWords } from "../templates/industries.js";
+import { itemWords, withArticle } from "../templates/industries.js";
 import { uploadBusinessImage, deleteBusinessImage, validateImageFile } from "../utils/imageUpload.js";
 import { optionLine, optionPayload, optionsProblem } from "../lib/clothing.js";
 import SizeCharts from "../components/shop/SizeCharts.jsx";
@@ -311,7 +311,7 @@ export default function Menu() {
 
         {canEdit && (
           <form onSubmit={handleSubmit} className="bg-white border rounded-xl p-6 space-y-4">
-            <h2 className="text-lg font-semibold">{editingId ? "Edit " + words.noun : "Add a " + words.noun}</h2>
+            <h2 className="text-lg font-semibold">{editingId ? "Edit " + words.noun : "Add " + withArticle(words.noun)}</h2>
             <Field label="Name">
               <input className={inputCls} placeholder={"Name (e.g. " + words.name + ")"}
                 value={form.name} onChange={(e) => update("name", e.target.value)} maxLength={100} required />

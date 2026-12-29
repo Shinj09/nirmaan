@@ -118,6 +118,9 @@ const ITEM_WORDS = [
 ];
 const NEUTRAL_WORDS = { heading: "What we offer", noun: "item", name: "What you sell or offer", price: "1,000", category: "Group, e.g. Popular", description: "Short description (optional)" };
 
+/** "an item", "a product" */
+export const withArticle = (/** @type {string} */ noun) => (/^[aeiou]/i.test(noun) ? "an " : "a ") + noun;
+
 export function itemWords(type) {
   const t = String(type || "").toLowerCase();
   for (const [re, words] of ITEM_WORDS) if (re.test(t)) return words;

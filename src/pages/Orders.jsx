@@ -259,7 +259,11 @@ export default function Orders() {
         )}
         {message && <p className="text-sm text-red-600">{message}</p>}
         {visible.length === 0 && !message && (
-          <p className="text-sm text-slate-600">No orders here yet.</p>
+          <p className="text-sm text-slate-600">
+            {filter === "active" && unpaid.length > 0
+              ? <>No confirmed orders. <button type="button" onClick={() => setFilter("unpaid")} className="min-h-11 font-semibold underline">{unpaid.length} waiting to be agreed or paid</button></>
+              : "No orders here yet."}
+          </p>
         )}
 
         {visible.map((o) => (
