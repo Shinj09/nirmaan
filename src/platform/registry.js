@@ -5,11 +5,13 @@
 // "words" recognise the free text older businesses stored. They are checked in this order, on lower-case letters with one
 // space between and around the words, and must mean the same in JavaScript and PostgreSQL: no \b, no \w.
 
-const ALWAYS = ["core.website", "core.enquiries", "core.people", "commerce.items"];
-const SCHOOL = [...ALWAYS, "school.classes", "school.marks", "school.notices", "school.fees", "school.admissions", "school.family"];
+const BASICS = ["core.website", "core.enquiries", "core.people", "commerce.items"];
+// Schools know families through People and Admissions, so they have no customer list.
+const ALWAYS = [...BASICS, "core.customers"];
+const SCHOOL = [...BASICS, "school.classes", "school.marks", "school.notices", "school.fees", "school.admissions", "school.family"];
 
 /**
- * Every module, the modules it cannot work without, and whether an owner may switch it. The four basics always stay on.
+ * Every module, the modules it cannot work without, and whether an owner may switch it. The basics always stay on.
  * The other school modules also decide what parents see, so they are not switchable yet.
  * @type {Record<string, { needs: string[], switchable: boolean }>}
  */
@@ -17,6 +19,7 @@ export const MODULES = {
   "core.website": { needs: [], switchable: false },
   "core.enquiries": { needs: [], switchable: false },
   "core.people": { needs: [], switchable: false },
+  "core.customers": { needs: [], switchable: false },
   "commerce.items": { needs: [], switchable: false },
   "commerce.orders": { needs: ["commerce.items"], switchable: true },
   "commerce.sizes": { needs: ["commerce.items"], switchable: true },

@@ -125,6 +125,15 @@ export default function Privacy() {
         </section>
 
         <section className="space-y-2">
+          <h2 className="font-semibold text-base">A business&apos;s customer list</h2>
+          <p>
+            A business sees the orders, bookings and enquiries that came with the same phone number together, as one
+            customer. Its owner and admins can add your name, email and a note. Other businesses never see this list, and
+            it is not sent to AI services. Ask the business if you want to know or remove what it wrote about you.
+          </p>
+        </section>
+
+        <section className="space-y-2">
           <h2 className="font-semibold text-base">Store and school owners</h2>
           <p>
             If you create a store or a school, we keep your email address and your business details. Your password is handled by our

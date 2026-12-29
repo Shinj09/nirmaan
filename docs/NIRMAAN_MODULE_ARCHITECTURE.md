@@ -24,6 +24,7 @@ A test compares both lists, so a module cannot exist in one half only.
 | `core.website` | Editor, AI builder, Share | – | `websites`, `website_versions` |
 | `core.enquiries` | Enquiries | – | `enquiries` |
 | `core.people` | People, Attendance | – | `people`, `attendance` |
+| `core.customers` | Customers (not for schools) | – | `customers`; the rest is read from orders, bookings and enquiries |
 | `core.activity` | Settings | – | `business_activity` |
 | `commerce.items` | Menu / Products | – | `products` |
 | `commerce.sizes` | Sizes and counted stock in Products | `commerce.items` | `product_variants`, `size_charts` |

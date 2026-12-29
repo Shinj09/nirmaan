@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: Phase 6a, customers
+
+- Customers page for the owner and admins: everyone who ordered, booked or wrote, joined by phone number, with history, money and notes.
+- `0036_customers.sql`: only names, emails, notes and walk-in customers are stored. The rest is read from the records.
+- Unpaid, unchecked and cancelled orders make no customer, so fake orders stay out. Schools have no customer list.
+- Speed, local copy: 0.08 s for the list with 20,000 orders, 3,000 bookings and 3,000 enquiries.
+- Limit: a family that shares one phone number shows as one customer.
+- Not live yet: needs `0036`. Tasks and suppliers are not built.
+
 ## 29 December 2026: Phase 5, the website follows the switches
 
 - `src/platform/sitePromises.js` finds words that promise online orders, booking or admissions while that part is off.

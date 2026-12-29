@@ -10,8 +10,8 @@ Each phase is small, tested alone, and leaves the app working. A phase is done w
 | 2 | Industry and module lists in the database and code; one stored answer for the type | live |
 | 3 | Sign-up questions, proposal, owner confirms | live |
 | 4 | Switching modules on and off, checked by the database | live |
-| 5 | Website sections follow the modules | built and tested locally; needs `ai-builder` deployed again |
-| 6 | Customers, suppliers, tasks | planned |
+| 5 | Website sections follow the modules | merged; needs `ai-builder` deployed again |
+| 6 | Customers; later tasks and suppliers | customers built and tested locally, needs `0036`; the rest is planned |
 | 7 | Hotel rooms; counter sales (POS); tables and kitchen | after the salon trial |
 | 8 | eSewa/Khalti, email, WhatsApp and social messages | waits for provider accounts |
 | 9 | AI helper: guard rails, cached general answers, fast replies, voice | planned |
@@ -34,7 +34,7 @@ One real salon using bookings; a real QR payment; phone alerts seen on real phon
 | 3 | NIRMAAN recommends an industry | no |
 | 4 | The owner confirms or changes it | partly: type can be changed |
 | 5 | The right workspace is created | for six kinds of business |
-| 6 | Modules can be switched on and off | no |
+| 6 | Modules can be switched on and off | four of them |
 | 7 | The right navigation appears | yes for school, salon and shops; hotels look like restaurants |
 | 8 | The website uses the right template | partly |
 | 9 | Website features reach the real backend | yes: orders, bookings, enquiries, admissions |

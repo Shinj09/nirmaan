@@ -6,6 +6,7 @@ export const MODULE_TEXT = {
   "core.website": { name: "Website", text: "Your own website, built with AI and edited by you" },
   "core.enquiries": { name: "Enquiries", text: "Messages that visitors send from your website" },
   "core.people": { name: "People", text: "Your staff, and students if you run a school" },
+  "core.customers": { name: "Customers", text: "Everyone who ordered, booked or wrote, with your own notes" },
   "commerce.items": { name: "Items and prices", text: "What you sell or offer, with photos" },
   "commerce.orders": {
     name: "Online orders", text: "Customers order from your website and pay by QR or agree on WhatsApp",
