@@ -142,6 +142,11 @@ export default function Privacy() {
             citizenship numbers or photos of identity papers. If you tap &quot;use this place&quot; for the map, your
             phone&apos;s location at that moment becomes your business&apos;s place on its public website.
           </p>
+          <p>
+            <strong>Activity log.</strong> For each store or school we note who changed the team, payment settings,
+            profile or website, who deleted an order and who voided a fee receipt, and when. The owner and admins can
+            see it. Entries are deleted after one year, and a deleted account&apos;s name disappears from them.
+          </p>
         </section>
 
         <section className="space-y-2">

@@ -1,3 +1,3 @@
-# ARCHITECTURE
+# Architecture
 
-(Created by setup script. Update as the project grows.)
+See [NIRMAAN_UNIVERSAL_ARCHITECTURE.md](NIRMAAN_UNIVERSAL_ARCHITECTURE.md).
