@@ -2,8 +2,8 @@ import { Check, Lightbulb, Wrench } from "lucide-react";
 import { auditSite } from "../../templates/designPolish.js";
 
 // Shows what was fixed automatically and a short checklist for a professional result.
-export default function DesignChecks({ site, notes = [] }) {
-  const issues = auditSite(site);
+export default function DesignChecks({ site, notes = [], off = [] }) {
+  const issues = auditSite(site, off);
   const fixes = issues.filter((i) => i.level === "fix");
   const tips = issues.filter((i) => i.level === "tip");
 

@@ -1,4 +1,5 @@
 import { validateSite } from "./schema.js";
+import { switchedOff } from "../platform/sitePromises.js";
 import { industryFromType, industryInfo } from "./industries.js";
 
 const THEMES = {
@@ -82,7 +83,7 @@ export function buildSiteFromProfile(business) {
         type: "hero",
         heading: clean("Welcome to " + name, 120),
         subheading: location ? "Find us in " + location : "",
-        buttonText: toForm ? info.mainAction : wa ? "Order on WhatsApp" : "Contact us",
+        buttonText: toForm ? info.mainAction : wa ? (switchedOff(business).includes("commerce.orders") ? "Message us on WhatsApp" : "Order on WhatsApp") : "Contact us",
         buttonLink: toForm ? "#enquire" : wa ? "https://wa.me/" + wa : "#contact",
       },
       {

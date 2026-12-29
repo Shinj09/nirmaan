@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import QRCode from "qrcode";
+import { hasModule } from "../platform/registry.js";
 import { supabase } from "../lib/supabase.js";
 
 export default function Share() {
@@ -59,8 +60,9 @@ export default function Share() {
     );
   }
 
+  const ordering = hasModule(business, "commerce.orders");
   const whatsappShare =
-    "https://wa.me/?text=" + encodeURIComponent(business.name + " - order online: " + link);
+    "https://wa.me/?text=" + encodeURIComponent(business.name + (ordering ? " - order online: " : ": ") + link);
 
   return (
     <main className="min-h-screen bg-slate-50 p-6">
@@ -106,7 +108,7 @@ export default function Share() {
             <h2 className="font-semibold">QR code poster</h2>
             <p className="text-sm text-slate-600">
               Print the poster below and put it on tables, the counter or the door. Customers scan it with their phone
-              camera to open your menu and order.
+              camera to open your website{ordering ? " and order" : ""}.
             </p>
             <div className="flex flex-wrap gap-3 text-sm">
               <button onClick={() => window.print()} className="bg-slate-900 text-white rounded-md px-4 py-2">Print poster</button>
@@ -121,7 +123,7 @@ export default function Share() {
         </div>
 
         <section className="mx-auto max-w-sm bg-white border rounded-2xl p-8 text-center space-y-4 print:border-0 print:max-w-none">
-          <p className="text-sm uppercase tracking-widest text-slate-500">Scan to order</p>
+          <p className="text-sm uppercase tracking-widest text-slate-500">{ordering ? "Scan to order" : "Scan to visit our website"}</p>
           <h2 className="text-3xl font-extrabold">{business.name}</h2>
           {qr ? (
             <img src={qr} alt={"QR code for " + business.name} className="mx-auto w-64 h-64 print:w-96 print:h-96" />

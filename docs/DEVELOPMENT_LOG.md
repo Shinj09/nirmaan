@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: Phase 5, the website follows the switches
+
+- `src/platform/sitePromises.js` finds words that promise online orders, booking or admissions while that part is off.
+- New websites start without such a promise, and the AI builder is told what is off. The owner may still ask for the words.
+- Existing websites are never changed: Settings and the design checks name the words and link to the editor.
+- The share page and QR poster say "Scan to order" only when online orders are on. Schools had this wrong before.
+- Not tested: what the AI writes with the new instruction, because the local copy has no AI key.
+- `0033` to `0035` and the functions of phases 1 to 4 are live.
+
 ## 29 December 2026: Phases 3 and 4, sign-up suggestion and module switches
 
 - Sign-up has two steps: describe the business, then confirm the suggested type and what is switched on. Nothing is saved before.

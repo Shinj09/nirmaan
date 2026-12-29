@@ -10,6 +10,7 @@ import {
   cleanPhotoItems,
   validateInspirationUrl,
   cleanBrief,
+  offToPrompt,
   briefToPrompt,
   productsToPrompt,
   linksToPrompt,
@@ -445,6 +446,7 @@ Deno.serve(async (req: Request) => {
       "\n\nLanguage: " + (language === "ne" ? "Nepali (Devanagari script)" : "English") +
       "\nYou have sent " + assistantCount + " message(s) so far in this conversation." +
       (assistantCount >= 6 ? " You have asked enough questions: BUILD now." : "") +
+      offToPrompt(input?.off) +
       "\n" + (draftSummary(input?.current) ?? summarizeSite(siteRow?.config)) +
       "\n<business_data>\nName: " + business.name +
       "\nType: " + (business.business_type ?? "") +
