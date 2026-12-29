@@ -57,16 +57,21 @@ Deno.serve(async (req: Request) => {
     }
     if (!alert || !Array.isArray(alert.devices) || alert.devices.length === 0) return reply({ ok: true });
 
+    // Someone may belong to several businesses: the alert opens the right one. Without an answer it still opens the page.
+    const { data: row } = await admin.from(order ? "orders" : booking ? "bookings" : "enquiries")
+      .select("business_id").eq(order ? "track_token" : "id", id).maybeSingle();
+    const b = row?.business_id ? "?b=" + row.business_id : "";
+
     webpush.setVapidDetails(subject, publicKey, privateKey);
     const payload = JSON.stringify(order ? {
       title: (alert.check_payment ? "Check payment for order #" : "New order #") + alert.order_no,
       body: [alert.name, "Rs. " + alert.total].filter(Boolean).join(" · ").slice(0, 140),
-      url: "/orders",
+      url: "/orders" + b,
       tag: "order-" + alert.order_no, // never the token: it opens the customer's order page
     } : {
       title: booking ? "New booking request" : TITLES[alert.kind] ?? TITLES.enquiry,
       body: (booking ? [alert.name, alert.service, alert.at] : [alert.name, alert.subject]).filter(Boolean).join(" · ").slice(0, 140),
-      url: booking ? "/bookings" : "/enquiries",
+      url: (booking ? "/bookings" : "/enquiries") + b,
       tag: (booking ? "booking-" : "enquiry-") + id,
     });
 

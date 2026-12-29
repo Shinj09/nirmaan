@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Users } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { businessAddress } from "../lib/workspace.js";
 import AuthLayout from "../components/auth/AuthLayout.jsx";
 import { ROLE_TEXT, cleanCode, savePendingInvite } from "../lib/team.js";
 
@@ -37,11 +38,11 @@ export default function Join() {
 
   async function join() {
     setBusy(true);
-    const { error: e } = await supabase.rpc("accept_invite", { p_code: code });
+    const { data: joined, error: e } = await supabase.rpc("accept_invite", { p_code: code });
     setBusy(false);
     if (e) return setError(e.message);
     // A full reload so the dashboard loads the business they just joined.
-    window.location.assign("/dashboard");
+    window.location.assign(joined ? businessAddress(joined) : "/dashboard");
   }
 
   let body;

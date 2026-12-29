@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  LogOut, Menu as MenuIcon, X, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe, MoreHorizontal,
+  LogOut, Menu as MenuIcon, X, SlidersHorizontal, Store, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe, MoreHorizontal,
 } from "lucide-react";
 import { industryFromType, industryInfo } from "../../templates/industries.js";
 import { supabase } from "../../lib/supabase.js";
 import { isSalon } from "../../lib/booking.js";
 import { NEEDS_YOU } from "../../lib/payments.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import { businessAddress, businessFromAddress, pickMembership, rememberBusiness, savedBusiness } from "../../lib/workspace.js";
 import { takePendingInvite } from "../../lib/team.js";
 import { resolveMode } from "../../lib/appearance.js";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import AppearanceSync from "./AppearanceSync.jsx";
+import BusinessSwitcher from "./BusinessSwitcher.jsx";
 import AlertsMenu from "./AlertsMenu.jsx";
 import CommandPalette from "./CommandPalette.jsx";
 import { bottomNavFor, navGroupsFor } from "./nav.js";
@@ -65,7 +67,7 @@ function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
   );
 }
 
-function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogout, onAppearance, iconsOnly = false, onToggleIcons }) {
+function SidebarBody({ pillId, business, memberships, onFindBusiness, role, email, badges, onNavigate, onLogout, onAppearance, iconsOnly = false, onToggleIcons }) {
   const initials = (business?.name || email || "N").trim().slice(0, 2).toUpperCase();
   const linkProps = { pillId, badges, onNavigate, iconsOnly };
   return (
@@ -79,6 +81,14 @@ function SidebarBody({ pillId, business, role, email, badges, onNavigate, onLogo
           </div>
         )}
       </div>
+
+      {!iconsOnly && <BusinessSwitcher business={business} memberships={memberships} />}
+      {iconsOnly && memberships.length > 1 && (
+        <button type="button" onClick={onFindBusiness} title={"Switch business (now " + (business?.name ?? "") + ")"} aria-label="Switch business"
+          className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-lg text-sage-200 hover:bg-forest-800">
+          <Store className="h-[18px] w-[18px]" aria-hidden="true" />
+        </button>
+      )}
 
       {/* Scrolls on short screens so the account card below always stays in view. */}
       <div className={"min-h-0 flex-1 overflow-y-auto pb-3 " + (iconsOnly ? "px-3" : "px-4")}>
@@ -164,6 +174,8 @@ export default function AppShell() {
   const navigate = useNavigate();
   const [business, setBusiness] = useState(null);
   const [role, setRole] = useState(null);
+  const [memberships, setMemberships] = useState(/** @type {any[]} */ ([]));
+  const openId = useRef(/** @type {string | null} */ (null));
   const [ready, setReady] = useState(false);
   const [newOrders, setNewOrders] = useState(0);
   const [newEnquiries, setNewEnquiries] = useState(0);
@@ -182,11 +194,19 @@ export default function AppShell() {
       .select("role, businesses(*)")
       .eq("user_id", user.id)
       .order("created_at", { ascending: true })
-      .limit(1);
-    setBusiness(data && data.length > 0 ? data[0].businesses : null);
-    setRole(data && data.length > 0 ? data[0].role : null);
+      .order("business_id");
+    const mine = (data ?? []).filter((m) => m.businesses);
+    // Asked for in the address (switching, a new team, a tapped alert), else what is open now, else the last choice.
+    const asked = businessFromAddress(window.location.search);
+    const chosen = pickMembership(mine, [asked.id, openId.current, savedBusiness(user.id)]);
+    if (asked.id) navigate(window.location.pathname + asked.search, { replace: true });
+    if (chosen && chosen.businesses.id === asked.id) rememberBusiness(user.id, asked.id);
+    openId.current = chosen?.businesses.id ?? null;
+    setMemberships(mine);
+    setBusiness(chosen?.businesses ?? null);
+    setRole(chosen?.role ?? null);
     setReady(true);
-  }, [user.id]);
+  }, [user.id, navigate]);
 
   // Opened an invite link before logging in: finish joining now.
   useEffect(() => {
@@ -250,7 +270,7 @@ export default function AppShell() {
   useEffect(() => {
     document.title = (waiting > 0 ? "(" + waiting + ") " : "") + "NIRMAAN";
   }, [waiting]);
-  const sidebarProps = { business, role, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
+  const sidebarProps = { business, memberships, onFindBusiness: () => setSearchOpen(true), role, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
   const iconsOnly = appearance.sidebar === "icons";
   const ordering = industryInfo(industryFromType(business?.business_type)).ordering;
   const groups = useMemo(() => navGroupsFor(business, role), [business, role]);
@@ -290,12 +310,16 @@ export default function AppShell() {
       ...(business?.is_published && business?.slug
         ? [{ id: "site", label: "View my live website", group: "Action", icon: Globe, keywords: "public site open", run: () => window.open("/s/" + business.slug, "_blank", "noopener") }]
         : []),
+      ...memberships.filter((m) => m.businesses.id !== business?.id).map((m) => ({
+        id: "business" + m.businesses.id, label: "Switch to " + m.businesses.name, group: "Business", icon: Store, keywords: "change open other business shop school",
+        run: () => window.location.assign(businessAddress(m.businesses.id)),
+      })),
       { id: "logout", label: "Log out", group: "Action", icon: LogOut, keywords: "sign out exit", run: handleLogout },
     ];
     return [...pages, ...actions];
     // handleLogout is recreated each render but only reads stable values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups, dark, business, location.pathname, navigate, updateAppearance]);
+  }, [groups, dark, business, memberships, location.pathname, navigate, updateAppearance]);
 
   const searchButton = (
     <button
@@ -325,7 +349,9 @@ export default function AppShell() {
         </button>
         <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden px-1">
           <LogoMark className="h-6" />
-          <LogoWords className="hidden h-3 min-[400px]:block" />
+          {memberships.length > 1 && business
+            ? <span className="truncate text-sm font-semibold">{business.name}</span>
+            : <LogoWords className="hidden h-3 min-[400px]:block" />}
         </span>
         <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search pages and actions" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
           <Search className="h-5 w-5" aria-hidden="true" />

@@ -5,9 +5,9 @@ Each phase is small, tested alone, and leaves the app working. A phase is done w
 | Phase | Content | State |
 |---|---|---|
 | 0 | Audit and these six files | done, 29 December 2026 |
-| 1 | Activity log, boundary test for all tables | built and tested locally, not live |
-| 1b | Switch between businesses, for people who belong to several | next |
-| 2 | Industry and module lists in the database and code; one stored answer for the type | planned |
+| 1 | Activity log, boundary test for all tables | merged; the live database still needs `0033` |
+| 1b | Switch between businesses, for people who belong to several | built and tested locally |
+| 2 | Industry and module lists in the database and code; one stored answer for the type | next |
 | 3 | Sign-up questions, proposal, owner confirms | planned |
 | 4 | Switching modules on and off, checked by the database | planned |
 | 5 | Website sections follow the modules | partly there: words and main button already follow the type |

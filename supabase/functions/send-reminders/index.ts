@@ -18,7 +18,7 @@ function message(r: any) {
     return {
       title: r.count === 1 ? "1 booking tomorrow" : `${r.count} bookings tomorrow`,
       body: "Tap to send each customer a reminder on WhatsApp.",
-      url: "/bookings?day=" + r.day,
+      url: "/bookings?day=" + r.day + "&b=" + r.business, // b: opens the right business for people in several
       tag: "bookings-" + r.business + "-" + r.day,
     };
   }

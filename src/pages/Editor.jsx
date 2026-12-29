@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { ExternalLink, Globe } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { useAuth } from "../contexts/AuthContext.jsx";
 import { MAX_SECTIONS, validateSite } from "../templates/schema.js";
 import {
   HOME, addPage, applyPlan, defaultPlan, movePage, neighbour, pageList, pageOf, removePage, renamePage, sectionShows, setPage as putOnPage,
@@ -187,8 +186,7 @@ function sectionLabel(s) {
 }
 
 export default function Editor() {
-  const { user } = useAuth();
-  const [business, setBusiness] = useState(null);
+  const { business, ready } = useOutletContext();
   const [website, setWebsite] = useState(null);
   const [config, setConfig] = useState(null);
   const [saved, setSaved] = useState("");
@@ -213,24 +211,15 @@ export default function Editor() {
   const [anchor, setAnchor] = useState("");
   const [device, setDevice] = useState("desktop");
 
+  const businessId = business?.id;
   useEffect(() => {
+    if (!ready) return;
     async function load() {
-      const { data, error } = await supabase
-        .from("memberships")
-        .select("businesses(*)")
-        .eq("user_id", user.id)
-        .limit(1);
-      if (error) {
-        setMessage("Error: " + error.message);
-        return setLoading(false);
-      }
-      if (data.length > 0 && data[0].businesses) {
-        const b = data[0].businesses;
-        setBusiness(b);
+      if (businessId) {
         const siteRes = await supabase
           .from("websites")
           .select("id, is_published, config, draft_config, preview_token")
-          .eq("business_id", b.id)
+          .eq("business_id", businessId)
           .maybeSingle();
         if (siteRes.error) setMessage("Error: " + studioError(siteRes.error, "Could not load your website. Please reload the page."));
         if (siteRes.data) {
@@ -252,7 +241,7 @@ export default function Editor() {
         const prodRes = await supabase
           .from("products")
           .select(PRODUCT_COLUMNS)
-          .eq("business_id", b.id)
+          .eq("business_id", businessId)
           .eq("is_available", true)
           .order("sort_order")
           .order("created_at");
@@ -261,7 +250,7 @@ export default function Editor() {
       setLoading(false);
     }
     load();
-  }, [user.id, reloadKey]);
+  }, [ready, businessId, reloadKey]);
 
   // Scale wide previews down to the column's width.
   useEffect(() => {

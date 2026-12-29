@@ -34,7 +34,7 @@ Audit date: 29 December 2026, at migration 0033. This file describes what exists
 | 2. Universal business engine | Items, orders, stock, bookings, people, enquiries, fees | Customers as records, suppliers, purchases, expenses, invoices, tasks |
 | 3. Industry engines | School (deep), shop and clothing (good), salon (basic), restaurant (ordering only) | Hotel rooms, tables and kitchen, everything else |
 | 4. AI business configuration | Free-text type, recognised by word matching | Structured questions, a proposal the owner confirms |
-| 5. Business workspaces | One separate workspace per business, enforced by the database | A person can use only their first business |
+| 5. Business workspaces | One separate workspace per business, enforced by the database; a switcher for people in several | An owner cannot add a second business from the app |
 
 `businesses` **is** the "organizations" table of the brief and `memberships` is "organization_members". They are not
 renamed or copied: that would touch every access rule and give no user anything.
@@ -44,8 +44,8 @@ renamed or copied: that would touch every access rule and give no user anything.
 1. **The type of a business is guessed from words in two places**: `src/templates/industries.js` and the SQL functions
    `is_school_type` and `is_salon_type`. They can disagree. Phase 2 replaces both with one stored answer.
 2. **Hotels are treated as food businesses** and get a menu, not rooms.
-3. **Only the first business of a person is opened** (`AppShell`, `Editor`, `Orders`, `Share`). Someone who owns a shop
-   and teaches at a school cannot switch.
+3. **Only the first business of a person was opened.** Solved in phase 1b: `src/lib/workspace.js` decides once, `AppShell`
+   passes the open business to every page, and no page may look it up by itself.
 4. **Three fixed roles** are written into the access rules. Finer permissions must be added beside them, not instead.
 5. **Money and time are Nepali only**: "Rs." in the pages, Nepal time in five migrations.
 6. **"School" pages exist in the navigation code**, not as modules that can be switched on or off.
