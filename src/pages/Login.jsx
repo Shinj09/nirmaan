@@ -25,7 +25,9 @@ export default function Login() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) return setError(error.message);
+    if (error) {
+      return setError(error.code === "email_not_confirmed" ? "Please confirm your email address first: open the link we sent you. Look in the spam folder too." : error.message);
+    }
     navigate("/dashboard");
   }
 

@@ -17,6 +17,7 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState(""); // set when the email address must be confirmed first
 
   if (!loading && user) return <Navigate to="/dashboard" replace />;
 
@@ -29,12 +30,22 @@ export default function Register() {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } },
+      options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/dashboard` },
     });
     setBusy(false);
     if (error) return setError(error.message);
     if (data.session) navigate("/dashboard");
-    else setError("Account created. Check your email to confirm it, then log in.");
+    else setSentTo(email);
+  }
+
+  if (sentTo) {
+    return (
+      <AuthLayout title="Check your email" subtitle="One more step before you can log in." footer={<Link to="/login" className="font-semibold text-forest-700 hover:underline">Go to log in</Link>}>
+        <p role="status" className="rounded-xl bg-green-50 p-4 text-sm text-green-800">
+          We sent a link to <b className="break-all">{sentTo}</b>. Open it to confirm your address. Look in the spam folder too. If you already have an account with this address, just log in.
+        </p>
+      </AuthLayout>
+    );
   }
 
   return (

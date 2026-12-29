@@ -343,8 +343,12 @@ body {
    middle after the blur, so no colour ever shows through the glass. */
 .ai-edge {
   --edge-r: 1rem;
+  --edge-glow: 16px; /* a phone has 16px beside the box: a wider glow makes the whole page wider */
   position: relative;
   isolation: isolate;
+}
+@media (min-width: 640px) {
+  .ai-edge { --edge-glow: 22px; }
 }
 .ai-edge::before,
 .ai-edge::after {
@@ -365,9 +369,9 @@ body {
   border-radius: calc(var(--edge-r) + 1.5px);
 }
 .ai-edge::after {
-  inset: -22px;
-  padding: 22px;
-  border-radius: calc(var(--edge-r) + 22px);
+  inset: calc(-1 * var(--edge-glow));
+  padding: var(--edge-glow);
+  border-radius: calc(var(--edge-r) + var(--edge-glow));
   filter: blur(14px);
 }
 .ai-edge:focus-within::before {
