@@ -4,9 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   LogOut, Menu as MenuIcon, X, SlidersHorizontal, Store, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe, MoreHorizontal,
 } from "lucide-react";
-import { industryFromType, industryInfo } from "../../templates/industries.js";
+import { hasModule } from "../../platform/registry.js";
 import { supabase } from "../../lib/supabase.js";
-import { isSalon } from "../../lib/booking.js";
 import { NEEDS_YOU } from "../../lib/payments.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { businessAddress, businessFromAddress, pickMembership, rememberBusiness, savedBusiness } from "../../lib/workspace.js";
@@ -223,7 +222,8 @@ export default function AppShell() {
   useEffect(() => {
     if (!business) return;
     let cancelled = false;
-    const school = industryFromType(business.business_type) === "school";
+    const school = hasModule(business, "school.family");
+    const takesAdmissions = hasModule(business, "school.admissions");
     const countOf = (table) =>
       supabase.from(table).select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "new");
     const none = Promise.resolve({ data: 0, count: 0, error: null });
@@ -233,8 +233,8 @@ export default function AppShell() {
         countOf("enquiries"),
         school ? supabase.rpc("chat_unread_total", { p_business_id: business.id }) : none,
         // Only the owner and admins can read applications.
-        school && role !== "staff" ? countOf("admission_applications") : none,
-        isSalon(business.business_type) ? countOf("bookings") : none,
+        takesAdmissions && role !== "staff" ? countOf("admission_applications") : none,
+        hasModule(business, "service.bookings") ? countOf("bookings") : none,
       ]);
       if (cancelled) return;
       setNewOrders(orders.count || 0);
@@ -272,7 +272,7 @@ export default function AppShell() {
   }, [waiting]);
   const sidebarProps = { business, memberships, onFindBusiness: () => setSearchOpen(true), role, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
   const iconsOnly = appearance.sidebar === "icons";
-  const ordering = industryInfo(industryFromType(business?.business_type)).ordering;
+  const ordering = hasModule(business, "commerce.orders");
   const groups = useMemo(() => navGroupsFor(business, role), [business, role]);
   // The editor is a workspace with its own bars, so the phone's bottom bar steps aside there.
   const showBottomNav = location.pathname !== "/editor";

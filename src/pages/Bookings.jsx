@@ -1,3 +1,4 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight, MessageCircle, Phone, Plus, Trash2, X } from "lucide-react";
@@ -5,7 +6,7 @@ import { supabase } from "../lib/supabase.js";
 import { phoneLinks } from "../lib/admissions.js";
 import { formatBS } from "../lib/bsDate.js";
 import {
-  BOOKING_STATUS, addDays, bookingError, checkBooking, clock, dayBounds, duration, isSalon, nepalDay, nepalTime, reminderMessage, replyMessage, servicePrice, shortDay,
+  BOOKING_STATUS, addDays, bookingError, checkBooking, clock, dayBounds, duration, nepalDay, nepalTime, reminderMessage, replyMessage, servicePrice, shortDay,
 } from "../lib/booking.js";
 import AlertsCard from "../components/app/AlertsCard.jsx";
 import BookingSetup from "../components/booking/BookingSetup.jsx";
@@ -21,7 +22,7 @@ const recount = () => window.dispatchEvent(new Event("nirmaan:recount"));
 
 export default function Bookings() {
   const { business, role, ready } = useOutletContext();
-  const allowed = Boolean(business && isSalon(business.business_type));
+  const allowed = Boolean(business && hasModule(business, "service.bookings"));
   const isAdmin = role === "owner" || role === "admin";
   const [params, setParams] = useSearchParams();
   const setupOpen = params.get("view") === "setup" && isAdmin;

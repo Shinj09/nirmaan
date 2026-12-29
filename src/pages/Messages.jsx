@@ -1,8 +1,8 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { BookOpen, ChevronLeft, Coffee, MessageCircle, Plus, Search, UserRound, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { isSchool } from "../lib/people.js";
 import { badgeText, chatError, inboxSections } from "../lib/chat.js";
 import ChatThread from "../components/chat/ChatThread.jsx";
 import { fieldClass } from "../components/ui/Card.jsx";
@@ -174,7 +174,7 @@ export default function Messages() {
       </div>
     );
   }
-  if (business && !isSchool(business.business_type)) {
+  if (business && !hasModule(business, "school.family")) {
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">Messages are for schools for now.</div></div>;
   }
 

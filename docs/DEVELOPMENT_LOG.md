@@ -2,6 +2,13 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: Phase 2, industry and module lists
+
+- `src/platform/registry.js` and `0034_industry_registry.sql` hold the same list of 10 industries and 13 modules. A test compares them.
+- The database stores the industry of every business. Pages, menu, alerts and red numbers ask for a module, not for words.
+- Compared for all 19 known types, owner and staff: nobody gains or loses a page.
+- Not live yet: `0034` must be applied. The app also works before that, by the words, as until now.
+
 ## 29 December 2026: Phase 1b, several businesses
 
 - People who belong to several businesses can switch. Accepting an invite opens the new business.

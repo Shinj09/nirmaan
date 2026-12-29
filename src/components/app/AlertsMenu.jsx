@@ -6,7 +6,8 @@ import { Bell, CalendarClock, Inbox, ShoppingBag } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { timeAgo } from "../../lib/search.js";
 import { NEEDS_YOU } from "../../lib/payments.js";
-import { clock, isSalon, nepalDay, nepalTime, shortDay } from "../../lib/booking.js";
+import { hasModule } from "../../platform/registry.js";
+import { clock, nepalDay, nepalTime, shortDay } from "../../lib/booking.js";
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const KIND = { admission: "Admission enquiry", appointment: "Appointment request", enquiry: "Enquiry" };
@@ -25,7 +26,7 @@ export default function AlertsMenu({ business, ordering, count, tone = "dark", c
   const wrap = useRef(null);
   const panel = useRef(null);
   const location = useLocation();
-  const salon = isSalon(business?.business_type);
+  const salon = hasModule(business, "service.bookings");
 
   useEffect(() => setOpen(false), [location.pathname]);
 

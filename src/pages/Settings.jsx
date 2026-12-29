@@ -1,4 +1,5 @@
-import { industryFromType, industryInfo, typeChoices } from "../templates/industries.js";
+import { hasModule } from "../platform/registry.js";
+import { typeChoices } from "../templates/industries.js";
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
@@ -135,7 +136,7 @@ export default function Settings() {
 
       {isAdmin && (<>
 
-      {industryInfo(industryFromType(business.business_type)).ordering && (
+      {hasModule(business, "commerce.orders") && (
         <Item>
           <PaymentCard key={business.id} business={business} role={role} />
         </Item>

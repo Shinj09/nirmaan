@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
-import { industryFromType, itemWords } from "../templates/industries.js";
+import { hasModule, industryOf } from "../platform/registry.js";
+import { itemWords } from "../templates/industries.js";
 import { uploadBusinessImage, deleteBusinessImage, validateImageFile } from "../utils/imageUpload.js";
-import { optionLine, optionPayload, optionsProblem, sellsSizes } from "../lib/clothing.js";
+import { optionLine, optionPayload, optionsProblem } from "../lib/clothing.js";
 import SizeCharts from "../components/shop/SizeCharts.jsx";
 import SizesEditor from "../components/shop/SizesEditor.jsx";
 import StockList from "../components/shop/StockList.jsx";
@@ -55,7 +56,7 @@ export default function Menu() {
   const [options, setOptions] = useState(/** @type {ReturnType<typeof optionLine>[]} */ ([]));
   const [chartId, setChartId] = useState("");
   const [charts, setCharts] = useState([]);
-  const sizes = sellsSizes(business?.business_type);
+  const sizes = hasModule(business, "commerce.sizes");
 
   async function loadProducts(businessId) {
     if (sizes) supabase.from("size_charts").select("id, name, rows").eq("business_id", businessId).order("created_at").then(({ data }) => setCharts(data ?? []));
@@ -287,7 +288,7 @@ export default function Menu() {
 
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
   const words = itemWords(business.business_type);
-  const soldOut = soldOutLabel(industryFromType(business.business_type));
+  const soldOut = soldOutLabel(industryOf(business).site);
   const priceNow = Number(form.price);
   const wasNow = Number(form.compareAt);
   const preview = form.compareAt.trim() !== "" && onSale(priceNow, wasNow) ? salePercent(priceNow, wasNow) : null;

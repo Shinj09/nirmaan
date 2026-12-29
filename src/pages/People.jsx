@@ -1,9 +1,10 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Phone, Plus, Search, UserRound, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { SCHOOL_CLASSES, byRoll, classOrder, cleanPerson, isSchool, peopleWords, positionsFor } from "../lib/people.js";
+import { SCHOOL_CLASSES, byRoll, classOrder, cleanPerson, peopleWords, positionsFor } from "../lib/people.js";
 import { deleteStaffPhoto, uploadStaffPhoto, validateImageFile } from "../utils/imageUpload.js";
 import { useStaffPhotoLinks } from "../lib/staffPhotos.js";
 import { Badge } from "../components/ui/Card.jsx";
@@ -27,7 +28,7 @@ function Initials({ person, photo, onPhotoError }) {
 }
 
 function PersonForm({ business, kind, person, classes, team = [], linkedBy = new Map(), onSaved, onClose }) {
-  const school = isSchool(business.business_type);
+  const school = hasModule(business, "school.classes");
   const [form, setForm] = useState(person ? { ...EMPTY, ...person, joined_on: person.joined_on ?? "" } : EMPTY);
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
@@ -165,7 +166,7 @@ function PersonForm({ business, kind, person, classes, team = [], linkedBy = new
 
 export default function People() {
   const { business, role } = useOutletContext();
-  const school = isSchool(business?.business_type);
+  const school = hasModule(business, "school.classes");
   const words = peopleWords(business?.business_type);
   const isAdmin = role === "owner" || role === "admin";
   const [tab, setTab] = useState("staff");

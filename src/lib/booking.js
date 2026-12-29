@@ -8,11 +8,6 @@ const PHONE = /^[0-9+ -]{7,20}$/;
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/** The same rule as is_salon_type() in the database. */
-export function isSalon(type) {
-  return /beauty|salon|parlou?r|barber|makeup|\bspa\b|\bnails?\b/i.test(String(type ?? ""));
-}
-
 /** The public booking page's address for a salon. */
 export const bookPath = (slug) => `/s/${encodeURIComponent(slug)}/book`;
 

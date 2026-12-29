@@ -19,7 +19,9 @@ select is_empty($$select proname from pg_proc where pronamespace = 'public'::reg
 select is_empty($$select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
   and not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'business_id' and not a.attisdropped)
   and c.relname not in ('businesses', 'profiles', 'chat_reads', 'fee_bill_lines', 'fee_reminders', 'guardian_code_failures',
-    'order_visit_salt', 'public_chat_usage', 'reminder_config')$$,
+    'order_visit_salt', 'public_chat_usage', 'reminder_config',
+    -- The lists of industries and modules: the same for everybody.
+    'industry_registry', 'module_registry', 'module_dependencies', 'industry_modules')$$,
   'every other table names its business');
 select is_empty($$select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'business_id' and not a.attisdropped
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not exists (select 1 from pg_constraint k

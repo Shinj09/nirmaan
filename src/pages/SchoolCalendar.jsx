@@ -1,9 +1,10 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { isSchool, localDay } from "../lib/people.js";
+import { localDay } from "../lib/people.js";
 import { classLabel } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
 import { BS_MONTHS, BS_MONTHS_NE, bsMonthDays, formatBS, formatBoth, nepaliDigits, shiftBSMonth, toBS } from "../lib/bsDate.js";
@@ -114,7 +115,7 @@ export default function SchoolCalendar() {
     load();
   }
 
-  if (business && !isSchool(business.business_type)) {
+  if (business && !hasModule(business, "school.notices")) {
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">The school calendar is for schools.</div></div>;
   }
   if (!month || !days) {

@@ -1,3 +1,4 @@
+import { hasModule } from "../platform/registry.js";
 import { FOCUS_TYPES } from "../templates/industries.js";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useOutletContext } from "react-router-dom";
@@ -12,7 +13,6 @@ import { useAuth } from "../contexts/AuthContext.jsx";
 import { Stagger, Item, HoverCard, CountUp } from "../components/ui/motion.jsx";
 import SchoolOverview from "../components/dashboard/SchoolOverview.jsx";
 import { Card } from "../components/ui/Card.jsx";
-import { isSchool } from "../lib/people.js";
 import { ORDER_STATUS, isSale } from "../lib/payments.js";
 
 
@@ -183,7 +183,7 @@ function NoBusiness({ userId, onCreated }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const { business, ready, refreshBusiness, newOrders, role } = useOutletContext();
-  const school = isSchool(business?.business_type);
+  const school = hasModule(business, "school.classes");
   const [stats, setStats] = useState(null);
 
   useEffect(() => {

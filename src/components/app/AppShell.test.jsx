@@ -12,7 +12,7 @@ vi.mock("./AppearanceSync.jsx", () => ({ default: () => null }));
 vi.mock("../ui/FloatingAiButton.jsx", () => ({ default: () => null }));
 vi.mock("../../lib/supabase.js", () => {
   const query = (/** @type {string} */ table) => {
-    const q = /** @type {any} */ ({ then: (/** @type {any} */ ok) => Promise.resolve({ data: table === "memberships" ? rows : [], count: 0, error: null }).then(ok) });
+    const q = /** @type {any} */ ({ then: (/** @type {any} */ ok) => Promise.resolve({ data: table === "memberships" ? rows : [], count: table === "admission_applications" ? 3 : 0, error: null }).then(ok) });
     for (const m of ["select", "eq", "in", "order"]) q[m] = () => q;
     return q;
   };
@@ -55,6 +55,16 @@ describe("AppShell with several businesses", () => {
     open("/dashboard?b=not-mine");
     await screen.findByText("open: Sita Shop as owner");
     expect(localStorage.getItem("nirmaan.business")).toBeNull();
+  });
+  it("shows the red number of new applications to a school's owner, not to its staff", async () => {
+    rows = [{ ...school, role: "owner" }];
+    open();
+    await waitFor(() => expect(document.title).toBe("(3) NIRMAAN"));
+    cleanup();
+    rows = [school];
+    open();
+    await screen.findByText("open: Hill School as staff");
+    await waitFor(() => expect(document.title).toBe("NIRMAAN"));
   });
   it("shows no switcher to someone with one business", async () => {
     rows = [shop];

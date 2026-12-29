@@ -1,8 +1,9 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { Plus, Printer, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { isSchool, localDay } from "../lib/people.js";
+import { localDay } from "../lib/people.js";
 import { GRADE_SCALE, KINDS, TERMS, classLabel, cleanAssessment, gradeFor, readScore, reportCard, teachingOf, withRanks } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
 import { formatBoth, formatBS } from "../lib/bsDate.js";
@@ -47,7 +48,7 @@ export default function Marks() {
   const cls = school.classes.find((c) => c.id === params.get("class")) ?? myClasses[0] ?? school.classes[0] ?? null;
   const pickClass = (id) => setParams({ class: id }, { replace: true });
 
-  if (business && !isSchool(business.business_type)) {
+  if (business && !hasModule(business, "school.marks")) {
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">Marks are for schools.</div></div>;
   }
 

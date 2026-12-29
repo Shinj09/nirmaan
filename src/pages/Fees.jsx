@@ -1,8 +1,9 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Pencil, Plus, Printer, Search, Trash2, Wallet, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { isSchool, localDay } from "../lib/people.js";
+import { localDay } from "../lib/people.js";
 import { classKey, classLabel } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
 import { formatBS, formatBoth } from "../lib/bsDate.js";
@@ -31,7 +32,7 @@ const secondary = "inline-flex min-h-11 items-center justify-center gap-1.5 roun
 export default function Fees() {
   const { business, role, ready } = useOutletContext();
   const isAdmin = role === "owner" || role === "admin";
-  const allowed = Boolean(business && isAdmin && isSchool(business.business_type));
+  const allowed = Boolean(business && isAdmin && hasModule(business, "school.fees"));
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "students";
   const studentId = params.get("s");
@@ -58,7 +59,7 @@ export default function Fees() {
 
   if (!ready) return <p className="p-6 text-sm text-slate-500">Loading...</p>;
   if (!allowed) {
-    const text = !business || !isSchool(business.business_type) ? "Fees are for schools." : "Only the owner and admins can see fees.";
+    const text = !business || !hasModule(business, "school.fees") ? "Fees are for schools." : "Only the owner and admins can see fees.";
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">{text}</div></div>;
   }
 

@@ -1,9 +1,10 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Megaphone, Pin, Plus, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { isSchool, localDay } from "../lib/people.js";
+import { localDay } from "../lib/people.js";
 import { classLabel } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
 import { formatBS, formatBoth } from "../lib/bsDate.js";
@@ -141,7 +142,7 @@ export default function Notices() {
     load();
   }
 
-  if (business && !isSchool(business.business_type)) {
+  if (business && !hasModule(business, "school.notices")) {
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">Notices are for schools.</div></div>;
   }
   const audienceLabel = (n) => (n.audience === "class" ? (classById.get(n.class_id) ? classLabel(classById.get(n.class_id)) : "A class") : AUDIENCES.find((a) => a.id === n.audience)?.name);

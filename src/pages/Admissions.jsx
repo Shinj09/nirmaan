@@ -1,8 +1,9 @@
+import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, Copy, ExternalLink, MessageCircle, Phone, Search, Trash2, UserPlus } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { SCHOOL_CLASSES, classOrder, isSchool, localDay } from "../lib/people.js";
+import { SCHOOL_CLASSES, classOrder, localDay } from "../lib/people.js";
 import { classLabel } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
 import { formatBS, formatBoth } from "../lib/bsDate.js";
@@ -20,7 +21,7 @@ const recount = () => window.dispatchEvent(new Event("nirmaan:recount"));
 export default function Admissions() {
   const { business, role, ready } = useOutletContext();
   const isAdmin = role === "owner" || role === "admin";
-  const allowed = Boolean(business && isAdmin && isSchool(business.business_type));
+  const allowed = Boolean(business && isAdmin && hasModule(business, "school.admissions"));
   const [params, setParams] = useSearchParams();
   const openId = params.get("a");
   const school = useSchool(allowed ? business : null);
@@ -45,7 +46,7 @@ export default function Admissions() {
 
   if (!ready) return <p className="p-6 text-sm text-slate-500">Loading...</p>;
   if (!allowed) {
-    const text = !business || !isSchool(business.business_type) ? "Admissions are for schools." : "Only the owner and admins can see admissions.";
+    const text = !business || !hasModule(business, "school.admissions") ? "Admissions are for schools." : "Only the owner and admins can see admissions.";
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">{text}</div></div>;
   }
 
