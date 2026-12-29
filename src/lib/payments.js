@@ -31,8 +31,9 @@ export function cleanRef(text) {
 
 /** What the checkout offers. `cod` is the old name for: agree on WhatsApp first (0032). Anything unreadable means that. */
 export function paymentOptions(data) {
-  if (!data || typeof data !== "object" || (data.cod !== true && data.qr !== true)) return { cod: true, qr: false };
-  return { cod: data.cod === true, qr: data.qr === true };
+  if (!data || typeof data !== "object" || (data.cod !== true && data.qr !== true)) return { cod: true, qr: false, methods: [] };
+  const methods = data.qr === true && Array.isArray(data.methods) ? data.methods.filter((m) => typeof m?.id === "string" && typeof m?.name === "string" && m.name) : [];
+  return { cod: data.cod === true, qr: data.qr === true, methods };
 }
 
 /** A warning for the owner about the QR they chose, or "". */

@@ -39,7 +39,7 @@ export default function PaymentMethods({ business, methods, onChanged }) {
       </ul>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {methods.length < 10 && <Button variant="secondary" onClick={() => setEditing(EMPTY_METHOD)}>Add a way to pay</Button>}
-      {editing && <MethodForm business={business} method={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setError(""); onChanged(); }} />}
+      {editing && <MethodForm business={business} method={editing} onClose={() => setEditing(null)} onSaved={(saved) => { setEditing(null); setError(""); onChanged(editing.id ? null : saved); }} />}
     </div>
   );
 }
@@ -82,7 +82,7 @@ function MethodForm({ business, method, onClose, onSaved }) {
     const { error: failed } = await supabase.rpc("save_payment_method", { p_business: business.id, p_id: method.id ?? null, p_data: checked.value });
     setBusy(false);
     if (failed) return setError(failed.message);
-    onSaved();
+    onSaved(checked.value);
   }
 
   return (

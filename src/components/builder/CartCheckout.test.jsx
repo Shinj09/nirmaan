@@ -35,4 +35,14 @@ describe("CartCheckout payment", () => {
     fireEvent.click(screen.getByRole("button", { name: /Continue to WhatsApp/ }));
     await waitFor(() => expect(place).toHaveBeenCalledWith(expect.objectContaining({ payment: "cod" })));
   });
+
+  it("names the ways to pay and tells the next page which one was chosen", async () => {
+    const place = open({ cod: true, qr: true, methods: [{ id: "m1", name: "eSewa" }, { id: "m2", name: "Khalti" }] });
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("radio", { name: "eSewa" })).toBeChecked();
+    fill();
+    fireEvent.click(screen.getByRole("radio", { name: "Khalti" }));
+    fireEvent.click(screen.getByRole("button", { name: /Continue to payment/ }));
+    await waitFor(() => expect(place).toHaveBeenCalledWith(expect.objectContaining({ payment: "qr", method: "m2" })));
+  });
 });

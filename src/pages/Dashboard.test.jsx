@@ -2,13 +2,14 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const db = vi.hoisted(() => ({ unpaid: 0, open: false }));
+const db = vi.hoisted(() => ({ unpaid: 0, open: false, pay: /** @type {any} */ (null) }));
 vi.mock("../contexts/AuthContext.jsx", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 vi.mock("../lib/supabase.js", () => ({
   supabase: {
     from: (/** @type {string} */ table) => {
       let unpaid = false;
       const answer = () => (table === "booking_settings" ? { data: { is_open: db.open } }
+        : table === "payment_settings" ? { data: db.pay }
         : table === "orders" ? { data: [], count: unpaid ? db.unpaid : 0 } : { data: null, count: 0 });
       /** @type {any} */
       const query = { then: (/** @type {any} */ ok) => Promise.resolve(answer()).then(ok) };
@@ -34,6 +35,7 @@ const salon = { industry_id: "salon", business_type: "beauty salon" };
 beforeEach(() => {
   db.unpaid = 0;
   db.open = false;
+  db.pay = null;
   // The counting numbers wait until they are on screen; jsdom has no screen.
   vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
 });
@@ -58,6 +60,16 @@ describe("the overview", () => {
     expect(screen.getByText("Add a menu item")).toBeTruthy();
     expect(screen.getByText("For tables and the door")).toBeTruthy();
     expect(screen.queryByText("Booking requests")).toBeNull();
+  });
+  it("reminds the owner to add how customers pay, until that is decided", async () => {
+    show(salon);
+    expect((await screen.findByText("Add how customers pay you")).closest("a")?.getAttribute("href")).toBe("/settings#payments");
+    expect(screen.getByText("Add how customers pay you").className).not.toContain("line-through");
+  });
+  it("ticks it off once the payment options were saved", async () => {
+    db.pay = { business_id: "b1" };
+    show(salon);
+    expect((await screen.findByText("Add how customers pay you")).className).toContain("line-through");
   });
   it("mentions orders that nobody agreed or paid yet", async () => {
     db.unpaid = 3;

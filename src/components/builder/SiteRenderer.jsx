@@ -562,7 +562,7 @@ function navLinks(sections, info, hasProducts) {
 // Pass onEnquire to make the enquiry form send (public site only).
 // Pages: with `basePath` ("/s/my-shop") links get real addresses. Pass `page`, `anchor` and `onPage(slug, anchor)` when
 // the parent decides which page is open (public site, editor); without them the website keeps track of it itself (previews).
-/** @param {{ page?: string, anchor?: string, onPage?: (slug: string, anchor: string) => void, basePath?: string, site: any, products?: any[], payments?: {cod: boolean, qr: boolean}, onPlaceOrder?: Function, onAsk?: (messages: any[], cart: any[]) => Promise<any>, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, legal?: any, animated?: boolean }} props */
+/** @param {{ page?: string, anchor?: string, onPage?: (slug: string, anchor: string) => void, basePath?: string, site: any, products?: any[], payments?: {cod: boolean, qr: boolean, methods: any[]}, onPlaceOrder?: Function, onAsk?: (messages: any[], cart: any[]) => Promise<any>, onEnquire?: Function, admission?: null | {session: string, href: string}, booking?: null | {href: string}, legal?: any, animated?: boolean }} props */
 export default function SiteRenderer({ site, products = [], payments = undefined, onPlaceOrder, onAsk = undefined, onEnquire, admission = null, booking = null, legal = null, page = undefined, anchor = "", onPage = undefined, basePath = "" }) {
   const { brand, sections, contact } = site;
   const theme = siteTheme(site.theme);

@@ -10,9 +10,11 @@ describe("payment helpers", () => {
   });
 
   it("falls back to cash on delivery when the options cannot be read", () => {
-    expect(paymentOptions(null)).toEqual({ cod: true, qr: false });
-    expect(paymentOptions({ cod: false, qr: false })).toEqual({ cod: true, qr: false });
-    expect(paymentOptions({ cod: false, qr: true })).toEqual({ cod: false, qr: true });
+    expect(paymentOptions(null)).toEqual({ cod: true, qr: false, methods: [] });
+    expect(paymentOptions({ cod: false, qr: false })).toEqual({ cod: true, qr: false, methods: [] });
+    expect(paymentOptions({ cod: false, qr: true })).toEqual({ cod: false, qr: true, methods: [] });
+    expect(paymentOptions({ cod: false, qr: true, methods: [{ id: "a", name: "eSewa" }, { id: 1 }, null] }).methods).toEqual([{ id: "a", name: "eSewa" }]);
+    expect(paymentOptions({ cod: true, qr: false, methods: [{ id: "a", name: "eSewa" }] }).methods).toEqual([]);
   });
 
   it("does not count unpaid orders as sales", () => {

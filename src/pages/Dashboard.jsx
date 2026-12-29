@@ -86,7 +86,7 @@ export default function Dashboard() {
       const since = new Date();
       since.setHours(0, 0, 0, 0);
       since.setDate(since.getDate() - 6);
-      const [ordersRes, productsRes, siteRes, totalRes, unpaidRes, openRes] = await Promise.all([
+      const [ordersRes, productsRes, siteRes, totalRes, unpaidRes, openRes, payRes] = await Promise.all([
         supabase
           .from("orders")
           .select("id, order_no, status, total, created_at, customer_name, payment_method, payment_status, paid_at, paid_amount, refunded_amount")
@@ -100,6 +100,7 @@ export default function Dashboard() {
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).neq("status", "awaiting_payment"),
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "awaiting_payment"),
         booking ? supabase.from("booking_settings").select("is_open").eq("business_id", business.id).maybeSingle() : { data: null },
+        ordering && role === "owner" ? supabase.from("payment_settings").select("business_id").eq("business_id", business.id).maybeSingle() : { data: null },
       ]);
       if (cancelled) return;
       setStats({
@@ -109,13 +110,14 @@ export default function Dashboard() {
         totalOrders: totalRes.count || 0,
         unpaid: unpaidRes.count || 0,
         bookingOpen: Boolean(openRes.data?.is_open),
+        payChosen: Boolean(payRes.error || payRes.data), // no reminder when it could not be read
       });
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, [business, school, booking]);
+  }, [business, school, booking, ordering, role]);
 
   if (!ready) return <p className="p-6 text-slate-600">Loading...</p>;
   if (!business) return <NoBusiness userId={user.id} onCreated={refreshBusiness} />;
@@ -137,6 +139,8 @@ export default function Dashboard() {
     { done: !!stats.website, label: "Create your website", to: "/ai" },
     { done: stats.menuCount > 0, label: food ? "Add your menu items" : "Add your " + words.heading.toLowerCase(), to: "/menu" },
     ...(booking ? [{ done: stats.bookingOpen, label: "Add your services and open online booking", to: "/bookings?view=setup" }] : []),
+    // Only the owner decides where the money goes. Saving "WhatsApp only" is an answer too.
+    ...(ordering && role === "owner" ? [{ done: stats.payChosen, label: "Add how customers pay you", to: "/settings#payments" }] : []),
     { done: !!stats.website?.is_published, label: "Publish your website", to: "/settings" },
     ...(ordering ? [{ done: stats.totalOrders > 0, label: "Share your link and get your first order", to: "/share" }] : []),
   ];
