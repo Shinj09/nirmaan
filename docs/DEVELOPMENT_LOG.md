@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: fewer waits
+
+Each question to the database takes about 170 ms from Nepal, so the work was to ask fewer questions one after another.
+
+- Dashboard: starts with the business remembered on this device and checks it at the same time. Local test with 170 ms added per call: numbers on screen after about 310 ms instead of 540 ms. Logging out removes the copy.
+- Menu pages: their code downloads quietly after the dashboard opens, not on slow connections or when the phone saves data.
+- Websites: booking and business details are asked together with the items, and the main font starts downloading at once.
+- Fixed: a failed connection no longer replaces an open or remembered business with the "create your business" screen.
+
 ## 29 December 2026: security and bug check before the first users
 
 - Live, read-only: every table refuses a visitor without a login, no files can be listed, and every privileged database function has a fixed search path. No known weak packages, and no keys in the repository's history.

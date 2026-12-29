@@ -10,31 +10,33 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 const Register = lazy(() => import("./pages/Register.jsx"));
 const DeleteAccount = lazy(() => import("./pages/DeleteAccount.jsx"));
 const Privacy = lazy(() => import("./pages/Privacy.jsx"));
-const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
-const Settings = lazy(() => import("./pages/Settings.jsx"));
-const AiBuilder = lazy(() => import("./pages/AiBuilder.jsx"));
-const Editor = lazy(() => import("./pages/Editor.jsx"));
-const Menu = lazy(() => import("./pages/Menu.jsx"));
-const People = lazy(() => import("./pages/People.jsx"));
-const Attendance = lazy(() => import("./pages/Attendance.jsx"));
-const Classes = lazy(() => import("./pages/Classes.jsx"));
-const Marks = lazy(() => import("./pages/Marks.jsx"));
-const Notices = lazy(() => import("./pages/Notices.jsx"));
-const SchoolCalendar = lazy(() => import("./pages/SchoolCalendar.jsx"));
-const Orders = lazy(() => import("./pages/Orders.jsx"));
-const Bookings = lazy(() => import("./pages/Bookings.jsx"));
-const Customers = lazy(() => import("./pages/Customers.jsx"));
-const Enquiries = lazy(() => import("./pages/Enquiries.jsx"));
-const Preview = lazy(() => import("./pages/Preview.jsx"));
-const Share = lazy(() => import("./pages/Share.jsx"));
 const Join = lazy(() => import("./pages/Join.jsx"));
 const Family = lazy(() => import("./pages/Family.jsx"));
-const Messages = lazy(() => import("./pages/Messages.jsx"));
-const Fees = lazy(() => import("./pages/Fees.jsx"));
-const Admissions = lazy(() => import("./pages/Admissions.jsx"));
 const LandingAssistant = lazy(() => import("./components/assistant/LandingAssistant.jsx"));
 
 import PageLoading from "./components/common/PageLoading.jsx";
+import { pageCode } from "./pageCode.js";
+
+const Dashboard = lazy(pageCode["/dashboard"]);
+const Settings = lazy(pageCode["/settings"]);
+const AiBuilder = lazy(pageCode["/ai"]);
+const Editor = lazy(pageCode["/editor"]);
+const Menu = lazy(pageCode["/menu"]);
+const People = lazy(pageCode["/people"]);
+const Attendance = lazy(pageCode["/attendance"]);
+const Classes = lazy(pageCode["/classes"]);
+const Marks = lazy(pageCode["/marks"]);
+const Notices = lazy(pageCode["/notices"]);
+const SchoolCalendar = lazy(pageCode["/calendar"]);
+const Orders = lazy(pageCode["/orders"]);
+const Bookings = lazy(pageCode["/bookings"]);
+const Customers = lazy(pageCode["/customers"]);
+const Enquiries = lazy(pageCode["/enquiries"]);
+const Preview = lazy(pageCode["/preview"]);
+const Share = lazy(pageCode["/share"]);
+const Messages = lazy(pageCode["/messages"]);
+const Fees = lazy(pageCode["/fees"]);
+const Admissions = lazy(pageCode["/admissions"]);
 
 // Everything except the public business websites. It is loaded only when needed,
 // so website visitors never download login, dashboard, editor or AI builder code.

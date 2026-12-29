@@ -24,6 +24,9 @@ export default function PublicSite() {
 
   useEffect(() => {
     async function load() {
+      // Asked together with the rest, so the details and the booking bar do not wait for the items.
+      const details = publicRpc("public_business_details", { p_slug: slug });
+      const times = publicRpc("booking_page", { p_slug: slug });
       const [siteRes, productsRes, payRes] = await Promise.all([
         publicRpc("get_public_site", { p_slug: slug }),
         publicRpc("get_public_products", { p_slug: slug }),
@@ -37,13 +40,13 @@ export default function PublicSite() {
       if (logo) for (const link of document.querySelectorAll('link[rel="icon"]')) link.setAttribute("href", logo);
       const products = !productsRes.error && Array.isArray(productsRes.data) ? productsRes.data : [];
       setState({ status: "ok", site: result.data, products, payments: paymentOptions(payRes.data), ordering: payRes.data?.orders !== false, bot: payRes.data?.bot === true });
-      publicRpc("public_business_details", { p_slug: slug }).then(({ data }) => setLegal(data ?? null));
+      details.then(({ data }) => setLegal(data ?? null));
       if (result.data.industry === "school") {
         const form = await publicRpc("admission_form", { p_slug: slug });
         if (form.data?.open) setAdmission({ session: String(form.data.session ?? ""), href: applyPath(slug) });
       } else {
         // Only salons get an answer. Asked for every kind of website, because older salon websites do not say what they are.
-        const page = await publicRpc("booking_page", { p_slug: slug });
+        const page = await times;
         if (page.data?.open && page.data.services?.length > 0) setBooking({ href: bookPath(slug) });
       }
     }

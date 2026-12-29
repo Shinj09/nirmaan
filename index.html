@@ -25,7 +25,7 @@
         var api = "%VITE_SUPABASE_URL%", key = "%VITE_SUPABASE_ANON_KEY%";
         if (shop && /^https?:/.test(api)) {
           window.earlyCalls = {};
-          ["get_public_site", "get_public_products", "payment_options"].forEach(function (name) {
+          ["get_public_site", "get_public_products", "payment_options", "public_business_details", "booking_page"].forEach(function (name) {
             var body = JSON.stringify({ p_slug: decodeURIComponent(shop[1]) });
             var call = fetch(api + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: body });
             call.catch(function () {});
