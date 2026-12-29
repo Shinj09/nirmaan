@@ -186,7 +186,7 @@ export default function Settings() {
       </Item>
 
       <Item>
-        <ModulesCard key={business.id} business={business} role={role} onChanged={refreshBusiness} />
+        <ModulesCard key={business.id} business={business} role={role} onChanged={refreshBusiness} published={Boolean(website?.is_published)} />
       </Item>
 
       <Item>

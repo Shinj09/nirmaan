@@ -5,7 +5,7 @@ import { Link, Navigate, useOutletContext } from "react-router-dom";
 import { motion } from "motion/react";
 import {
   ShoppingBag, Banknote, BellRing, UtensilsCrossed, Check, ArrowUpRight,
-  Palette, Sparkles, QrCode, Plus, ExternalLink,
+  Palette, Sparkles, QrCode, Plus, ExternalLink, CalendarClock, Tag,
 } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
@@ -13,6 +13,7 @@ import { Stagger, Item, HoverCard, CountUp } from "../components/ui/motion.jsx";
 import SchoolOverview from "../components/dashboard/SchoolOverview.jsx";
 import { Card } from "../components/ui/Card.jsx";
 import { ORDER_STATUS, isSale } from "../lib/payments.js";
+import { itemWords, withArticle } from "../templates/industries.js";
 
 
 const money = (n) => "Rs. " + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
@@ -73,9 +74,10 @@ function NoBusiness({ userId, onCreated }) {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { business, ready, refreshBusiness, newOrders, role } = useOutletContext();
+  const { business, ready, refreshBusiness, newOrders, newBookings = 0, role } = useOutletContext();
   const school = hasModule(business, "school.classes");
   const ordering = hasModule(business, "commerce.orders");
+  const booking = hasModule(business, "service.bookings");
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function Dashboard() {
       const since = new Date();
       since.setHours(0, 0, 0, 0);
       since.setDate(since.getDate() - 6);
-      const [ordersRes, productsRes, siteRes, totalRes] = await Promise.all([
+      const [ordersRes, productsRes, siteRes, totalRes, unpaidRes, openRes] = await Promise.all([
         supabase
           .from("orders")
           .select("id, order_no, status, total, created_at, customer_name")
@@ -97,6 +99,8 @@ export default function Dashboard() {
         supabase.from("products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
         supabase.from("websites").select("id, is_published").eq("business_id", business.id).maybeSingle(),
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).neq("status", "awaiting_payment"),
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "awaiting_payment"),
+        booking ? supabase.from("booking_settings").select("is_open").eq("business_id", business.id).maybeSingle() : { data: null },
       ]);
       if (cancelled) return;
       setStats({
@@ -104,13 +108,15 @@ export default function Dashboard() {
         menuCount: productsRes.count || 0,
         website: siteRes.data || null,
         totalOrders: totalRes.count || 0,
+        unpaid: unpaidRes.count || 0,
+        bookingOpen: Boolean(openRes.data?.is_open),
       });
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, [business, school]);
+  }, [business, school, booking]);
 
   if (!ready) return <p className="p-6 text-slate-600">Loading...</p>;
   if (!business) return <NoBusiness userId={user.id} onCreated={refreshBusiness} />;
@@ -124,21 +130,24 @@ export default function Dashboard() {
   const delta = yesterday.count > 0 ? Math.round(((today.count - yesterday.count) / yesterday.count) * 100) : null;
   const recent = stats.orders.slice(0, 5);
 
+  const words = itemWords(business.business_type);
+  const food = words.heading === "Menu";
   const profileDone = [business.name, business.phone, business.location, business.description].every((v) => v && v.trim());
   const steps = [
     { done: profileDone, label: "Complete your business profile", to: "/settings" },
     { done: !!stats.website, label: "Create your website", to: "/ai" },
-    { done: stats.menuCount > 0, label: "Add your menu items", to: "/menu" },
+    { done: stats.menuCount > 0, label: food ? "Add your menu items" : "Add your " + words.heading.toLowerCase(), to: "/menu" },
+    ...(booking ? [{ done: stats.bookingOpen, label: "Add your services and open online booking", to: "/bookings?view=setup" }] : []),
     { done: !!stats.website?.is_published, label: "Publish your website", to: "/settings" },
     ...(ordering ? [{ done: stats.totalOrders > 0, label: "Share your link and get your first order", to: "/share" }] : []),
   ];
   const doneCount = steps.filter((s) => s.done).length;
 
   const actions = [
-    { to: "/menu", icon: Plus, title: "Add a menu item", text: "Price, photo and category" },
+    { to: "/menu", icon: Plus, title: "Add " + withArticle(food ? "menu item" : words.noun), text: "Price, photo and category" },
     { to: "/editor", icon: Palette, title: "Edit your website", text: "Text, colours and photos" },
     { to: "/ai", icon: Sparkles, title: "Write with AI", text: "A fresh first draft" },
-    { to: "/share", icon: QrCode, title: "Print a QR poster", text: "For tables and the door" },
+    { to: "/share", icon: QrCode, title: "Print a QR poster", text: food ? "For tables and the door" : "For your door and counter" },
   ];
 
   return (
@@ -160,7 +169,18 @@ export default function Dashboard() {
         )}
       </Item>
 
-      <Item className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Item className={"grid gap-4 sm:grid-cols-2 " + (booking && ordering ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
+        {booking && (
+          <Link to="/bookings" className="block h-full">
+            <Kpi
+              icon={CalendarClock}
+              tone="bg-amber-100 text-amber-700"
+              label="Booking requests"
+              value={newBookings}
+              caption={newBookings > 0 ? "Waiting for your answer" : stats.bookingOpen ? "Nobody is waiting right now" : "Online booking is closed"}
+            />
+          </Link>
+        )}
         {ordering && (<>
         <Kpi
           icon={ShoppingBag}
@@ -172,9 +192,9 @@ export default function Dashboard() {
         <Kpi
           icon={BellRing}
           tone="bg-amber-100 text-amber-700"
-          label="Waiting for you"
+          label={booking ? "Orders waiting for you" : "Waiting for you"}
           value={newOrders}
-          caption={newOrders > 0 ? "Orders to confirm or check" : "No new orders right now"}
+          caption={newOrders > 0 ? "Orders to confirm or check" : stats.unpaid > 0 ? stats.unpaid + " more not agreed or paid yet" : "No new orders right now"}
         />
         <Kpi
           icon={Banknote}
@@ -186,9 +206,9 @@ export default function Dashboard() {
         />
         </>)}
         <Kpi
-          icon={UtensilsCrossed}
+          icon={food ? UtensilsCrossed : Tag}
           tone="bg-purple-100 text-purple-700"
-          label="Menu items"
+          label={food ? "Menu items" : words.heading}
           value={stats.menuCount}
           caption={stats.website?.is_published ? "Live on your website" : "Website not published yet"}
         />

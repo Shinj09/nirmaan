@@ -10,7 +10,7 @@ import { botGap } from "../../lib/botGap.js";
 import { hasModule } from "../../platform/registry.js";
 
 // The parts of NIRMAAN this business uses. Only the owner switches them, and nothing is deleted.
-export default function ModulesCard({ business, role, onChanged }) {
+export default function ModulesCard({ business, role, onChanged, published = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { switchable } = moduleChoices(business);
@@ -40,7 +40,7 @@ export default function ModulesCard({ business, role, onChanged }) {
     return () => {
       cancelled = true;
     };
-  }, [business]);
+  }, [business, published]);
 
   if (switchable.length === 0) return null;
 

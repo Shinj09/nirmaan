@@ -2,6 +2,14 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 29 December 2026: a whole salon, played through as owner and customer
+
+- On a local copy: sign-up, services, hours, items, publishing, an order up to "delivered", a booking up to "confirmed", and the customer list. Every step worked.
+- Fixed: the overview showed a salon no booking requests, only a small badge in the menu. It now has its own card, and the set-up list includes opening online booking.
+- Fixed: every business read "menu items" and "for tables". The overview now uses the words of the business type.
+- Fixed: orders not agreed or paid yet were easy to miss, on the overview and under "Active" on the orders page.
+- Fixed: after publishing, Settings still said that the website was not published.
+
 ## 29 December 2026: a second try for the chat bot
 
 - Measured on the live bot: the function and the database take about 0.3 seconds. The AI took 1 to 6 seconds for the same question, and one of five tries failed.
