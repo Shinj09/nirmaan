@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { AnimatePresence, motion } from "motion/react";
 import { Inbox, Mail, MessageCircle, Phone } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -31,7 +31,7 @@ function waNumber(phone) {
 }
 
 export default function Enquiries() {
-  const { business, ready } = useOutletContext();
+  const { business, ready } = useShell();
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("open");
   const [loading, setLoading] = useState(true);

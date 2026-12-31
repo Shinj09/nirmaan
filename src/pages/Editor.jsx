@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { ExternalLink, Globe } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { MAX_SECTIONS, validateSite } from "../templates/schema.js";
@@ -186,7 +187,7 @@ function sectionLabel(s) {
 }
 
 export default function Editor() {
-  const { business, ready } = useOutletContext();
+  const { business, ready } = useShell();
   const [website, setWebsite] = useState(null);
   const [config, setConfig] = useState(null);
   const [saved, setSaved] = useState("");

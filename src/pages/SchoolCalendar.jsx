@@ -1,6 +1,6 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -76,7 +76,7 @@ function EventForm({ business, classes, day, onSaved, onClose }) {
 }
 
 export default function SchoolCalendar() {
-  const { business, role } = useOutletContext();
+  const { business, role } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const school = useSchool(business);
   const today = localDay();

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { ChevronDown, MessageCircle, Phone, Search, UserPlus } from "lucide-react";
 import { Card, Field, fieldClass } from "../components/ui/Card.jsx";
 import { hasModule } from "../platform/registry.js";
@@ -124,7 +124,7 @@ function CustomerRow({ businessId, c, onChanged }) {
 }
 
 export default function Customers() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const allowed = Boolean(business && hasModule(business, "core.customers") && (role === "owner" || role === "admin"));
   const businessId = business?.id;
   const [search, setSearch] = useState("");

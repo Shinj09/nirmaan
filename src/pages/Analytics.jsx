@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { Receipt } from "lucide-react";
 import { hasModule } from "../platform/registry.js";
 import { Field, fieldClass } from "../components/ui/Card.jsx";
@@ -12,7 +13,7 @@ import Books from "../components/analytics/Books.jsx";
 const TABS = [["overview", "Analytics"], ["journal", "Journal"], ["ledger", "Ledger"], ["reports", "Reports"], ["checks", "Checks"]];
 
 export default function Analytics() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const [params, setParams] = useSearchParams();
   const today = nepalToday();
   const list = useMemo(() => periods(today), [today]);

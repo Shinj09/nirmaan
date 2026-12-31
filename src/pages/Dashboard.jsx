@@ -1,7 +1,8 @@
 import { hasModule } from "../platform/registry.js";
 import CreateBusiness from "../components/onboarding/CreateBusiness.jsx";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useOutletContext } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { motion } from "motion/react";
 import {
   ShoppingBag, Banknote, BellRing, UtensilsCrossed, Check, ArrowUpRight,
@@ -73,7 +74,7 @@ function NoBusiness({ userId, onCreated }) {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { business, ready, refreshBusiness, newOrders, newBookings = 0, role } = useOutletContext();
+  const { business, ready, refreshBusiness, newOrders, newBookings = 0, role } = useShell();
   const school = hasModule(business, "school.classes");
   const ordering = hasModule(business, "commerce.orders");
   const booking = hasModule(business, "service.bookings");

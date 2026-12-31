@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { supabase } from "../lib/supabase.js";
 import { hasModule, industryOf } from "../platform/registry.js";
 import { itemWords, withArticle } from "../templates/industries.js";
@@ -41,7 +42,7 @@ function Field({ label, hint = "", children }) {
 }
 
 export default function Menu() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const canEdit = role === "owner" || role === "admin";
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(EMPTY);

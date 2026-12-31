@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { supabase } from "../lib/supabase.js";
 import AlertsCard from "../components/app/AlertsCard.jsx";
 import OrderEditor from "../components/orders/OrderEditor.jsx";
@@ -42,7 +43,7 @@ function playBeep(ctx) {
 }
 
 export default function Orders() {
-  const { business, role, ready: shellReady } = useOutletContext();
+  const { business, role, ready: shellReady, shown = true } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const canCheck = usePaymentRights(business, role);
   const [editingId, setEditingId] = useState(null);
@@ -130,11 +131,12 @@ export default function Orders() {
 
   // Show the number of new orders in the browser tab title.
   useEffect(() => {
+    if (!shown) return;
     document.title = (newCount > 0 ? "(" + newCount + ") " : "") + "Orders | NIRMAAN";
     return () => {
       document.title = "NIRMAAN";
     };
-  }, [newCount]);
+  }, [newCount, shown]);
 
   function toggleSound() {
     if (soundOn) {

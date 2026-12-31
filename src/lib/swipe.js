@@ -1,7 +1,7 @@
 /** The rules of swiping between the phone's bottom tabs. Pure, so they can be tested without a screen. */
 
 const EDGE = 24; // the phone's own "back" swipe starts here
-const LOCK = 12; // a finger always wobbles a little
+const LOCK = 8; // a finger always wobbles a little
 
 /** What a moving finger is doing: still unclear, scrolling the page, or swiping. */
 export function swipeKind(/** @type {number} */ dx, /** @type {number} */ dy) {
@@ -17,10 +17,15 @@ export function pageShift(/** @type {number} */ dx, /** @type {number} */ width,
 /** Whether letting go here opens the next tab: far enough, or a quick flick. Turning back cancels. Speed is in px per ms. */
 export function goesOn(/** @type {number} */ dx, /** @type {number} */ speed, /** @type {number} */ width) {
   if (speed && Math.sign(speed) !== Math.sign(dx) && Math.abs(speed) > 0.2) return false;
-  return Math.abs(dx) > width * 0.35 || (Math.abs(dx) > 30 && Math.abs(speed) > 0.4);
+  return Math.abs(dx) > width * 0.3 || (Math.abs(dx) > 24 && Math.abs(speed) > 0.3);
 }
 
 const NOT_TEXT = ["search", "checkbox", "radio", "button", "submit", "range", "color", "file", "hidden", "date", "time"];
+
+/** Seconds for the rest of the way: a quick finger goes on at its own speed, a slow one never waits long. */
+export function slideTime(/** @type {number} */ left, /** @type {number} */ speed) {
+  return Math.max(0.09, Math.min(0.18, left / Math.max(1, Math.abs(speed)) / 1000));
+}
 
 /** True while leaving the page would lose something: a dialog, a field in use, typed text, or a part marked data-unsaved. */
 export function hasOpenWork(/** @type {HTMLElement} */ area, /** @type {Iterable<any>} */ typed) {

@@ -27,10 +27,12 @@ import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
 import { useSwipeTabs } from "./useSwipeTabs.js";
-import { IncomingTab, TabMarker } from "./SwipeParts.jsx";
+import TabDeck from "./TabDeck.jsx";
+import TabMarker from "./TabMarker.jsx";
 import { LogoMark, LogoWords } from "../ui/Logo.jsx";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const NO_PAGES = {};
 const SHORTCUT = isMac ? "⌘K" : "Ctrl K";
 
 function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
@@ -77,7 +79,7 @@ function SidebarBody({ pillId, business, memberships, onFindBusiness, role, emai
   const initials = (business?.name || email || "N").trim().slice(0, 2).toUpperCase();
   const linkProps = { pillId, badges, onNavigate, iconsOnly };
   return (
-    <div className="light-zone glass-dark flex h-full flex-col border-r text-sage-100">
+    <div className="light-zone glass-dark flex h-full flex-col border-x text-sage-100">
       <div className={"flex items-center gap-3 pb-5 pt-6 " + (iconsOnly ? "justify-center px-3" : "px-6")}>
         <LogoMark className={iconsOnly ? "h-7" : "h-8"} />
         {!iconsOnly && (
@@ -97,7 +99,7 @@ function SidebarBody({ pillId, business, memberships, onFindBusiness, role, emai
       )}
 
       {/* Scrolls on short screens so the account card below always stays in view. */}
-      <div className={"min-h-0 flex-1 overflow-y-auto pb-3 " + (iconsOnly ? "px-3" : "px-4")}>
+      <div className={"min-h-0 flex-1 touch-pan-y overflow-y-auto pb-3 " + (iconsOnly ? "px-3" : "px-4")}>
         {navGroupsFor(business, role).map((group, gi) => {
           const last = group.label === "Account";
           return (
@@ -174,7 +176,8 @@ function SidebarBody({ pillId, business, memberships, onFindBusiness, role, emai
   );
 }
 
-export default function AppShell() {
+/** @param {{ pages?: Record<string, any> }} props the pages by address, for the bottom tabs */
+export default function AppShell({ pages = NO_PAGES }) {
   const { user, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -310,9 +313,13 @@ export default function AppShell() {
   // The editor is a workspace with its own bars, so the phone's bottom bar steps aside there.
   const showBottomNav = location.pathname !== "/editor";
   const tabs = useMemo(() => bottomNavFor(groups), [groups]);
+  const tabPaths = useMemo(() => tabs.map((t) => t.to), [tabs]);
+  const shell = useMemo(() => ({ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries, newBookings }),
+    [business, role, ready, loadBusiness, newOrders, newEnquiries, newBookings]);
   const tabIndex = showBottomNav ? tabs.findIndex((t) => t.to === location.pathname) : -1;
+  const inDeck = tabIndex >= 0 && Boolean(pages[location.pathname]);
   const swipe = useSwipeTabs({
-    count: tabs.length, index: tabIndex, moreOpen: open, path: location.pathname,
+    paths: tabPaths, index: inDeck ? tabIndex : -1, moreOpen: open, path: location.pathname,
     onGo: (i) => navigate(tabs[i].to), onMore: () => setOpen(true),
   });
   const dark = resolveMode(appearance.mode) === "dark";
@@ -412,16 +419,22 @@ export default function AppShell() {
             />
             <motion.aside
               key="drawer"
-              className="fixed inset-y-0 left-0 z-50 w-72 lg:hidden"
-              initial={{ x: "-100%" }}
+              className="phone-menu fixed inset-y-0 right-0 z-50 w-72 max-w-[85vw] lg:hidden"
+              initial={{ x: "100%" }}
               animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "tween", duration: 0.25, ease: "easeOut" }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              // It also follows a finger to the right, back to where it came from.
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0, right: 1 }}
+              dragDirectionLock
+              onDragEnd={(_, info) => { if (info.offset.x > 80 || info.velocity.x > 400) setOpen(false); }}
             >
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Close menu"
-                className="absolute right-2 top-5 z-10 grid h-11 w-11 place-items-center rounded-lg text-sage-200 hover:bg-forest-800"
+                className="absolute right-2 top-5 z-10 grid h-11 w-11 place-items-center rounded-lg text-white hover:bg-white/10"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -441,23 +454,23 @@ export default function AppShell() {
           </div>
         </header>
         {/* On a tab's page, sideways fingers belong to the swipe; scrolling and zooming stay with the browser. */}
-        <div ref={swipe.areaRef} className={"app-content" + (tabIndex >= 0 ? " swipe-area" : "")}>
-          <div ref={swipe.pageRef}>
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {/* Inside the part that is new for every page: a tap answers at once, also while the page still downloads. */}
-            <PageGuard>
-              <Suspense fallback={<PageLoading />}>
-                <Outlet context={{ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries, newBookings }} />
-              </Suspense>
-            </PageGuard>
-          </motion.div>
-          </div>
-          {swipe.next !== null && tabs[swipe.next] && <IncomingTab item={tabs[swipe.next]} x={swipe.x} side={swipe.next > tabIndex ? 1 : -1} />}
+        <div ref={swipe.areaRef} className={"app-content relative" + (inDeck ? " swipe-area" : "")}>
+          <TabDeck pages={pages} tabs={tabPaths} path={location.pathname} next={swipe.next === null ? null : tabPaths[swipe.next]} context={shell} />
+          {!inDeck && (
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* Inside the part that is new for every page: a tap answers at once, also while the page still downloads. */}
+              <PageGuard>
+                <Suspense fallback={<PageLoading />}>
+                  <Outlet context={shell} />
+                </Suspense>
+              </PageGuard>
+            </motion.div>
+          )}
         </div>
       </div>
 

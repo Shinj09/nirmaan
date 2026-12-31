@@ -41,6 +41,33 @@ const Analytics = lazy(pageCode["/analytics"]);
 const Fees = lazy(pageCode["/fees"]);
 const Admissions = lazy(pageCode["/admissions"]);
 
+// The pages with the sidebar. AppShell keeps those of the bottom tabs alive, so it gets the same list.
+const pages = {
+  "/dashboard": <Dashboard />,
+  "/orders": <Orders />,
+  "/payments": <Payments />,
+  "/bookings": <Bookings />,
+  "/customers": <Customers />,
+  "/enquiries": <Enquiries />,
+  "/menu": <Menu />,
+  "/people": <People />,
+  "/attendance": <Attendance />,
+  "/classes": <Classes />,
+  "/marks": <Marks />,
+  "/notices": <Notices />,
+  "/calendar": <SchoolCalendar />,
+  "/messages": <Messages />,
+  "/sales": <Sales />,
+  "/analytics": <Analytics />,
+  "/fees": <Fees />,
+  "/admissions": <Admissions />,
+  "/editor": <Editor />,
+  "/ai": <AiBuilder />,
+  "/share": <Share />,
+  "/settings": <Settings />,
+  "/preview": <Preview />,
+};
+
 // Everything except the public business websites. It is loaded only when needed,
 // so website visitors never download login, dashboard, editor or AI builder code.
 export default function AuthedApp() {
@@ -62,30 +89,8 @@ export default function AuthedApp() {
         <Route path="/delete-account" element={<ProtectedRoute><DeleteAccount /></ProtectedRoute>} />
 
         {/* Everything below needs a login and shares the sidebar layout */}
-        <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/payments" element={<Payments />} />
-          <Route path="/bookings" element={<Bookings />} />
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/enquiries" element={<Enquiries />} />
-          <Route path="/menu" element={<Menu />} />
-          <Route path="/people" element={<People />} />
-          <Route path="/attendance" element={<Attendance />} />
-          <Route path="/classes" element={<Classes />} />
-          <Route path="/marks" element={<Marks />} />
-          <Route path="/notices" element={<Notices />} />
-          <Route path="/calendar" element={<SchoolCalendar />} />
-          <Route path="/messages" element={<Messages />} />
-          <Route path="/sales" element={<Sales />} />
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="/fees" element={<Fees />} />
-          <Route path="/admissions" element={<Admissions />} />
-          <Route path="/editor" element={<Editor />} />
-          <Route path="/ai" element={<AiBuilder />} />
-          <Route path="/share" element={<Share />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/preview" element={<Preview />} />
+        <Route element={<ProtectedRoute><AppShell pages={pages} /></ProtectedRoute>}>
+          {Object.entries(pages).map(([path, element]) => <Route key={path} path={path} element={element} />)}
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

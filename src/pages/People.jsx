@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { AnimatePresence, motion } from "motion/react";
 import { Phone, Plus, Search, UserRound, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -165,7 +166,7 @@ function PersonForm({ business, kind, person, classes, team = [], linkedBy = new
 }
 
 export default function People() {
-  const { business, role } = useOutletContext();
+  const { business, role } = useShell();
   const school = hasModule(business, "school.classes");
   const words = peopleWords(business?.business_type);
   const isAdmin = role === "owner" || role === "admin";

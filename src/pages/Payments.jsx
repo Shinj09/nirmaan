@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { MessageCircle, Phone } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { ORDER_STATUS, PAYMENT_STATUS, amountDue, askText, money, waLink } from "../lib/payments.js";
@@ -40,7 +41,7 @@ function ask(tab, businessId, page) {
 }
 
 export default function Payments() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const allowed = usePaymentRights(business, role);
   const [params, setParams] = useSearchParams();
   const wanted = params.get("tab") ?? "";
@@ -63,10 +64,14 @@ export default function Payments() {
     setRows(data.map((/** @type {any} */ row) => (tab === "waiting" ? { id: row.id, order: row, claim: null } : tab === "confirmed" ? { id: row.id, order: row.order, claim: row.claim, paid: row } : { id: row.id, order: row.order, claim: row })));
   }, [businessId, allowed, tab, page]);
 
+  const listed = useRef("");
   useEffect(() => {
-    setRows(null);
+    // Coming back to the same list keeps it on screen while it is read again.
+    const list = [businessId, tab, page].join(" ");
+    if (listed.current !== list) setRows(null);
+    listed.current = list;
     load();
-  }, [load]);
+  }, [load, businessId, tab, page]);
 
   // New payments: when the person comes back to this tab, and once a minute while the list to check is open.
   useEffect(() => {

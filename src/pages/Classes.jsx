@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useMemo, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { BookOpen, Plus, Trash2, Users, Wand2 } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { SCHOOL_CLASSES } from "../lib/people.js";
@@ -13,7 +14,7 @@ import { useSchool } from "../lib/useSchool.js";
 const field = "rounded-xl border border-sage-300 bg-white px-3 py-2 text-sm";
 
 export default function Classes() {
-  const { business, role } = useOutletContext();
+  const { business, role } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const school = useSchool(business);
   const { classes, people, teachers, studentsOf, subjectsOf, nameOf, loading, reload } = school;

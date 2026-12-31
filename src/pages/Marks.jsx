@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { Plus, Printer, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { localDay } from "../lib/people.js";
@@ -28,7 +29,7 @@ async function inChunks(ids, fetch) {
 }
 
 export default function Marks() {
-  const { business, role } = useOutletContext();
+  const { business, role } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const school = useSchool(business);
   const [params, setParams] = useSearchParams();

@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { ArrowLeft, Check, Copy, ExternalLink, MessageCircle, Phone, Search, Trash2, UserPlus } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { SCHOOL_CLASSES, classOrder, localDay } from "../lib/people.js";
@@ -19,7 +20,7 @@ const secondary = "inline-flex min-h-11 items-center justify-center gap-1.5 roun
 const recount = () => window.dispatchEvent(new Event("nirmaan:recount"));
 
 export default function Admissions() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const allowed = Boolean(business && isAdmin && hasModule(business, "school.admissions"));
   const [params, setParams] = useSearchParams();

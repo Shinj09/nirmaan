@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { STATUSES, byRoll, classOrder, localDay, peopleWords, tally } from "../lib/people.js";
@@ -18,7 +19,7 @@ const shiftDay = (day, n) => {
 const nice = (day) => new Date(day + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 export default function Attendance() {
-  const { business, role } = useOutletContext();
+  const { business, role } = useShell();
   const school = hasModule(business, "school.classes");
   const words = peopleWords(business?.business_type);
   const today = localDay();
