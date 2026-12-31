@@ -1,3 +1,5 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShell } from "../contexts/ShellContext.js";
 import { Minus, Plus, Search, X } from "lucide-react";
@@ -128,11 +130,11 @@ export default function Sales() {
     load();
   }
 
-  if (!ready) return <p className="p-6 text-sm text-slate-600">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!allowed) return <p className="p-6 text-sm text-slate-600">Schools record money under Fees, or by hand in the journal.</p>;
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <header><h1 className="text-2xl font-bold">Record a sale</h1><p className="mt-1 text-sm text-slate-600">For customers at your counter. Paid website orders{booking && " and finished bookings"} are counted already, so do not add them here.</p></header>
+      <PageHeader title="Record a sale" text={<>For customers at your counter. Paid website orders{booking && " and finished bookings"} are counted already, so do not add them here.</>} />
       {message && <p role="status" className="text-sm font-medium text-forest-800">{message}</p>}
       <NewSale key={round} business={business} items={items} onSaved={(text) => { setMessage(text); setRound(round + 1); load(); window.scrollTo?.({ top: 0 }); }} />
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

@@ -1,3 +1,4 @@
+import { ListSkeleton } from "../ui/Skeleton.jsx";
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { Card } from "../ui/Card.jsx";
@@ -38,7 +39,7 @@ export default function Overview({ business, from, to, school }) {
   }, [business.id, from, to]);
 
   if (error) return <p role="alert" className="text-sm text-red-600">{error}</p>;
-  if (!data) return <p className="text-sm text-slate-600">Loading your numbers...</p>;
+  if (!data) return <ListSkeleton />;
 
   const total = Number(data.total);
   const length = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;

@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useShell } from "../contexts/ShellContext.js";
@@ -406,7 +407,7 @@ export default function Editor() {
   const deviceWidth = DEVICES.find(([key]) => key === device)?.[2] || 1280;
   const fit = frameWidth > 0 && frameWidth < deviceWidth ? frameWidth / deviceWidth : 1;
 
-  if (loading) return <p className="p-6">Loading...</p>;
+  if (loading) return <PageSkeleton />;
 
   const pages = config ? pageList(config) : [];
   const here = config ? config.sections.map((s, i) => ({ s, i, key: keys[i] ?? String(i) })).filter((x) => pageOf(x.s) === page) : [];

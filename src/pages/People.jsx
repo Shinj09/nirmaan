@@ -1,3 +1,6 @@
+import Tabs from "../components/ui/Tabs.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -227,31 +230,19 @@ export default function People() {
   const activeCount = (k) => people.filter((p) => p.kind === k && p.active).length;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6 pb-28">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">People</h1>
-          <p className="text-sm text-slate-600">
-            {school ? activeCount("staff") + " staff and " + activeCount("student") + " students." : activeCount("staff") + " employees."} Only your team can see this list.
-          </p>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="People"
+          text={<>{school ? activeCount("staff") + " staff and " + activeCount("student") + " students." : activeCount("staff") + " employees."} Only your team can see this list.</>}>
         <div className="flex gap-2">
           <Link to="/attendance" className="rounded-full border border-sage-300 bg-white/70 px-4 py-2 text-sm font-semibold hover:bg-white">Attendance</Link>
           <button type="button" onClick={() => setEditing("new")} className="inline-flex items-center gap-1.5 rounded-full bg-forest-900 px-4 py-2 text-sm font-semibold text-white">
             <Plus className="h-4 w-4" /> Add {kind === "student" ? "student" : words.staffOne}
           </button>
         </div>
-      </header>
+      </PageHeader>
 
       {school && (
-        <div className="glass inline-flex rounded-xl p-1 text-sm" role="tablist">
-          {[["staff", words.staff], ["students", words.student]].map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => { setTab(id); setEditing(null); setClassFilter(""); }}
-              className={"min-h-11 rounded-lg px-4 py-2 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Tabs label="Who" items={[["staff", words.staff], ["students", words.student]]} value={tab} onChange={(id) => { setTab(id); setEditing(null); setClassFilter(""); }} />
       )}
 
       <AnimatePresence>
@@ -281,7 +272,7 @@ export default function People() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading...</p>
+        <ListSkeleton />
       ) : shown.length === 0 ? (
         <div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">
           {query || classFilter ? "Nobody matches." : kind === "student" ? "No students yet. Add them one by one, class by class." : "No one here yet. Add your first " + words.staffOne + "."}

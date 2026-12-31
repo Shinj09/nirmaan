@@ -1,3 +1,4 @@
+import { ListSkeleton } from "../ui/Skeleton.jsx";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Download, Lock, Plus, Printer } from "lucide-react";
 import { Card, Field, fieldClass } from "../ui/Card.jsx";
@@ -43,7 +44,7 @@ function Journal({ business, from, to, version, onChanged }) {
   }
 
   if (error && !rows?.length) return <p role="alert" className="text-sm text-red-600">{error}</p>;
-  if (!rows) return <p className="text-sm text-slate-600">Loading the journal...</p>;
+  if (!rows) return <ListSkeleton />;
   const undone = new Set(rows.map((r) => r.reverses).filter(Boolean));
   return (
     <Card as="section" className="!p-4 sm:!p-6">

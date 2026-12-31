@@ -1,3 +1,8 @@
+import { AnimatePresence } from "motion/react";
+import { Enter } from "../components/ui/motion.jsx";
+import Tabs from "../components/ui/Tabs.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton, PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { unlessSame } from "../lib/same.js";
@@ -98,32 +103,25 @@ export default function Payments() {
     window.dispatchEvent(new Event("nirmaan:recount"));
   }
 
-  if (!ready) return <p className="p-6">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!business) return <div className="p-6"><p>Create your business first.</p><Link to="/dashboard" className="underline">Go to dashboard</Link></div>;
   if (!hasModule(business, "commerce.orders")) return <p className="p-6 text-sm text-slate-600">Online orders are not switched on for this business. The owner can change this in Settings, under &quot;What you use&quot;.</p>;
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight">Payments</h1>
-        <p className="text-sm text-slate-600">Compare what customers sent with your own payment app or bank account. Only confirmed payments count as sales.</p>
-      </header>
+      <PageHeader title="Payments" text="Compare what customers sent with your own payment app or bank account. Only confirmed payments count as sales." />
       {allowed === false && <Card><p className="text-sm">Only the owner and admins check payments in this business.</p></Card>}
       {allowed && (
         <>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(TABS).map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={tab === id} onClick={() => choose(id)} className={"min-h-11 rounded-full px-4 text-sm " + (tab === id ? "bg-forest-900 text-white" : "bg-white ring-1 ring-sage-300 hover:bg-sage-100")}>{name}</button>
-            ))}
-          </div>
+          <Tabs label="Show" items={Object.entries(TABS)} value={tab} onChange={choose} />
           {error && <p role="alert" className="text-sm text-red-600">{error} <button type="button" onClick={load} className="min-h-11 underline">Try again</button></p>}
-          {!rows && !error && <p className="text-sm text-slate-600">Loading...</p>}
+          {!rows && !error && <ListSkeleton />}
           {rows?.length === 0 && <Card><p className="text-sm text-slate-600">{page > 0 ? "Nothing more here." : EMPTY[tab]}</p></Card>}
           <ul className="space-y-3">
-            {(rows ?? []).slice(0, PAGE).map(({ id, order, claim, paid }) => (
-              <li key={id}>
+            {(rows ?? []).slice(0, PAGE).map(({ id, order, claim, paid }, i) => (
+              <Enter as="li" i={i} key={id}>
                 <Row order={order} claim={claim} paid={paid} open={openId === id} onToggle={() => setOpenId((o) => (o === id ? "" : id))} onDialog={(kind) => setDialog({ kind, order, claim })} />
-              </li>
+              </Enter>
             ))}
           </ul>
           {(page > 0 || (rows?.length ?? 0) > PAGE) && (
@@ -134,9 +132,11 @@ export default function Payments() {
           )}
         </>
       )}
-      {dialog?.kind === "verify" && <VerifyDialog order={dialog.order} claim={dialog.claim} onClose={() => setDialog(null)} onDone={done} />}
-      {dialog?.kind === "reject" && <RejectDialog order={dialog.order} claim={dialog.claim} onClose={() => setDialog(null)} onDone={done} />}
-      {dialog?.kind === "receive" && <ReceiveDialog order={dialog.order} onClose={() => setDialog(null)} onDone={done} />}
+      <AnimatePresence>
+      {dialog?.kind === "verify" && <VerifyDialog key="verify" order={dialog.order} claim={dialog.claim} onClose={() => setDialog(null)} onDone={done} />}
+      {dialog?.kind === "reject" && <RejectDialog key="reject" order={dialog.order} claim={dialog.claim} onClose={() => setDialog(null)} onDone={done} />}
+      {dialog?.kind === "receive" && <ReceiveDialog key="receive" order={dialog.order} onClose={() => setDialog(null)} onDone={done} />}
+      </AnimatePresence>
     </div>
   );
 }

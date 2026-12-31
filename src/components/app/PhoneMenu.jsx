@@ -1,3 +1,4 @@
+import { EASE_OUT } from "../../lib/motion.js";
 import { Activity, useEffect, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { X } from "lucide-react";
@@ -29,7 +30,7 @@ export default function PhoneMenu({ open, onClose, children }) {
     if (first.current && !open) { first.current = false; return; }
     first.current = false;
     const move = animate(x, open ? 0 : AWAY, {
-      type: "tween", duration: still ? 0 : 0.2, ease: [0.22, 1, 0.36, 1], onComplete: () => { if (!open) setSeen(false); },
+      type: "tween", duration: still ? 0 : 0.2, ease: EASE_OUT, onComplete: () => { if (!open) setSeen(false); },
     });
     return () => move.stop();
   }, [open, still, x]);

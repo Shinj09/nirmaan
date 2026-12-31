@@ -1,3 +1,5 @@
+import { EASE_OUT, STEP } from "../lib/motion.js";
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import CreateBusiness from "../components/onboarding/CreateBusiness.jsx";
 import { useEffect, useState } from "react";
@@ -46,14 +48,14 @@ function buildDays(orders) {
 function Kpi({ icon: Icon, tone, label, value, format, caption }) {
   return (
     <HoverCard className="h-full">
-      <Card className="h-full">
-        <div className="flex items-center justify-between">
+      <Card className="h-full !p-4 sm:!p-6">
+        <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-medium text-slate-600">{label}</p>
-          <span className={"grid h-10 w-10 place-items-center rounded-xl " + tone}>
-            <Icon className="h-5 w-5" />
+          <span className={"grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-10 sm:w-10 " + tone}>
+            <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
           </span>
         </div>
-        <p className="mt-4 text-3xl font-bold tracking-tight">
+        <p className="mt-3 text-2xl font-bold tracking-tight sm:mt-4 sm:text-3xl">
           <CountUp value={value} format={format} />
         </p>
         <p className="mt-1 text-xs text-slate-500">{caption}</p>
@@ -68,7 +70,7 @@ function NoBusiness({ userId, onCreated }) {
   useEffect(() => {
     supabase.rpc("my_children").then(({ data }) => setHasChildren((data?.length ?? 0) > 0));
   }, []);
-  if (hasChildren === null) return <p className="p-6 text-slate-600">Loading...</p>;
+  if (hasChildren === null) return <PageSkeleton />;
   if (hasChildren) return <Navigate to="/family" replace />;
   return <CreateBusiness userId={userId} onCreated={onCreated} />;
 }
@@ -121,10 +123,10 @@ export default function Dashboard() {
     };
   }, [business, school, booking, ordering, role]);
 
-  if (!ready) return <p className="p-6 text-slate-600">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!business) return <NoBusiness userId={user.id} onCreated={refreshBusiness} />;
   if (school) return <SchoolOverview business={business} role={role} />;
-  if (!stats) return <p className="p-6 text-slate-600">Loading your numbers...</p>;
+  if (!stats) return <PageSkeleton />;
 
   const days = buildDays(stats.orders);
   const today = days[6];
@@ -156,7 +158,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <Stagger className="mx-auto max-w-6xl space-y-6 p-6">
+    <Stagger className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:p-6">
       <Item className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-600">{greeting()},</p>
@@ -174,7 +176,7 @@ export default function Dashboard() {
         )}
       </Item>
 
-      <Item className={"grid gap-4 sm:grid-cols-2 " + (booking && ordering ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
+      <Item className={"grid grid-cols-2 gap-3 max-xl:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 " + (booking && ordering ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
         {booking && (
           <Link to="/bookings" className="block h-full">
             <Kpi
@@ -232,18 +234,19 @@ export default function Dashboard() {
                 All orders <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="mt-6 flex h-44 items-end gap-3">
+            <div className="mt-6 flex h-44 items-end gap-2 sm:gap-3 lg:h-64">
               {days.map((d, i) => {
                 const isToday = i === 6;
                 return (
                   <div key={d.key} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={d.count + " orders, " + money(d.revenue)}>
                     <span className="text-xs font-semibold text-slate-600">{d.count}</span>
-                    <div className="flex w-full flex-1 items-end">
+                    <div className="flex w-full flex-1 items-end overflow-hidden">
                       <motion.div
-                        className={"w-full rounded-t-xl " + (isToday ? "bg-amber-500" : "bg-sage-300")}
-                        initial={{ height: 0 }}
-                        animate={{ height: Math.max(4, (d.count / max) * 100) + "%" }}
-                        transition={{ duration: 0.7, delay: 0.15 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                        className={"w-full rounded-t-lg sm:rounded-t-xl " + (isToday ? "bg-amber-500" : "bg-sage-300")}
+                        style={{ height: Math.max(4, (d.count / max) * 100) + "%" }}
+                        initial={{ y: "100%" }}
+                        animate={{ y: 0 }}
+                        transition={{ duration: 0.5, delay: 0.1 + i * STEP, ease: EASE_OUT }}
                       />
                     </div>
                     <span className={"text-xs " + (isToday ? "font-semibold text-slate-900" : "text-slate-500")}>
@@ -268,9 +271,9 @@ export default function Dashboard() {
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-sage-200">
                   <motion.div
                     className="h-full rounded-full bg-amber-500"
-                    initial={{ width: 0 }}
-                    animate={{ width: (doneCount / steps.length) * 100 + "%" }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    initial={{ x: "-100%" }}
+                    animate={{ x: (doneCount / steps.length) * 100 - 100 + "%" }}
+                    transition={{ duration: 0.5, delay: 0.1, ease: EASE_OUT }}
                   />
                 </div>
                 <ul className="mt-4 space-y-2">

@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../ui/Skeleton.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
@@ -74,7 +75,7 @@ export default function SchoolOverview({ business, role }) {
   }, [business.id]);
 
   if (error) return <p className="p-6 text-sm text-red-600" role="alert">{error}</p>;
-  if (!data) return <p className="p-6 text-slate-600">Loading your school...</p>;
+  if (!data) return <PageSkeleton />;
 
   const t = schoolToday(data.people, data.attendance);
   const subjectById = new Map(data.subjects.map((s) => [s.id, s]));

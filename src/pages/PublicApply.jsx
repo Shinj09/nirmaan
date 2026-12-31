@@ -1,3 +1,4 @@
+import PageLoading from "../components/common/PageLoading.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, MapPin, Phone } from "lucide-react";
@@ -48,7 +49,7 @@ export default function PublicApply() {
     };
   }, [slug]);
 
-  if (state.status === "loading") return <p className="p-6 text-sm text-slate-600">Loading...</p>;
+  if (state.status === "loading") return <PageLoading />;
   const school = state.form?.school;
 
   return (

@@ -1,3 +1,5 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -58,14 +60,11 @@ export default function Classes() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 p-6 pb-28">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Classes</h1>
-          <p className="text-sm text-slate-600">Each class has its subjects and teachers. Students join a class from the People page.</p>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="Classes"
+          text={<>Each class has its subjects and teachers. Students join a class from the People page.</>}>
         <Link to="/marks" className="rounded-xl bg-forest-900 px-4 py-2 text-sm font-semibold text-white">Enter marks</Link>
-      </header>
+      </PageHeader>
 
       {isAdmin && missing.length > 0 && (
         <div className="glass flex flex-wrap items-center gap-3 rounded-2xl p-4 text-sm">
@@ -97,7 +96,7 @@ export default function Classes() {
       {school.error && <p className="text-sm text-red-600" role="alert">{school.error}</p>}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading...</p>
+        <ListSkeleton />
       ) : classes.length === 0 ? (
         <div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">
           No classes yet. {isAdmin ? "Add your first class above." : "Ask the owner to set up classes."}

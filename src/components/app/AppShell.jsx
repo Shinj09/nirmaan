@@ -1,3 +1,4 @@
+import { ENTER, TRAVEL } from "../../lib/motion.js";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useMotionValue } from "motion/react";
@@ -12,7 +13,7 @@ import { businessAddress, businessFromAddress, pickMembership, rememberBusiness,
 import { takePendingInvite } from "../../lib/team.js";
 import { resolveMode } from "../../lib/appearance.js";
 import PageGuard from "../common/PageGuard.jsx";
-import PageLoading from "../common/PageLoading.jsx";
+import { PageSkeleton } from "../ui/Skeleton.jsx";
 import AppearanceDialog from "../ui/AppearanceDialog.jsx";
 import AppearanceSync from "./AppearanceSync.jsx";
 import BusinessSwitcher from "./BusinessSwitcher.jsx";
@@ -57,7 +58,7 @@ function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
             <motion.span
               layoutId={pillId}
               className="absolute inset-0 rounded-xl bg-amber-500"
-              transition={{ type: "spring", stiffness: 380, damping: 32 }}
+              transition={TRAVEL}
             />
           )}
           <span className={"relative flex items-center gap-3 " + (isActive ? "text-forest-950" : "text-sage-200")}>
@@ -99,7 +100,7 @@ function SidebarBody({ pillId, business, memberships, onFindBusiness, role, emai
       )}
 
       {/* Scrolls on short screens so the account card below always stays in view. */}
-      <div className={"min-h-0 flex-1 touch-pan-y overflow-y-auto pb-3 " + (iconsOnly ? "px-3" : "px-4")}>
+      <div className={"min-h-0 flex-1 thin-bar touch-pan-y overflow-y-auto pb-3 " + (iconsOnly ? "px-3" : "px-4")}>
         {navGroupsFor(business, role).map((group, gi) => {
           const last = group.label === "Account";
           return (
@@ -423,11 +424,11 @@ export default function AppShell({ pages = NO_PAGES }) {
               key={location.pathname}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              transition={ENTER}
             >
               {/* Inside the part that is new for every page: a tap answers at once, also while the page still downloads. */}
               <PageGuard>
-                <Suspense fallback={<PageLoading />}>
+                <Suspense fallback={<PageSkeleton />}>
                   <Outlet context={shell} />
                 </Suspense>
               </PageGuard>

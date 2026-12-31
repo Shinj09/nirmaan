@@ -1,3 +1,6 @@
+import Tabs from "../components/ui/Tabs.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton, PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -58,7 +61,7 @@ export default function Fees() {
     load();
   }, [load]);
 
-  if (!ready) return <p className="p-6 text-sm text-slate-500">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!allowed) {
     const text = !business || !hasModule(business, "school.fees") ? "Fees are for schools." : "Only the owner and admins can see fees.";
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">{text}</div></div>;
@@ -66,7 +69,7 @@ export default function Fees() {
 
   if (studentId) {
     return (
-      <div className="mx-auto max-w-3xl space-y-5 p-6 pb-28">
+      <div className="mx-auto max-w-3xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
         <StudentFees key={studentId} business={business} personId={studentId} row={rows?.find((r) => r.person_id === studentId)}
           listLoaded={rows !== null} classes={school.classes} items={items} onBack={() => setParams({})} onChanged={load} />
       </div>
@@ -74,24 +77,12 @@ export default function Fees() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 p-6 pb-28">
-      <header>
-        <h1 className="text-2xl font-bold">Fees</h1>
-        <p className="text-sm text-slate-600">
-          Bills, payments and receipts. Only the owner and admins see this page. Record money here when the school receives it; nothing is paid online.
-        </p>
-      </header>
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="Fees" text="Bills, payments and receipts. Only the owner and admins see this page. Record money here when the school receives it; nothing is paid online." />
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {message && <p role="status" className="text-sm text-forest-800">{message}</p>}
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Fees">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { setMessage(""); setParams(t.id === "students" ? {} : { tab: t.id }); }}
-            className={"min-h-11 rounded-full px-4 py-2 text-sm " + (tab === t.id ? "bg-forest-900 text-white" : "bg-white/70 text-slate-700 ring-1 ring-sage-200 hover:bg-white")}>
-            {t.name}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Fees" items={TABS.map((t) => [t.id, t.name])} value={tab} onChange={(id) => { setMessage(""); setParams(id === "students" ? {} : { tab: id }); }} />
 
       {tab === "students" && <StudentList rows={rows} classes={school.classes} hasItems={items.length > 0} onOpen={(id) => setParams({ s: id })} onGo={(t) => setParams({ tab: t })} />}
       {tab === "bill" && <FeeReminders businessId={business.id} />}
@@ -161,7 +152,7 @@ function StudentList({ rows, classes, hasItems, onOpen, onGo }) {
       && (!klass || classKey(r.class_name, r.section) === klass) && (!owingOnly || Number(r.balance) > 0));
   }, [rows, query, klass, owingOnly]);
 
-  if (rows === null) return <p className="text-sm text-slate-500">Loading...</p>;
+  if (rows === null) return <ListSkeleton />;
   const totals = feeTotals(rows);
   const billed = rows.reduce((s, r) => s + Number(r.billed), 0);
   const paid = rows.reduce((s, r) => s + Number(r.paid), 0);
@@ -354,7 +345,7 @@ function StudentFees({ business, personId, row, listLoaded, classes, items, onBa
 
       <section className="glass rounded-2xl p-5">
         <h2 className="mb-1 font-semibold">Statement</h2>
-        {data === null ? <p className="text-sm text-slate-500">Loading...</p> : (
+        {data === null ? <ListSkeleton /> : (
           <FeeStatement bills={data.bills} payments={data.payments} onCancelBill={cancelBill} onVoid={voidPayment} onReceipt={setReceipt} />
         )}
       </section>
@@ -506,7 +497,7 @@ function BulkBills({ business, school, items, onDone }) {
   const students = cls ? school.studentsOf(cls) : [];
   const chosen = students.filter((s) => !excluded.has(s.id));
 
-  if (school.loading) return <p className="text-sm text-slate-500">Loading...</p>;
+  if (school.loading) return <ListSkeleton />;
   if (school.classes.length === 0) {
     return <p className="glass rounded-2xl p-6 text-sm text-slate-600">Add your classes on the <Link to="/classes" className="underline">Classes</Link> page first.</p>;
   }

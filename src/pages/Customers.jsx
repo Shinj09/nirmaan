@@ -1,3 +1,5 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton, PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useShell } from "../contexts/ShellContext.js";
 import { ChevronDown, MessageCircle, Phone, Search, UserPlus } from "lucide-react";
@@ -153,21 +155,18 @@ export default function Customers() {
     return () => clearTimeout(timer);
   }, [allowed, load, search]);
 
-  if (!ready) return <p className="p-6 text-sm text-slate-600">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!business) return <p className="p-6 text-sm text-slate-600">Create your business first on the Overview page.</p>;
   if (!hasModule(business, "core.customers")) return <p className="p-6 text-sm text-slate-600">Schools find families under People and Admissions.</p>;
   if (!allowed) return <p className="p-6 text-sm text-slate-600">Only the owner and admins can see customers.</p>;
 
   const total = Number(rows?.[0]?.total ?? 0);
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Customers</h1>
-          <p className="text-sm text-slate-600">Everyone who ordered, booked or wrote to you. The same phone number counts as one customer.</p>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-5 sm:p-6">
+      <PageHeader title="Customers"
+          text={<>Everyone who ordered, booked or wrote to you. The same phone number counts as one customer.</>}>
         <button type="button" onClick={() => setAdding(!adding)} className={primary + " inline-flex items-center gap-2"}><UserPlus className="h-4 w-4" aria-hidden="true" /> Add a customer</button>
-      </header>
+      </PageHeader>
 
       {adding && (
         <Card>
@@ -189,7 +188,7 @@ export default function Customers() {
           </select>
         </div>
         {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
-        {!rows && !error && <p className="mt-4 text-sm text-slate-600">Loading...</p>}
+        {!rows && !error && <ListSkeleton className="mt-4" />}
         {rows?.length === 0 && <p className="mt-4 text-sm text-slate-600">{search ? "Nobody found." : "No customers yet. They appear here by themselves with the first order, booking or enquiry."}</p>}
         {rows && rows.length > 0 && (
           <>

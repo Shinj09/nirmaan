@@ -62,23 +62,23 @@ export default function AlertsCard({ businessId, parent = false }) {
       : "This browser cannot show notifications. Try Chrome on your phone or computer.";
 
   return (
-    <section className="glass-card flex flex-wrap items-center gap-4 rounded-2xl p-4" aria-label="Alerts on this device">
+    <section className="glass-card flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl p-4 sm:p-5" aria-label="Alerts on this device">
       <span className={"flex h-10 w-10 items-center justify-center rounded-xl " + (isOn ? "bg-forest-900 text-white" : "bg-slate-100 text-slate-600")}>
         {isOn ? <BellRing className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
         <p className="font-semibold">{isOn ? "Alerts are on" : "Alerts on this device"}</p>
         <p className="text-sm text-slate-600">{text}</p>
         {status === "unsupported" && IOS && <Link to="/install" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline">Show me how to install it</Link>}
         {note && <p className="mt-1 text-sm text-red-700" role="alert">{note}</p>}
       </div>
       {status === "off" && (
-        <Button size="sm" onClick={on} loading={busy}>
+        <Button size="sm" className="max-sm:min-h-11 max-sm:w-full" onClick={on} loading={busy}>
           Turn on alerts
         </Button>
       )}
       {isOn && (
-        <Button size="sm" variant="secondary" onClick={off} loading={busy}>
+        <Button size="sm" className="max-sm:min-h-11 max-sm:w-full" variant="secondary" onClick={off} loading={busy}>
           Turn off
         </Button>
       )}
