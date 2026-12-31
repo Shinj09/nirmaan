@@ -1,8 +1,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useMotionValue } from "motion/react";
 import {
-  LogOut, Menu as MenuIcon, X, SlidersHorizontal, Store, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe, MoreHorizontal,
+  LogOut, Menu as MenuIcon, SlidersHorizontal, Store, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe, MoreHorizontal,
 } from "lucide-react";
 import { withModules } from "../../lib/modules.js";
 import { hasModule } from "../../platform/registry.js";
@@ -26,8 +26,8 @@ import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
-import { useSwipeTabs } from "./useSwipeTabs.js";
-import TabDeck from "./TabDeck.jsx";
+import SwipePages from "./SwipePages.jsx";
+import PhoneMenu from "./PhoneMenu.jsx";
 import TabMarker from "./TabMarker.jsx";
 import { LogoMark, LogoWords } from "../ui/Logo.jsx";
 
@@ -318,10 +318,7 @@ export default function AppShell({ pages = NO_PAGES }) {
     [business, role, ready, loadBusiness, newOrders, newEnquiries, newBookings]);
   const tabIndex = showBottomNav ? tabs.findIndex((t) => t.to === location.pathname) : -1;
   const inDeck = tabIndex >= 0 && Boolean(pages[location.pathname]);
-  const swipe = useSwipeTabs({
-    paths: tabPaths, index: inDeck ? tabIndex : -1, moreOpen: open, path: location.pathname,
-    onGo: (i) => navigate(tabs[i].to), onMore: () => setOpen(true),
-  });
+  const marker = useMotionValue(Math.max(0, tabIndex)); // in tabs: 1.5 is halfway between the second and third
   const dark = resolveMode(appearance.mode) === "dark";
 
   // Ctrl+K / Cmd+K opens search from anywhere in the dashboard.
@@ -406,43 +403,9 @@ export default function AppShell({ pages = NO_PAGES }) {
         <AlertsMenu business={business} ordering={ordering} canCheck={canCheck === true} count={newOrders + newPayments + newEnquiries + newBookings} />
       </header>
 
-      <AnimatePresence>
-        {open && (
-          <>
-            <motion.div
-              key="backdrop"
-              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, pointerEvents: "auto" }}
-              exit={{ opacity: 0, pointerEvents: "none" }}
-              onClick={() => setOpen(false)}
-            />
-            <motion.aside
-              key="drawer"
-              className="phone-menu fixed inset-y-0 right-0 z-50 w-72 max-w-[85vw] lg:hidden"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "tween", duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              // It also follows a finger to the right, back to where it came from.
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={{ left: 0, right: 1 }}
-              dragDirectionLock
-              onDragEnd={(_, info) => { if (info.offset.x > 80 || info.velocity.x > 400) setOpen(false); }}
-            >
-              <button
-                onClick={() => setOpen(false)}
-                aria-label="Close menu"
-                className="absolute right-2 top-5 z-10 grid h-11 w-11 place-items-center rounded-lg text-white hover:bg-white/10"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <SidebarBody pillId="nav-pill-mobile" onNavigate={() => setOpen(false)} {...sidebarProps} />
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
+      <PhoneMenu open={open} onClose={() => setOpen(false)}>
+        <SidebarBody pillId="nav-pill-mobile" onNavigate={() => setOpen(false)} {...sidebarProps} />
+      </PhoneMenu>
 
       <div className={"transition-[padding] duration-200 " + (iconsOnly ? "lg:pl-20" : "lg:pl-64") + (showBottomNav ? " pb-[var(--shell-bottom)] lg:pb-0" : "")}>
         {/* Desktop bar: search, light/dark and alerts. */}
@@ -453,9 +416,8 @@ export default function AppShell({ pages = NO_PAGES }) {
             <AlertsMenu business={business} ordering={ordering} canCheck={canCheck === true} count={newOrders + newPayments + newEnquiries + newBookings} tone="light" />
           </div>
         </header>
-        {/* On a tab's page, sideways fingers belong to the swipe; scrolling and zooming stay with the browser. */}
-        <div ref={swipe.areaRef} className={"app-content relative" + (inDeck ? " swipe-area" : "")}>
-          <TabDeck pages={pages} tabs={tabPaths} path={location.pathname} next={swipe.next === null ? null : tabPaths[swipe.next]} context={shell} />
+        <SwipePages pages={pages} paths={tabPaths} index={inDeck ? tabIndex : -1} path={location.pathname} moreOpen={open} marker={marker}
+          context={shell} onGo={(i) => navigate(tabPaths[i])} onMore={() => setOpen(true)}>
           {!inDeck && (
             <motion.div
               key={location.pathname}
@@ -471,7 +433,7 @@ export default function AppShell({ pages = NO_PAGES }) {
               </PageGuard>
             </motion.div>
           )}
-        </div>
+        </SwipePages>
       </div>
 
       {showBottomNav && (
@@ -479,7 +441,7 @@ export default function AppShell({ pages = NO_PAGES }) {
           aria-label="Quick"
           className="light-zone glass-dark fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/10 pb-[env(safe-area-inset-bottom)] text-sage-200 lg:hidden"
         >
-          {(tabIndex >= 0 || open) && <TabMarker marker={swipe.marker} columns={5} />}
+          {(tabIndex >= 0 || open) && <TabMarker marker={marker} columns={5} />}
           {tabs.map((item) => {
             const Icon = item.icon;
             const count = item.badge ? badges[item.badge] || 0 : 0;

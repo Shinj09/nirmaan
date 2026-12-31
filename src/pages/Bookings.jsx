@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { unlessSame } from "../lib/same.js";
 import { useShell } from "../contexts/ShellContext.js";
 import { Check, ChevronLeft, ChevronRight, MessageCircle, Phone, Plus, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -60,8 +61,8 @@ export default function Bookings() {
     const failed = r.error || b.error;
     if (failed) return setError(bookingError(failed, "Could not load bookings. Check your connection."));
     setError("");
-    setRequests(r.data);
-    setBookings(b.data);
+    setRequests(unlessSame(r.data));
+    setBookings(unlessSame(b.data));
   }, [allowed, business, day]);
 
   useEffect(() => {

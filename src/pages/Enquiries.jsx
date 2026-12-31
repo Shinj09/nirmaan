@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { unlessSame } from "../lib/same.js";
 import { useShell } from "../contexts/ShellContext.js";
 import { AnimatePresence, motion } from "motion/react";
 import { Inbox, Mail, MessageCircle, Phone } from "lucide-react";
@@ -47,7 +48,7 @@ export default function Enquiries() {
       .limit(200);
     if (error) setMessage("Could not load enquiries. " + error.message);
     else {
-      setItems(data);
+      setItems(unlessSame(data));
       setMessage("");
     }
     setLoading(false);

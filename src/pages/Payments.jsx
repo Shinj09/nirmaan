@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { unlessSame } from "../lib/same.js";
 import { useShell } from "../contexts/ShellContext.js";
 import { MessageCircle, Phone } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -61,7 +62,7 @@ export default function Payments() {
     if (mine !== latest.current) return; // another tab or page was chosen meanwhile
     if (failed) return setError("Could not load the payments. Please try again.");
     setError("");
-    setRows(data.map((/** @type {any} */ row) => (tab === "waiting" ? { id: row.id, order: row, claim: null } : tab === "confirmed" ? { id: row.id, order: row.order, claim: row.claim, paid: row } : { id: row.id, order: row.order, claim: row })));
+    setRows(unlessSame(data.map((/** @type {any} */ row) => (tab === "waiting" ? { id: row.id, order: row, claim: null } : tab === "confirmed" ? { id: row.id, order: row.order, claim: row.claim, paid: row } : { id: row.id, order: row.order, claim: row }))));
   }, [businessId, allowed, tab, page]);
 
   const listed = useRef("");

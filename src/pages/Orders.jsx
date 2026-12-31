@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useShell } from "../contexts/ShellContext.js";
+import { unlessSame } from "../lib/same.js";
+import { useShell, useShown } from "../contexts/ShellContext.js";
 import { supabase } from "../lib/supabase.js";
 import AlertsCard from "../components/app/AlertsCard.jsx";
 import OrderEditor from "../components/orders/OrderEditor.jsx";
@@ -43,7 +44,8 @@ function playBeep(ctx) {
 }
 
 export default function Orders() {
-  const { business, role, ready: shellReady, shown = true } = useShell();
+  const { business, role, ready: shellReady } = useShell();
+  const shown = useShown();
   const isAdmin = role === "owner" || role === "admin";
   const canCheck = usePaymentRights(business, role);
   const [editingId, setEditingId] = useState(null);
@@ -100,8 +102,8 @@ export default function Orders() {
     }
     for (const o of all) knownIds.current.add(alertKey(o));
     ready.current = true;
-    setOrders(data);
-    if (waiting.data) setUnpaid(waiting.data);
+    setOrders(unlessSame(data));
+    if (waiting.data) setUnpaid(unlessSame(waiting.data));
     setMessage("");
   }, [notifyNewOrders]);
 
@@ -286,7 +288,7 @@ export default function Orders() {
         )}
 
         {visible.map((o) => (
-          <section key={o.id} className="bg-white border rounded-xl p-5 space-y-3">
+          <section key={o.id} className="lazy-draw bg-white border rounded-xl p-5 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-semibold">Order #{o.order_no}</p>

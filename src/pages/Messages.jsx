@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { unlessSame } from "../lib/same.js";
 import { useShell } from "../contexts/ShellContext.js";
 import { BookOpen, ChevronLeft, Coffee, MessageCircle, Plus, Search, UserRound, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -126,7 +127,7 @@ export default function Messages() {
     const { data, error: e } = await supabase.rpc("chat_inbox", { p_business_id: business.id });
     if (e) return setError(chatError(e, "Could not load messages."));
     setError("");
-    setInbox(data ?? []);
+    setInbox(unlessSame(data ?? []));
   }, [business]);
 
   // New messages anywhere this person can read: count them again (a short pause groups bursts).

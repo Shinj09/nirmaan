@@ -1,7 +1,7 @@
-import { Activity, Suspense, memo, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, Suspense, memo, useEffect, useRef, useState } from "react";
 import { pageCode, savesData } from "../../pageCode.js";
 import { localDay } from "../../lib/people.js";
-import { ShellContext } from "../../contexts/ShellContext.js";
+import { ShellContext, ShownContext } from "../../contexts/ShellContext.js";
 import PageGuard from "../common/PageGuard.jsx";
 import PageLoading from "../common/PageLoading.jsx";
 
@@ -51,16 +51,15 @@ export default function TabDeck({ pages, tabs, path, next, context }) {
     return () => { stopped = true; clearTimeout(timer); setWarm(null); };
   }, [ready, names, path]);
 
-  const open = useMemo(() => ({ ...context, shown: true }), [context]);
-  const waiting = useMemo(() => ({ ...context, shown: false }), [context]);
-
   return kept.list.filter((p) => tabs.includes(p)).map((p) => {
     const place = p === path ? "now" : p === next ? "in" : "off";
     return (
       <div key={p} data-page={place} inert={place !== "now"} className={place === "in" ? "absolute inset-x-0 top-0" : place === "off" ? "hidden" : ""}>
         <Activity mode={place === "off" && p !== warm ? "hidden" : "visible"}>
-          <ShellContext.Provider value={place === "now" ? open : waiting}>
-            <Page element={pages[p]} />
+          <ShellContext.Provider value={context}>
+            <ShownContext.Provider value={place === "now"}>
+              <Page element={pages[p]} />
+            </ShownContext.Provider>
           </ShellContext.Provider>
         </Activity>
       </div>

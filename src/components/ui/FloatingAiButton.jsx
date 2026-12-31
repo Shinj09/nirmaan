@@ -5,6 +5,8 @@ const STORE = "nirmaan.orb-position";
 const EDGE = 12; // px from the screen edge when it settles
 const DRAG_START = 8; // px of movement before a press counts as a drag
 const NAP_AFTER = 2500; // ms after letting go before it fades again
+const ACTS = ["blink", "ear", "blink", "grin"]; // what the resting monkey does now and then
+const ACT_EVERY = 4500; // ms
 const WATCH_FOR = 1500; // ms the monkey keeps watching after the last key
 
 function readSpot() {
@@ -29,6 +31,14 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
   const [awake, setAwake] = useState(false);
   const [, rerender] = useState(0);
   const [watching, setWatching] = useState(false);
+  const [turn, setTurn] = useState(-1);
+
+  // One short movement at a time. Animations that never end kept phones busy all day, also when nothing moved.
+  useEffect(() => {
+    if (hidden) return;
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") setTurn((n) => n + 1); }, ACT_EVERY);
+    return () => window.clearInterval(timer);
+  }, [hidden]);
 
   useEffect(() => {
     if (hidden) return;
@@ -144,7 +154,7 @@ export default function FloatingAiButton({ label, onOpen, hidden = false }) {
       }
     >
       {/* The monkey on a light disc, with a slowly turning ring of light. */}
-      <span className="fab-orb" data-awake={awake} data-drag={drag !== null} aria-hidden="true">
+      <span className="fab-orb" data-awake={awake} data-drag={drag !== null} data-act={turn < 0 ? undefined : ACTS[turn % ACTS.length] + (turn % 2)} aria-hidden="true">
         <span className="fab-halo" />
         <span className="fab-ring" />
         <span className="fab-core" />
