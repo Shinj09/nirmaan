@@ -47,6 +47,11 @@
   .app-shell[data-bottom-nav="on"] { --shell-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 }
 
+/* Swiping between the bottom tabs (useSwipeTabs). "clip", not "hidden": sticky parts of a page keep working. */
+@media (max-width: 1023.98px) {
+  .swipe-area { touch-action: pan-y pinch-zoom; overflow-x: clip; min-height: calc(100dvh - 4rem - var(--shell-bottom)); }
+}
+
 /* ---------- Customise: text size, density, motion ---------- */
 /* Large text scales everything measured in rem (text, spacing, buttons) by one step. */
 :root[data-text="large"] { font-size: 112.5%; }

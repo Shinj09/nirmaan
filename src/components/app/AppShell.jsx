@@ -26,6 +26,8 @@ import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
+import { useSwipeTabs } from "./useSwipeTabs.js";
+import { IncomingTab, TabMarker } from "./SwipeParts.jsx";
 import { LogoMark, LogoWords } from "../ui/Logo.jsx";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -307,6 +309,12 @@ export default function AppShell() {
   useEffect(() => (business ? warmPages(groups.flatMap((g) => g.items.map((item) => item.to))) : undefined), [business, groups]);
   // The editor is a workspace with its own bars, so the phone's bottom bar steps aside there.
   const showBottomNav = location.pathname !== "/editor";
+  const tabs = useMemo(() => bottomNavFor(groups), [groups]);
+  const tabIndex = showBottomNav ? tabs.findIndex((t) => t.to === location.pathname) : -1;
+  const swipe = useSwipeTabs({
+    count: tabs.length, index: tabIndex, moreOpen: open, path: location.pathname,
+    onGo: (i) => navigate(tabs[i].to), onMore: () => setOpen(true),
+  });
   const dark = resolveMode(appearance.mode) === "dark";
 
   // Ctrl+K / Cmd+K opens search from anywhere in the dashboard.
@@ -432,7 +440,9 @@ export default function AppShell() {
             <AlertsMenu business={business} ordering={ordering} canCheck={canCheck === true} count={newOrders + newPayments + newEnquiries + newBookings} tone="light" />
           </div>
         </header>
-        <div className="app-content">
+        {/* On a tab's page, sideways fingers belong to the swipe; scrolling and zooming stay with the browser. */}
+        <div ref={swipe.areaRef} className={"app-content" + (tabIndex >= 0 ? " swipe-area" : "")}>
+          <div ref={swipe.pageRef}>
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 10 }}
@@ -446,6 +456,8 @@ export default function AppShell() {
               </Suspense>
             </PageGuard>
           </motion.div>
+          </div>
+          {swipe.next !== null && tabs[swipe.next] && <IncomingTab item={tabs[swipe.next]} x={swipe.x} side={swipe.next > tabIndex ? 1 : -1} />}
         </div>
       </div>
 
@@ -454,7 +466,8 @@ export default function AppShell() {
           aria-label="Quick"
           className="light-zone glass-dark fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/10 pb-[env(safe-area-inset-bottom)] text-sage-200 lg:hidden"
         >
-          {bottomNavFor(groups).map((item) => {
+          {(tabIndex >= 0 || open) && <TabMarker marker={swipe.marker} columns={5} />}
+          {tabs.map((item) => {
             const Icon = item.icon;
             const count = item.badge ? badges[item.badge] || 0 : 0;
             return (

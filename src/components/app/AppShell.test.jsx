@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useOutletContext } from "react-router-dom";
 
 const shop = { role: "owner", businesses: { id: "shop", name: "Sita Shop", slug: "sita", business_type: "retail shop" } };
@@ -98,5 +98,48 @@ describe("AppShell with several businesses", () => {
     localStorage.setItem("nirmaan.workspace", JSON.stringify({ who: "someone-else", rows: [shop] }));
     open();
     expect(screen.getByText("loading")).toBeTruthy();
+  });
+});
+
+describe("swiping between the bottom tabs", () => {
+  beforeEach(() => { rows = [shop]; window.innerWidth = 400; });
+  const here = () => screen.getByRole("navigation", { name: "Quick" }).querySelector('[aria-current="page"]')?.textContent;
+  async function swipe(/** @type {number} */ from, /** @type {number} */ to) {
+    const page = await screen.findByText("open: Sita Shop as owner");
+    const at = (/** @type {number} */ clientX) => ({ touches: [{ clientX, clientY: 300 }] });
+    fireEvent.touchStart(page, at(from));
+    fireEvent.touchMove(page, at((from + to) / 2));
+    fireEvent.touchMove(page, at(to));
+    const panel = screen.queryByTestId("incoming-tab")?.textContent;
+    await act(async () => { fireEvent.touchEnd(page, { touches: [] }); });
+    return panel;
+  }
+  it("goes to the next tab and back", async () => {
+    open("/orders");
+    expect(await swipe(350, 60)).toBe("Payments");
+    await waitFor(() => expect(here()).toBe("Payments"));
+    expect(screen.queryByTestId("incoming-tab")).toBeNull();
+    expect(await swipe(60, 350)).toBe("Orders");
+    await waitFor(() => expect(here()).toBe("Orders"));
+  });
+  it("opens More after the last tab, and stays put before the first", async () => {
+    open("/enquiries");
+    expect(await swipe(350, 60)).toBeUndefined();
+    await screen.findByLabelText("Close menu");
+    expect(here()).toBe("Enquiries");
+    cleanup();
+    open("/dashboard");
+    await swipe(60, 350);
+    expect(here()).toBe("Overview");
+  });
+  it("does nothing on a page that is not a tab, or on a wide screen", async () => {
+    open("/settings");
+    expect(await swipe(350, 60)).toBeUndefined();
+    expect(here()).toBeUndefined();
+    cleanup();
+    window.innerWidth = 1280;
+    open("/orders");
+    expect(await swipe(350, 60)).toBeUndefined();
+    expect(here()).toBe("Orders");
   });
 });
