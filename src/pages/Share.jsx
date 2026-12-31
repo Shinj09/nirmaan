@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import QRCode from "qrcode";
 import { hasModule } from "../platform/registry.js";
 import { supabase } from "../lib/supabase.js";
 
 export default function Share() {
-  const { business, ready } = useOutletContext();
+  const { business, ready } = useShell();
   const [hasSite, setHasSite] = useState(false);
   const [published, setPublished] = useState(false);
   const [qr, setQr] = useState("");

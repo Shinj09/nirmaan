@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { ArrowLeft, Pencil, Plus, Printer, Search, Trash2, Wallet, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { localDay } from "../lib/people.js";
@@ -30,7 +31,7 @@ const inlineField = fieldClass.replace("w-full ", "");
 const secondary = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium ring-1 ring-sage-300 hover:bg-sage-100";
 
 export default function Fees() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const allowed = Boolean(business && isAdmin && hasModule(business, "school.fees"));
   const [params, setParams] = useSearchParams();

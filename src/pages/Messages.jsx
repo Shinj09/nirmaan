@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { BookOpen, ChevronLeft, Coffee, MessageCircle, Plus, Search, UserRound, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { badgeText, chatError, inboxSections } from "../lib/chat.js";
@@ -104,7 +105,7 @@ function ParentPicker({ business, onOpen, onClose }) {
 }
 
 export default function Messages() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const [params, setParams] = useSearchParams();
   const openId = params.get("t") || "";

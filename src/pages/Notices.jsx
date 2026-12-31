@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { AnimatePresence, motion } from "motion/react";
 import { Megaphone, Pin, Plus, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -89,7 +90,7 @@ function NoticeForm({ business, notice, isAdmin, myClasses, onSaved, onClose }) 
 }
 
 export default function Notices() {
-  const { business, role } = useOutletContext();
+  const { business, role } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const school = useSchool(business);
   const today = localDay();

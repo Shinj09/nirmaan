@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { Minus, Plus, Search, X } from "lucide-react";
 import { hasModule } from "../platform/registry.js";
 import { supabase } from "../lib/supabase.js";
@@ -96,7 +96,7 @@ function NewSale({ business, items, onSaved }) {
 }
 
 export default function Sales() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const allowed = Boolean(business && hasModule(business, "core.customers"));
   const booking = Boolean(business && hasModule(business, "service.bookings"));
   const isAdmin = role === "owner" || role === "admin";

@@ -1,6 +1,7 @@
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { Check, ChevronLeft, ChevronRight, MessageCircle, Phone, Plus, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { phoneLinks } from "../lib/admissions.js";
@@ -21,7 +22,7 @@ const secondary = "inline-flex min-h-11 items-center justify-center gap-1.5 roun
 const recount = () => window.dispatchEvent(new Event("nirmaan:recount"));
 
 export default function Bookings() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   const allowed = Boolean(business && hasModule(business, "service.bookings"));
   const isAdmin = role === "owner" || role === "admin";
   const [params, setParams] = useSearchParams();

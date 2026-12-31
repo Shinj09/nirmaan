@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useOutletContext } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import { useShell } from "../../contexts/ShellContext.js";
 
 const shop = { role: "owner", businesses: { id: "shop", name: "Sita Shop", slug: "sita", business_type: "retail shop" } };
 const school = { role: "staff", businesses: { id: "school", name: "Hill School", slug: "hill", business_type: "school" } };
 let rows = [shop, school];
 let offline = false;
-vi.mock("../../pageCode.js", () => ({ warmPages: () => () => {} }));
+vi.mock("../../pageCode.js", () => ({ warmPages: () => () => {}, savesData: () => false, pageCode: { "/payments": async () => ({}), "/enquiries": async () => ({}) } }));
 
 vi.mock("../../contexts/AuthContext.jsx", () => ({ useAuth: () => ({ user: { id: "me", email: "me@test.invalid" }, signOut: vi.fn() }) }));
 vi.mock("./AlertsMenu.jsx", () => ({ default: () => null }));
@@ -23,7 +25,7 @@ vi.mock("../../lib/supabase.js", () => {
 const { default: AppShell } = await import("./AppShell.jsx");
 
 function Page() {
-  const { business, role, ready } = useOutletContext();
+  const { business, role, ready } = useShell();
   return <p>{ready ? `open: ${business?.name ?? "none"} as ${role}` : "loading"}</p>;
 }
 function open(address = "/dashboard") {
@@ -101,44 +103,79 @@ describe("AppShell with several businesses", () => {
   });
 });
 
-describe("swiping between the bottom tabs", () => {
-  beforeEach(() => { rows = [shop]; window.innerWidth = 400; });
-  const here = () => screen.getByRole("navigation", { name: "Quick" }).querySelector('[aria-current="page"]')?.textContent;
+const life = /** @type {string[]} */ ([]);
+function Tab({ name }) {
+  const { business, shown } = useShell();
+  const [count, setCount] = useState(0);
+  useEffect(() => { life.push("start " + name); return () => { life.push("stop " + name); }; }, [name]);
+  return <div data-testid={name}><button onClick={() => setCount(count + 1)}>{`${name} ${count} ${business?.name ?? ""} ${shown ? "shown" : "waiting"}`}</button><Link to="/settings">leave</Link></div>;
+}
+const pages = Object.fromEntries(["dashboard", "orders", "payments", "enquiries"].map((name) => ["/" + name, <Tab key={name} name={name} />]));
+function openTabs(/** @type {string} */ address) {
+  window.history.replaceState(null, "", address);
+  render(<MemoryRouter initialEntries={[address]}><Routes><Route element={<AppShell pages={pages} />}><Route path="*" element={<Page />} /></Route></Routes></MemoryRouter>);
+}
+
+describe("the bottom tabs on a phone", () => {
+  beforeEach(() => { rows = [shop]; window.innerWidth = 400; life.length = 0; });
+  const bar = () => screen.getByRole("navigation", { name: "Quick" });
+  const here = () => bar().querySelector('[aria-current="page"]')?.textContent;
+  const now = () => document.querySelector('[data-page="now"] button')?.textContent;
   async function swipe(/** @type {number} */ from, /** @type {number} */ to) {
-    const page = await screen.findByText("open: Sita Shop as owner");
+    await waitFor(() => expect(document.body.textContent).toContain("Sita Shop"));
+    const page = /** @type {Element} */ (document.querySelector('[data-page="now"] button') ?? screen.getByText(/^open: Sita Shop/));
     const at = (/** @type {number} */ clientX) => ({ touches: [{ clientX, clientY: 300 }] });
     fireEvent.touchStart(page, at(from));
+    fireEvent.touchMove(page, at(from + Math.sign(to - from) * 20));
     fireEvent.touchMove(page, at((from + to) / 2));
     fireEvent.touchMove(page, at(to));
-    const panel = screen.queryByTestId("incoming-tab")?.textContent;
+    const incoming = document.querySelector('[data-page="in"] button')?.textContent;
     await act(async () => { fireEvent.touchEnd(page, { touches: [] }); });
-    return panel;
+    return incoming;
   }
-  it("goes to the next tab and back", async () => {
-    open("/orders");
-    expect(await swipe(350, 60)).toBe("Payments");
+  it("slides in the real next page, and goes back", async () => {
+    openTabs("/orders");
+    expect(await swipe(350, 60)).toBe("payments 0 Sita Shop waiting");
     await waitFor(() => expect(here()).toBe("Payments"));
-    expect(screen.queryByTestId("incoming-tab")).toBeNull();
-    expect(await swipe(60, 350)).toBe("Orders");
+    expect(now()).toBe("payments 0 Sita Shop shown");
+    expect(document.querySelector('[data-page="in"]')).toBeNull();
+    expect(/** @type {HTMLElement} */ (document.querySelector('[data-page="now"]')).style.transform).toBe("");
+    expect(await swipe(60, 350)).toBe("orders 0 Sita Shop waiting");
     await waitFor(() => expect(here()).toBe("Orders"));
   });
+  it("keeps a page as it was left, but paused", async () => {
+    openTabs("/orders");
+    fireEvent.click(await screen.findByText("orders 0 Sita Shop shown"));
+    fireEvent.click(/** @type {Element} */ (bar().querySelector('[href="/payments"]')));
+    await waitFor(() => expect(now()).toBe("payments 0 Sita Shop shown"));
+    await waitFor(() => expect(life).toContain("stop orders"));
+    fireEvent.click(/** @type {Element} */ (bar().querySelector('[href="/orders"]')));
+    await waitFor(() => expect(now()).toBe("orders 1 Sita Shop shown"));
+    expect(life.at(-1)).toBe("start orders");
+  });
+  it("prepares the other tabs while it is quiet", async () => {
+    openTabs("/orders");
+    await waitFor(() => expect(life).toContain("start payments"), { timeout: 3000 });
+    expect(here()).toBe("Orders");
+    expect(screen.getByTestId("payments").closest("[data-page]")?.className).toBe("hidden");
+  });
   it("opens More after the last tab, and stays put before the first", async () => {
-    open("/enquiries");
+    openTabs("/enquiries");
     expect(await swipe(350, 60)).toBeUndefined();
     await screen.findByLabelText("Close menu");
     expect(here()).toBe("Enquiries");
     cleanup();
-    open("/dashboard");
+    openTabs("/dashboard");
     await swipe(60, 350);
     expect(here()).toBe("Overview");
   });
   it("does nothing on a page that is not a tab, or on a wide screen", async () => {
-    open("/settings");
+    openTabs("/settings");
     expect(await swipe(350, 60)).toBeUndefined();
     expect(here()).toBeUndefined();
     cleanup();
     window.innerWidth = 1280;
-    open("/orders");
+    openTabs("/orders");
     expect(await swipe(350, 60)).toBeUndefined();
     expect(here()).toBe("Orders");
   });

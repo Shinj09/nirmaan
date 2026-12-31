@@ -27,14 +27,19 @@ export const pageCode = {
   "/admissions": () => import("./pages/Admissions.jsx"),
 };
 
+/** True when the phone saves data or the connection is very slow: then nothing is prepared ahead. */
+export function savesData() {
+  const net = /** @type {any} */ (navigator).connection;
+  return Boolean(net?.saveData || /2g/.test(net?.effectiveType ?? ""));
+}
+
 /**
  * Download the pages in this person's menu while the dashboard is quiet, one at a time, so a tap opens them at once.
  * Skipped when the phone saves data or the connection is very slow. Returns a function that stops it.
  * @param {string[]} paths
  */
 export function warmPages(paths, code = /** @type {Record<string, () => Promise<any>>} */ (pageCode)) {
-  const net = /** @type {any} */ (navigator).connection;
-  if (net?.saveData || /2g/.test(net?.effectiveType ?? "")) return () => {};
+  if (savesData()) return () => {};
   let stopped = false;
   const timer = setTimeout(async () => {
     for (const path of paths) {

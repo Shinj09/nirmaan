@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { AnimatePresence, motion } from "motion/react";
 import { Camera, FileText, Sparkles, UtensilsCrossed, Check, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -163,7 +164,7 @@ function MenuTab({ business }) {
 }
 
 export default function AiBuilder() {
-  const { business, ready } = useOutletContext();
+  const { business, ready } = useShell();
   const [tab, setTab] = useState("build");
   const [language, setLanguage] = useState("en");
   const [existing, setExisting] = useState(null);

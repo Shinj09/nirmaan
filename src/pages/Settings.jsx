@@ -1,7 +1,8 @@
 import { hasModule } from "../platform/registry.js";
 import { typeChoices } from "../templates/industries.js";
 import { useEffect, useRef, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useShell } from "../contexts/ShellContext.js";
 import { motion } from "motion/react";
 import { supabase } from "../lib/supabase.js";
 import { buildSiteFromProfile } from "../templates/buildSiteFromProfile.js";
@@ -21,7 +22,7 @@ const input = "w-full rounded-xl border border-sage-300 bg-cream px-4 py-2.5 tex
 
 
 export default function Settings() {
-  const { business, role, ready, refreshBusiness } = useOutletContext();
+  const { business, role, ready, refreshBusiness } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const [form, setForm] = useState({ name: "", business_type: "other", description: "", location: "", phone: "" });
   const shownProfile = useRef("");
