@@ -2,6 +2,7 @@ import { hasModule } from "../platform/registry.js";
 import CreateBusiness from "../components/onboarding/CreateBusiness.jsx";
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { unlessSame } from "../lib/same.js";
 import { useShell } from "../contexts/ShellContext.js";
 import { motion } from "motion/react";
 import {
@@ -104,7 +105,7 @@ export default function Dashboard() {
         ordering && role === "owner" ? supabase.from("payment_settings").select("business_id").eq("business_id", business.id).maybeSingle() : { data: null },
       ]);
       if (cancelled) return;
-      setStats({
+      setStats(unlessSame({
         orders: ordersRes.data || [],
         menuCount: productsRes.count || 0,
         website: siteRes.data || null,
@@ -112,7 +113,7 @@ export default function Dashboard() {
         unpaid: unpaidRes.count || 0,
         bookingOpen: Boolean(openRes.data?.is_open),
         payChosen: Boolean(payRes.error || payRes.data), // no reminder when it could not be read
-      });
+      }));
     }
     load();
     return () => {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
-import { useShell } from "../../contexts/ShellContext.js";
+import { useShell, useShown } from "../../contexts/ShellContext.js";
 
 const shop = { role: "owner", businesses: { id: "shop", name: "Sita Shop", slug: "sita", business_type: "retail shop" } };
 const school = { role: "staff", businesses: { id: "school", name: "Hill School", slug: "hill", business_type: "school" } };
@@ -105,7 +105,8 @@ describe("AppShell with several businesses", () => {
 
 const life = /** @type {string[]} */ ([]);
 function Tab({ name }) {
-  const { business, shown } = useShell();
+  const { business } = useShell();
+  const shown = useShown();
   const [count, setCount] = useState(0);
   useEffect(() => { life.push("start " + name); return () => { life.push("stop " + name); }; }, [name]);
   return <div data-testid={name}><button onClick={() => setCount(count + 1)}>{`${name} ${count} ${business?.name ?? ""} ${shown ? "shown" : "waiting"}`}</button><Link to="/settings">leave</Link></div>;
@@ -130,6 +131,8 @@ describe("the bottom tabs on a phone", () => {
     fireEvent.touchMove(page, at((from + to) / 2));
     fireEvent.touchMove(page, at(to));
     const incoming = document.querySelector('[data-page="in"] button')?.textContent;
+    // The glass stands where the two pages meet, and only while they do.
+    expect(Boolean(document.querySelector("[data-seam]"))).toBe(incoming !== undefined);
     await act(async () => { fireEvent.touchEnd(page, { touches: [] }); });
     return incoming;
   }
@@ -139,6 +142,7 @@ describe("the bottom tabs on a phone", () => {
     await waitFor(() => expect(here()).toBe("Payments"));
     expect(now()).toBe("payments 0 Sita Shop shown");
     expect(document.querySelector('[data-page="in"]')).toBeNull();
+    expect(document.querySelector("[data-seam]")).toBeNull();
     expect(/** @type {HTMLElement} */ (document.querySelector('[data-page="now"]')).style.transform).toBe("");
     expect(await swipe(60, 350)).toBe("orders 0 Sita Shop waiting");
     await waitFor(() => expect(here()).toBe("Orders"));

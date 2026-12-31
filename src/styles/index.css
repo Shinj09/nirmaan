@@ -55,6 +55,36 @@
   .swipe-area { touch-action: pan-y pinch-zoom; overflow-x: clip; min-height: calc(100dvh - 4rem - var(--shell-bottom)); }
 }
 
+/* Cards on a tab's page have only a soft, still background behind them: blurring that looks the same, but costs every frame. */
+@media (max-width: 1023.98px) {
+  .swipe-area > [data-page] :is(.glass, .glass-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Where two pages meet during a swipe: a narrow strip of real glass. Narrow, because blurring costs per pixel. */
+.glass-seam {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  top: 4rem;
+  bottom: var(--shell-bottom);
+  width: 3.5rem;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12) 30%, rgb(255 255 255 / 0.08) 70%, rgb(255 255 255 / 0.4));
+  -webkit-backdrop-filter: blur(10px) saturate(170%);
+  backdrop-filter: blur(10px) saturate(170%);
+  border-inline: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow: 0 0 28px rgb(20 30 50 / 0.16);
+}
+:root[data-mode="dark"] .glass-seam {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 30%, rgb(255 255 255 / 0.03) 70%, rgb(255 255 255 / 0.12));
+  border-color: rgb(255 255 255 / 0.22);
+  box-shadow: 0 0 28px rgb(0 0 0 / 0.5);
+}
+/* Shown with every look, also when the cards are solid. */
+@media (prefers-reduced-transparency: reduce) { .glass-seam { display: none; } }
+/* Long lists: cards below the screen are not laid out or drawn until they come near. */
+.lazy-draw { content-visibility: auto; contain-intrinsic-size: auto 16rem; }
+
 /* ---------- Customise: text size, density, motion ---------- */
 /* Large text scales everything measured in rem (text, spacing, buttons) by one step. */
 :root[data-text="large"] { font-size: 112.5%; }
@@ -459,7 +489,11 @@ body {
 @keyframes monkey-prop { from { transform: translateY(14px); opacity: 0; } }
 
 /* ---------- The floating AI button: the monkey on a light disc, with a ring of light ---------- */
+/* The colours turn as a finished picture (the graphics chip does that), instead of being painted again 60 times a second. */
+@keyframes fab-turn { to { transform: rotate(360deg); } }
 .fab-orb {
+  border-radius: 9999px;
+  box-shadow: 0 6px 16px rgb(15 15 30 / 0.35);
   position: relative;
   display: block;
   height: 100%;
@@ -471,17 +505,16 @@ body {
 }
 .fab-halo {
   inset: -30%;
-  background: conic-gradient(from var(--ai-angle), #5ac8fa, #7d7aff, #c86bfa, #ff6b9a, #ffb35c, #5ac8fa);
+  background: conic-gradient(#5ac8fa, #7d7aff, #c86bfa, #ff6b9a, #ffb35c, #5ac8fa);
   filter: blur(14px);
   opacity: 0.25;
   transition: opacity 0.4s ease;
-  animation: ai-spin 6s linear infinite;
+  animation: fab-turn 6s linear infinite;
 }
 .fab-ring {
   inset: 0;
-  background: conic-gradient(from var(--ai-angle), #5ac8fa, #7d7aff, #c86bfa, #ff6b9a, #ffb35c, #5ac8fa);
-  animation: ai-spin 6s linear infinite;
-  box-shadow: 0 6px 16px rgb(15 15 30 / 0.35);
+  background: conic-gradient(#5ac8fa, #7d7aff, #c86bfa, #ff6b9a, #ffb35c, #5ac8fa);
+  animation: fab-turn 6s linear infinite;
 }
 .fab-core {
   inset: 3px;
@@ -493,6 +526,17 @@ body {
   height: 78%;
   width: 78%;
 }
+/* The whole monkey bobs as one picture. Its face only moves for a moment, when data-act changes (FloatingAiButton). */
+.fab-orb > .monkey { animation: monkey-bob 4s ease-in-out infinite; }
+.fab-orb .monkey[data-mood="idle"] :is(.monkey-head, .monkey-eyes, .monkey-ear, .monkey-smile, .monkey-grin) { animation: none; }
+.fab-orb[data-act^="blink"] .monkey[data-mood="idle"] .monkey-eyes { animation: monkey-blink-once 0.35s; }
+.fab-orb[data-act^="ear"] .monkey[data-mood="idle"] .monkey-ear { animation: monkey-ear-once 0.8s ease-in-out; }
+.fab-orb[data-act^="grin"] .monkey[data-mood="idle"] .monkey-smile { animation: monkey-smile-once 1.8s; }
+.fab-orb[data-act^="grin"] .monkey[data-mood="idle"] .monkey-grin { animation: monkey-grin-once 1.8s; }
+@keyframes monkey-blink-once { 50% { transform: scaleY(0.08); } }
+@keyframes monkey-ear-once { 33% { transform: rotate(-9deg); } 66% { transform: rotate(6deg); } }
+@keyframes monkey-smile-once { 15%, 85% { opacity: 0; } }
+@keyframes monkey-grin-once { 15%, 85% { opacity: 1; } }
 .fab-orb[data-awake="true"] .fab-halo {
   opacity: 0.6;
 }
@@ -504,7 +548,7 @@ body {
   animation-duration: 1.6s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fab-halo, .fab-ring { animation: none; }
+  .fab-halo, .fab-ring, .fab-orb > .monkey { animation: none; }
 }
 
 /* A jump to a section stops below the website's header, which holds the search bar and stays on screen. */

@@ -7,15 +7,14 @@ const SPRING = { type: /** @type {const} */ ("spring"), stiffness: 700, damping:
 
 /**
  * Swiping sideways moves between the phone's bottom tabs, and past the last one to "More".
- * The page follows the finger, and so does the marker above the tabs.
- * @param {{ paths: string[], index: number, moreOpen: boolean, path: string, onGo: (index: number) => void, onMore: () => void }} options index is -1 on a page that is not a tab
+ * The page follows the finger, and so do the marker above the tabs and the strip of glass where two pages meet.
+ * @param {{ paths: string[], index: number, marker: any, moreOpen: boolean, path: string, onGo: (index: number) => void, onMore: () => void }} options index is -1 on a page that is not a tab
  */
-export function useSwipeTabs({ paths, index, moreOpen, path, onGo, onMore }) {
+export function useSwipeTabs({ paths, index, marker, moreOpen, path, onGo, onMore }) {
   const count = paths.length;
   const areaRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const scrolls = useRef(/** @type {Record<string, number>} */ ({})); // how far down each tab was left
   const x = useMotionValue(0);
-  const marker = useMotionValue(Math.max(0, index)); // in tabs: 1.5 is halfway between the second and third
   const [next, setNext] = useState(/** @type {number | null} */ (null)); // the tab that is sliding in
   const { appearance } = useAppearance();
   const still = useReducedMotion() === true || appearance.motion === "reduced";
@@ -23,30 +22,44 @@ export function useSwipeTabs({ paths, index, moreOpen, path, onGo, onMore }) {
   const latest = useRef(/** @type {any} */ (null));
   latest.current = { count, paths, index, at, still, onGo, onMore };
 
+  // Looked up once per change instead of on every frame.
+  const parts = useRef(/** @type {{ now: HTMLElement | null, in: HTMLElement | null, seam: HTMLElement | null, side: number }} */ ({ now: null, in: null, seam: null, side: 1 }));
   // Written by hand, so that nothing is left on the pages at rest: any transform there would trap their dialogs.
-  const place = useCallback(() => {
-    const v = x.get();
-    for (const el of /** @type {NodeListOf<HTMLElement>} */ (areaRef.current?.querySelectorAll(":scope > [data-page]") ?? [])) {
-      const incoming = el.dataset.page === "in";
-      const moves = el.dataset.page !== "off" && (v !== 0 || incoming);
-      const from = incoming ? Number(el.dataset.side) * window.innerWidth : 0;
-      el.style.transform = moves ? `translate3d(${v + from}px, 0, 0)` : "";
-      el.style.willChange = moves ? "transform" : "";
-      if (!incoming) el.style.top = "";
+  const place = useCallback((/** @type {number} */ v) => {
+    const { now, in: incoming, seam, side } = parts.current;
+    const width = window.innerWidth;
+    const from = side * width;
+    if (now) now.style.transform = v || incoming ? `translate3d(${v}px, 0, 0)` : "";
+    if (incoming) incoming.style.transform = `translate3d(${v + from}px, 0, 0)`;
+    if (seam) {
+      const edge = side > 0 ? v + width : v;
+      seam.style.transform = `translate3d(${edge}px, 0, 0) translateX(-50%)`;
+      // It fades at the sides of the screen, so it never pops in or out.
+      seam.style.opacity = String(Math.min(1, Math.min(edge, width - edge) / 48));
     }
-  }, [x]);
+  }, []);
   useEffect(() => x.on("change", place), [x, place]);
+  const find = useCallback(() => {
+    const area = areaRef.current;
+    const one = (/** @type {string} */ s) => /** @type {HTMLElement | null} */ (area?.querySelector(":scope > " + s) ?? null);
+    const before = parts.current;
+    parts.current = { ...before, now: one('[data-page="now"]'), in: one('[data-page="in"]'), seam: one("[data-seam]") };
+    const { now, in: incoming } = parts.current;
+    for (const el of [before.now, before.in]) if (el && el !== incoming) Object.assign(el.style, { transform: "", willChange: "", top: "" });
+    for (const el of [now, incoming]) if (el && incoming) el.style.willChange = "transform";
+  }, []);
 
   // The next page waits beside this one, at the height where the person left it.
   useLayoutEffect(() => {
-    const el = /** @type {HTMLElement | null} */ (areaRef.current?.querySelector(':scope > [data-page="in"]') ?? null);
+    find();
+    const el = parts.current.in;
     if (el && next !== null) {
       const { index: here, paths } = latest.current;
-      el.dataset.side = next > here ? "1" : "-1";
+      parts.current.side = next > here ? 1 : -1;
       el.style.top = window.scrollY - (scrolls.current[paths[next]] ?? 0) + "px";
     }
-    place();
-  }, [next, place]);
+    place(x.get());
+  }, [next, place, find, x]);
 
   useEffect(() => {
     if (at < 0) return;
@@ -60,14 +73,16 @@ export function useSwipeTabs({ paths, index, moreOpen, path, onGo, onMore }) {
     x.stop();
     x.set(0);
     setNext(null);
-    place();
+    parts.current.in = null;
+    find();
+    place(0);
     if (first.current) first.current = false;
     else if (latest.current.index >= 0) window.scrollTo?.(0, scrolls.current[path] ?? 0);
     if (latest.current.index < 0) return;
     const remember = () => { scrolls.current[path] = window.scrollY; };
     window.addEventListener("scroll", remember, { passive: true });
     return () => window.removeEventListener("scroll", remember);
-  }, [path, x, place]);
+  }, [path, x, place, find]);
 
   useEffect(() => {
     const area = areaRef.current;
@@ -156,5 +171,5 @@ export function useSwipeTabs({ paths, index, moreOpen, path, onGo, onMore }) {
     };
   }, [index, path, marker, x]);
 
-  return { areaRef, marker, next };
+  return { areaRef, next };
 }
