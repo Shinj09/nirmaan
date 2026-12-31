@@ -68,8 +68,9 @@ function renderMenu(role = "owner") {
   );
 }
 
-const rowOf = (name) => screen.getByText(name).closest("div.border");
+const rowOf = (name) => screen.getByText(name).closest("div.rounded-2xl");
 // Labels also hold their hint text, so match the start of the label only.
+const openForm = () => fireEvent.click(screen.getByRole("button", { name: /^Add / }));
 const field = (start) => screen.getByLabelText(new RegExp("^" + start.replace(/[.()]/g, (c) => "\\" + c)));
 
 let blobs = 0;
@@ -109,6 +110,7 @@ describe("Menu page", () => {
   it("refuses a was-price that is not above the price, and saves nothing", async () => {
     renderMenu();
     await screen.findByText("Test Momo");
+    openForm();
     fireEvent.change(field("Name"), { target: { value: "Test Tea" } });
     fireEvent.change(field("Price in Rs."), { target: { value: "200" } });
     fireEvent.change(field("Was-price"), { target: { value: "150" } });
@@ -123,6 +125,7 @@ describe("Menu page", () => {
       .mockResolvedValueOnce({ url: STORE + "two.webp" });
     renderMenu();
     await screen.findByText("Test Momo");
+    openForm();
     fireEvent.change(field("Name"), { target: { value: "Test Kurta" } });
     fireEvent.change(field("Price in Rs."), { target: { value: "1999" } });
     fireEvent.change(field("Was-price"), { target: { value: "2499" } });
@@ -172,6 +175,7 @@ describe("Menu page", () => {
   it("keeps a new item hidden until its sizes and pieces are saved", async () => {
     renderMenu();
     await screen.findByText("Test Momo");
+    openForm();
     fireEvent.change(field("Name"), { target: { value: "Kurta" } });
     fireEvent.change(field("Price in Rs."), { target: { value: "2000" } });
     fireEvent.change(screen.getByLabelText("Sizes"), { target: { value: "M, L" } });
@@ -194,6 +198,7 @@ describe("Menu page", () => {
     fake.images.uploadBusinessImage.mockResolvedValueOnce({ url: STORE + "new.webp" });
     renderMenu();
     await screen.findByText("Test Momo");
+    openForm();
     fireEvent.change(field("Name"), { target: { value: "Test Tea" } });
     fireEvent.change(field("Price in Rs."), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Add photos"), { target: { files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] } });

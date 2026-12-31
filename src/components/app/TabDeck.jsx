@@ -3,12 +3,12 @@ import { pageCode, savesData } from "../../pageCode.js";
 import { localDay } from "../../lib/people.js";
 import { ShellContext, ShownContext } from "../../contexts/ShellContext.js";
 import PageGuard from "../common/PageGuard.jsx";
-import PageLoading from "../common/PageLoading.jsx";
+import { PageSkeleton } from "../ui/Skeleton.jsx";
 
 const SETTLE_MS = 3000; // how long a page may load its data before it is paused
 
 const Page = memo(function Page({ element }) {
-  return <PageGuard><Suspense fallback={<PageLoading />}>{element}</Suspense></PageGuard>;
+  return <PageGuard><Suspense fallback={<PageSkeleton />}>{element}</Suspense></PageGuard>;
 });
 
 /**

@@ -1,3 +1,5 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton, PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -74,7 +76,7 @@ export default function Bookings() {
     return () => clearInterval(timer);
   }, [loadBookings]);
 
-  if (!ready) return <p className="p-6 text-sm text-slate-500">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!allowed) return <div className="mx-auto max-w-3xl p-6"><p className="glass rounded-2xl p-8 text-center text-sm text-slate-600">Booking is for beauty salons.</p></div>;
 
   const changed = (b = null) => {
@@ -95,18 +97,15 @@ export default function Bookings() {
   const card = (b) => <BookingCard key={b.id} booking={b} salon={business.name} people={people} who={nameOf(b.person_id)} isAdmin={isAdmin} remind={toRemind.includes(b)} onReload={loadBookings} onChanged={changed} />;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 p-6 pb-28">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Bookings</h1>
-          <p className="text-sm text-slate-600">Customers ask for a time on your website. You confirm it. All times are Nepal time.</p>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="Bookings"
+          text={<>Customers ask for a time on your website. You confirm it. All times are Nepal time.</>}>
         {isAdmin && (
           <button type="button" className={secondary} onClick={() => setParams(setupOpen ? {} : { view: "setup" })}>
             {setupOpen ? "Back to bookings" : "Booking setup"}
           </button>
         )}
-      </header>
+      </PageHeader>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       {setupOpen ? (
@@ -157,7 +156,7 @@ export default function Bookings() {
                 <strong>{reminded} of {toRemind.length} reminded.</strong> Tap &quot;Remind on WhatsApp&quot; on each booking, then press send in WhatsApp.
               </p>
             )}
-            {bookings === null && !error && <p className="text-sm text-slate-500">Loading...</p>}
+            {bookings === null && !error && <ListSkeleton />}
             {bookings?.length === 0 && <p className="glass rounded-2xl p-5 text-sm text-slate-600">No bookings on this day.</p>}
             {bookings?.length > 0 && <ul className="space-y-3">{bookings.map(card)}</ul>}
           </section>

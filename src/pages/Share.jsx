@@ -1,3 +1,5 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useShell } from "../contexts/ShellContext.js";
@@ -50,7 +52,7 @@ export default function Share() {
     }
   }
 
-  if (loading) return <p className="p-6">Loading...</p>;
+  if (loading) return <PageSkeleton />;
 
   if (!business) {
     return (
@@ -66,27 +68,24 @@ export default function Share() {
     "https://wa.me/?text=" + encodeURIComponent(business.name + (ordering ? " - order online: " : ": ") + link);
 
   return (
-    <main className="min-h-screen bg-slate-50 p-6">
+    <main className="min-h-screen bg-slate-50 px-4 py-5 sm:p-6">
       <div className="max-w-3xl mx-auto space-y-6">
-        <header className="flex items-center justify-between print:hidden">
-          <h1 className="text-2xl font-bold">Share your website</h1>
-          <Link to="/dashboard" className="text-sm underline">&larr; Dashboard</Link>
-        </header>
+        <PageHeader title="Share your website" className="print:hidden" />
 
         <div className="space-y-3 print:hidden">
           {onLocalhost && (
-            <p className="text-sm bg-amber-50 border border-amber-300 rounded-md p-3">
+            <p className="text-sm bg-amber-50 border border-amber-300 rounded-2xl p-4">
               You are on your laptop test address, so this link and QR code will not work for customers. Open this page
               from your live website address to get the real ones.
             </p>
           )}
           {!hasSite && (
-            <p className="text-sm bg-amber-50 border border-amber-300 rounded-md p-3">
+            <p className="text-sm bg-amber-50 border border-amber-300 rounded-2xl p-4">
               You do not have a website yet. Create it on the <Link to="/dashboard" className="underline">dashboard</Link> first.
             </p>
           )}
           {hasSite && !published && (
-            <p className="text-sm bg-amber-50 border border-amber-300 rounded-md p-3">
+            <p className="text-sm bg-amber-50 border border-amber-300 rounded-2xl p-4">
               Your website is not published yet, so customers will see a &quot;not found&quot; page. Publish it on the{" "}
               <Link to="/dashboard" className="underline">dashboard</Link> before you share the link.
             </p>
@@ -96,11 +95,11 @@ export default function Share() {
             <h2 className="font-semibold">Your link</h2>
             <p className="text-sm break-all rounded-md bg-slate-50 border px-3 py-2">{link}</p>
             <div className="flex flex-wrap gap-3 text-sm">
-              <button onClick={copyLink} className="bg-slate-900 text-white rounded-md px-4 py-2">Copy link</button>
-              <a href={whatsappShare} target="_blank" rel="noreferrer" className="rounded-md px-4 py-2 text-white" style={{ backgroundColor: "#25D366" }}>
+              <button onClick={copyLink} className="bg-slate-900 text-white inline-flex min-h-11 items-center rounded-full px-5 font-medium">Copy link</button>
+              <a href={whatsappShare} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full px-5 font-medium text-white" style={{ backgroundColor: "#25D366" }}>
                 Share on WhatsApp
               </a>
-              <a href={link} target="_blank" rel="noreferrer" className="border rounded-md px-4 py-2">Open my website</a>
+              <a href={link} target="_blank" rel="noreferrer" className="border inline-flex min-h-11 items-center rounded-full px-5 font-medium">Open my website</a>
             </div>
             {copied && <p className="text-sm text-green-700">{copied}</p>}
           </section>
@@ -112,9 +111,9 @@ export default function Share() {
               camera to open your website{ordering ? " and order" : ""}.
             </p>
             <div className="flex flex-wrap gap-3 text-sm">
-              <button onClick={() => window.print()} className="bg-slate-900 text-white rounded-md px-4 py-2">Print poster</button>
+              <button onClick={() => window.print()} className="bg-slate-900 text-white inline-flex min-h-11 items-center rounded-full px-5 font-medium">Print poster</button>
               {qr && (
-                <a href={qr} download={business.slug + "-qr.png"} className="border rounded-md px-4 py-2">Download QR image</a>
+                <a href={qr} download={business.slug + "-qr.png"} className="border inline-flex min-h-11 items-center rounded-full px-5 font-medium">Download QR image</a>
               )}
             </div>
             <p className="text-xs text-slate-500">

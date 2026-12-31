@@ -1,3 +1,10 @@
+import { motion } from "motion/react";
+import { Plus } from "lucide-react";
+import { ENTER } from "../lib/motion.js";
+import { Enter } from "../components/ui/motion.jsx";
+import Button from "../components/ui/Button.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useShell } from "../contexts/ShellContext.js";
@@ -41,12 +48,16 @@ function Field({ label, hint = "", children }) {
   );
 }
 
+const GREY = "text-slate-600 hover:text-slate-900";
+const small = `inline-flex min-h-9 items-center rounded-full px-3 font-medium ${GREY} hover:bg-sage-100`;
+
 export default function Menu() {
   const { business, role, ready } = useShell();
   const canEdit = role === "owner" || role === "admin";
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
+  const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -156,6 +167,7 @@ export default function Menu() {
   }
 
   function cancelEdit() {
+    setAdding(false);
     setEditingId(null);
     setForm(EMPTY);
     clearPhotos();
@@ -252,6 +264,7 @@ export default function Menu() {
     setBusy(false);
 
     setMessage(editingId ? "Item updated." : "Item added.");
+    setAdding(!editingId); // several new ones in a row are common
     setEditingId(null);
     setForm(EMPTY);
     clearPhotos();
@@ -276,7 +289,7 @@ export default function Menu() {
     await loadProducts(business.id);
   }
 
-  if (!ready || (business && loading)) return <p className="p-6">Loading...</p>;
+  if (!ready || (business && loading)) return <PageSkeleton />;
 
   if (!business) {
     return (
@@ -289,29 +302,28 @@ export default function Menu() {
 
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
   const words = itemWords(business.business_type);
+  // The list comes first. The form opens when it is asked for, and by itself while the list is empty.
+  const formOpen = canEdit && (adding || editingId !== null || products.length === 0);
   const soldOut = soldOutLabel(industryOf(business).site);
   const priceNow = Number(form.price);
   const wasNow = Number(form.compareAt);
   const preview = form.compareAt.trim() !== "" && onSale(priceNow, wasNow) ? salePercent(priceNow, wasNow) : null;
 
   return (
-    <main className="min-h-screen bg-slate-50 p-6">
-      <div className="max-w-xl mx-auto space-y-6">
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">{words.heading}</h1>
-          <Link to="/dashboard" className="text-sm underline">&larr; Back to dashboard</Link>
-        </header>
-        <p className="text-sm text-slate-600">
-          Items appear on your public website once it is published. Items marked &ldquo;{soldOut}&rdquo; stay on the website, greyed out, and
-          cannot be ordered. Hidden items do not appear at all. Business: {business.name}
-        </p>
+    <main className="min-h-screen bg-slate-50 px-4 py-5 sm:p-6">
+      <div className="max-w-2xl mx-auto space-y-6">
+        <PageHeader title={words.heading}
+          text={<>They show on your website once it is published. &ldquo;{soldOut}&rdquo; ones stay there in grey, hidden ones do not.</>}>
+          {canEdit && !formOpen && <Button onClick={() => { setMessage(""); setAdding(true); }}><Plus className="h-4 w-4" aria-hidden="true" /> Add {words.noun}</Button>}
+        </PageHeader>
 
         {!canEdit && (
           <p className="rounded-lg border bg-white p-4 text-sm text-slate-700">Only the owner and admins can add or change items.</p>
         )}
 
-        {canEdit && (
-          <form onSubmit={handleSubmit} className="bg-white border rounded-xl p-6 space-y-4">
+        {formOpen && (
+          <motion.form onSubmit={handleSubmit} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={ENTER}
+            className="space-y-4 rounded-2xl border border-sage-200 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-lg font-semibold">{editingId ? "Edit " + words.noun : "Add " + withArticle(words.noun)}</h2>
             <Field label="Name">
               <input className={inputCls} placeholder={"Name (e.g. " + words.name + ")"}
@@ -385,29 +397,29 @@ export default function Menu() {
               <p className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</p>
             )}
             <div className="flex gap-3">
-              <button disabled={busy} className="bg-slate-900 text-white rounded-md px-4 py-2 disabled:opacity-50">
+              <Button type="submit" loading={busy}>
                 {busy ? "Saving..." : editingId ? "Save changes" : "Add " + words.noun}
-              </button>
-              {editingId && (
-                <button type="button" onClick={cancelEdit} className="border rounded-md px-4 py-2">Cancel</button>
+              </Button>
+              {(editingId || products.length > 0) && (
+                <Button variant="secondary" onClick={cancelEdit}>{editingId ? "Cancel" : "Close"}</Button>
               )}
             </div>
-          </form>
+          </motion.form>
         )}
-        {!canEdit && message && <p className="text-sm text-red-600">{message}</p>}
+        {!formOpen && message && <p role="status" className={"text-sm " + (message.startsWith("Error") ? "text-red-600" : "text-green-700")}>{message}</p>}
 
-        <section className="bg-white border rounded-xl p-6 space-y-3">
-          <h2 className="text-lg font-semibold">Your list ({products.length})</h2>
+        <section className="space-y-3">
+          <h2 className="font-semibold">Your list ({products.length})</h2>
           {products.length === 0 && <p className="text-sm text-slate-600">No items yet.{canEdit ? " Add your first one above." : ""}</p>}
-          {products.map((p) => {
+          {products.map((p, i) => {
             const photoCount = productPhotos(p).length;
             const pct = salePercent(p.price, p.compare_at_price);
             return (
-              <div key={p.id} className="border rounded-lg p-3">
+              <Enter i={i} key={p.id} className="rounded-2xl border border-sage-200 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className={"flex gap-3 " + (p.is_available && inStock(p) ? "" : "opacity-60")}>
                   {p.image_url && (
-                    <img src={p.image_url} alt="" className="w-14 h-14 rounded-md object-cover shrink-0" />
+                    <img src={p.image_url} alt="" className="h-16 w-16 rounded-xl object-cover shrink-0" />
                   )}
                   <div>
                     <p className="font-medium">
@@ -431,24 +443,24 @@ export default function Menu() {
                     </div>
                   </div>
                 </div>
-                {canEdit && (
-                  <div className="flex flex-col gap-1 text-sm items-end shrink-0">
-                    <button onClick={() => startEdit(p)} className="underline">Edit</button>
-                    {/* With no pieces left, only a new count can bring it back. */}
-                    {(p.in_stock === false || inStock(p)) && (
-                      <button onClick={() => setFlags(p, { in_stock: p.in_stock === false })} className="underline">
-                        {p.in_stock === false ? "Available again" : "Mark as " + soldOut.toLowerCase()}
-                      </button>
-                    )}
-                    <button onClick={() => setFlags(p, { is_available: !p.is_available })} className="underline">
-                      {p.is_available ? "Hide" : "Show"}
+              </div>
+              {canEdit && (
+                <div className="-mx-2 mt-3 flex flex-wrap border-t border-sage-200 pt-2 text-sm">
+                  <button onClick={() => startEdit(p)} className={small}>Edit</button>
+                  {/* With no pieces left, only a new count can bring it back. */}
+                  {(p.in_stock === false || inStock(p)) && (
+                    <button onClick={() => setFlags(p, { in_stock: p.in_stock === false })} className={small}>
+                      {p.in_stock === false ? "Available again" : "Mark as " + soldOut.toLowerCase()}
                     </button>
-                    <button onClick={() => remove(p)} className="underline text-red-600">Delete</button>
-                  </div>
-                )}
-              </div>
+                  )}
+                  <button onClick={() => setFlags(p, { is_available: !p.is_available })} className={small}>
+                    {p.is_available ? "Hide" : "Show"}
+                  </button>
+                  <button onClick={() => remove(p)} className={small.replace(GREY, "text-red-600")}>Delete</button>
+                </div>
+              )}
               {p.product_variants?.length > 0 && <StockList variants={p.product_variants} onChanged={() => loadProducts(business.id)} />}
-              </div>
+              </Enter>
             );
           })}
         </section>

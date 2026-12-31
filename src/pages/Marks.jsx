@@ -1,3 +1,6 @@
+import Tabs from "../components/ui/Tabs.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -54,19 +57,11 @@ export default function Marks() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-6 pb-28">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Marks</h1>
-          <p className="text-sm text-slate-600">Homework, tests and exams for each subject, and report cards with Nepal letter grades.</p>
-        </div>
-        <div className="glass inline-flex rounded-xl p-1 text-sm" role="tablist">
-          {[["enter", "Enter marks"], ["report", "Report cards"]].map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => setTab(id)}
-              className={"min-h-11 rounded-lg px-4 py-2 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>{label}</button>
-          ))}
-        </div>
-      </header>
+    <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="Marks"
+          text={<>Homework, tests and exams for each subject, and report cards with Nepal letter grades.</>}>
+        <Tabs label="Marks" items={[["enter", "Enter marks"], ["report", "Report cards"]]} value={tab} onChange={setTab} />
+      </PageHeader>
       {school.error && <p className="text-sm text-red-600" role="alert">{school.error}</p>}
       {!isAdmin && userId && !school.loading && !me && (
         <p className="glass rounded-2xl p-4 text-sm text-slate-700" role="status">
@@ -75,7 +70,7 @@ export default function Marks() {
       )}
 
       {school.loading ? (
-        <p className="text-sm text-slate-500">Loading...</p>
+        <ListSkeleton />
       ) : school.classes.length === 0 ? (
         <div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">
           No classes yet. <Link to="/classes" className="font-semibold underline">Set up classes and subjects first.</Link>

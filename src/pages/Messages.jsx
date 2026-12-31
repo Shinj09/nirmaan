@@ -1,3 +1,5 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -82,7 +84,7 @@ function ParentPicker({ business, onOpen, onClose }) {
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {contacts === null ? (
-        <p className="text-sm text-slate-500">Loading...</p>
+        <ListSkeleton />
       ) : contacts.length === 0 ? (
         <p className="text-sm text-slate-600">No parents are connected yet. The office makes a connection code for each student on the People page.</p>
       ) : (
@@ -187,17 +189,14 @@ export default function Messages() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4 pb-28 sm:p-6">
-      <header className={"flex flex-wrap items-end justify-between gap-3 " + (openId ? "hidden lg:flex" : "")}>
-        <div>
-          <h1 className="text-2xl font-bold">Messages</h1>
-          <p className="text-sm text-slate-600">The staff room, your class chats and private conversations with parents. Parents never see staff or class chats.</p>
-        </div>
+      <PageHeader title="Messages" className={(openId ? "hidden lg:flex" : "")}
+          text={<>The staff room, your class chats and private conversations with parents. Parents never see staff or class chats.</>}>
         {canMessageParents && !picking && (
           <button type="button" onClick={() => setPicking(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-forest-900 px-4 py-2 text-sm font-semibold text-white">
             <Plus className="h-4 w-4" /> Message a parent
           </button>
         )}
-      </header>
+      </PageHeader>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -207,7 +206,7 @@ export default function Messages() {
               onOpen={(row) => { setPicking(false); setStarted(row); open(row.thread_id); }} />
           )}
           {inbox === null ? (
-            <p className="text-sm text-slate-500">Loading...</p>
+            <ListSkeleton />
           ) : (
             <>
               {[["Staff room", sections.staff], ["Class chats", sections.classes], ["Parents", sections.families]].map(([label, rows]) =>

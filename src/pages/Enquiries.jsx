@@ -1,3 +1,7 @@
+import { ENTER, EXIT, MAX_STEPS, STEP, TRAVEL } from "../lib/motion.js";
+import Tabs from "../components/ui/Tabs.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useCallback, useEffect, useState } from "react";
 import { unlessSame } from "../lib/same.js";
 import { useShell } from "../contexts/ShellContext.js";
@@ -72,36 +76,18 @@ export default function Enquiries() {
     setItems((list) => list.map((x) => (x.id === item.id ? { ...x, status } : x)));
   }
 
-  if (!ready || (business && loading)) return <p className="p-6 text-sm text-slate-600">Loading...</p>;
+  if (!ready || (business && loading)) return <PageSkeleton />;
   if (!business) return <p className="p-6 text-sm text-slate-600">Create your business first on the Overview page.</p>;
 
   const shown = items.filter((x) => (filter === "all" ? true : filter === "closed" ? x.status === "closed" : x.status !== "closed"));
   const newCount = items.filter((x) => x.status === "new").length;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Enquiries</h1>
-          <p className="text-sm text-slate-600">
-            Messages from the form on your website. {newCount > 0 ? newCount + " new." : "You are all caught up."}
-          </p>
-        </div>
-        <div className="glass flex rounded-xl p-1 text-sm" role="tablist">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              role="tab"
-              aria-selected={filter === f.id}
-              onClick={() => setFilter(f.id)}
-              className={"relative rounded-lg px-3 py-1.5 font-medium " + (filter === f.id ? "text-white" : "text-slate-700")}
-            >
-              {filter === f.id && <motion.span layoutId="enq-filter" className="absolute inset-0 rounded-lg bg-forest-900" />}
-              <span className="relative">{f.label}</span>
-            </button>
-          ))}
-        </div>
-      </header>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-5 sm:p-6">
+      <PageHeader title="Enquiries"
+          text={<>Messages from the form on your website. {newCount > 0 ? newCount + " new." : "You are all caught up."}</>}>
+        <Tabs label="Show" items={FILTERS.map((f) => [f.id, f.label])} value={filter} onChange={setFilter} />
+      </PageHeader>
 
       <AlertsCard businessId={business.id} />
 
@@ -117,14 +103,15 @@ export default function Enquiries() {
         </div>
       ) : (
         <ul className="space-y-3">
-          <AnimatePresence initial={false}>
-            {shown.map((x) => (
+          <AnimatePresence initial={false} mode="popLayout">
+            {shown.map((x, i) => (
               <motion.li
                 key={x.id}
                 layout
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.98 }}
+                exit={{ opacity: 0, scale: 0.98, transition: EXIT }}
+                transition={{ ...ENTER, delay: Math.min(i, MAX_STEPS) * STEP, layout: TRAVEL }}
                 className="glass-card rounded-2xl p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -145,34 +132,34 @@ export default function Enquiries() {
                 </div>
                 {x.message && <p className="mt-3 whitespace-pre-line text-sm text-slate-800">{x.message}</p>}
                 <div className="mt-4 flex flex-wrap gap-2 text-sm">
-                  <a href={"tel:" + x.phone.replace(/[^0-9+]/g, "")} className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 font-medium hover:bg-slate-50">
+                  <a href={"tel:" + x.phone.replace(/[^0-9+]/g, "")} className="inline-flex items-center gap-1.5 min-h-11 rounded-full bg-white px-4 font-medium ring-1 ring-sage-300 hover:bg-slate-50">
                     <Phone className="h-4 w-4" /> {x.phone}
                   </a>
                   <a
                     href={"https://wa.me/" + waNumber(x.phone)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 font-medium hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 min-h-11 rounded-full bg-white px-4 font-medium ring-1 ring-sage-300 hover:bg-slate-50"
                   >
                     <MessageCircle className="h-4 w-4" /> WhatsApp
                   </a>
                   {EMAIL_RE.test(x.email) && (
-                    <a href={"mailto:" + x.email} className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 font-medium hover:bg-slate-50">
+                    <a href={"mailto:" + x.email} className="inline-flex items-center gap-1.5 min-h-11 rounded-full bg-white px-4 font-medium ring-1 ring-sage-300 hover:bg-slate-50">
                       <Mail className="h-4 w-4" /> {x.email}
                     </a>
                   )}
                   <span className="flex-1" />
                   {x.status === "new" && (
-                    <button disabled={busyId === x.id} onClick={() => setStatus(x, "contacted")} className="rounded-full bg-forest-900 px-4 py-1.5 font-semibold text-white disabled:opacity-50">
+                    <button disabled={busyId === x.id} onClick={() => setStatus(x, "contacted")} className="min-h-11 rounded-full bg-forest-900 px-5 font-semibold text-white disabled:opacity-50">
                       Mark contacted
                     </button>
                   )}
                   {x.status !== "closed" ? (
-                    <button disabled={busyId === x.id} onClick={() => setStatus(x, "closed")} className="rounded-full border px-4 py-1.5 font-medium disabled:opacity-50">
+                    <button disabled={busyId === x.id} onClick={() => setStatus(x, "closed")} className="min-h-11 rounded-full px-4 font-medium ring-1 ring-sage-300 hover:bg-sage-100 disabled:opacity-50">
                       Close
                     </button>
                   ) : (
-                    <button disabled={busyId === x.id} onClick={() => setStatus(x, "new")} className="rounded-full border px-4 py-1.5 font-medium disabled:opacity-50">
+                    <button disabled={busyId === x.id} onClick={() => setStatus(x, "new")} className="min-h-11 rounded-full px-4 font-medium ring-1 ring-sage-300 hover:bg-sage-100 disabled:opacity-50">
                       Reopen
                     </button>
                   )}

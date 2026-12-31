@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useShell } from "../contexts/ShellContext.js";
@@ -190,7 +191,7 @@ export default function AiBuilder() {
     loadProducts();
   }, [business, loadProducts]);
 
-  if (!ready) return <p className="p-6 text-slate-600">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!business) {
     return (
       <div className="p-6">

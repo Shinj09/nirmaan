@@ -1,3 +1,5 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { typeChoices } from "../templates/industries.js";
 import { useEffect, useRef, useState } from "react";
@@ -117,7 +119,7 @@ export default function Settings() {
     setWMessage(publish ? "Published! Visitors can open your website." : "Unpublished. Visitors can no longer see it.");
   }
 
-  if (!ready) return <p className="p-6 text-slate-600">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!business) {
     return (
       <div className="p-6">
@@ -128,10 +130,9 @@ export default function Settings() {
   }
 
   return (
-    <Stagger className="mx-auto max-w-3xl space-y-6 p-6">
+    <Stagger className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:p-6">
       <Item>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-sm text-slate-600">{isAdmin ? "Your business, website, team and login." : "Your login and your team."}</p>
+        <PageHeader title="Settings" text={isAdmin ? "Your business, website, team and login." : "Your login and your team."} />
       </Item>
 
       <Item>

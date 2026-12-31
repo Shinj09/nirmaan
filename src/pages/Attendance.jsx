@@ -1,3 +1,6 @@
+import Tabs from "../components/ui/Tabs.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -103,28 +106,20 @@ export default function Attendance() {
   if (!business) return null;
   const isAdmin = role === "owner" || role === "admin";
   return (
-    <div className="mx-auto max-w-3xl space-y-5 p-6 pb-28">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Attendance</h1>
-          <p className="text-sm text-slate-600">Tap to mark. Every tap is saved at once and can be changed later.</p>
-        </div>
+    <div className="mx-auto max-w-3xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="Attendance"
+          text={<>Tap to mark. Every tap is saved at once and can be changed later.</>}>
         <div className="glass flex items-center gap-1 rounded-xl p-1 text-sm">
           <button type="button" aria-label="Previous day" onClick={() => setDay((d) => shiftDay(d, -1))} className="grid h-11 w-11 place-items-center rounded-lg hover:bg-white/70"><ChevronLeft className="h-4 w-4" /></button>
           <input type="date" aria-label="Day" value={day} max={today} onChange={(e) => e.target.value && e.target.value <= today && setDay(e.target.value)} className="bg-transparent px-1 text-sm outline-none" />
           <button type="button" aria-label="Next day" disabled={day >= today} onClick={() => setDay((d) => shiftDay(d, 1))} className="grid h-11 w-11 place-items-center rounded-lg hover:bg-white/70 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
         </div>
-      </header>
+      </PageHeader>
       <p className="text-sm font-medium text-slate-700">{day === today ? "Today, " : ""}{nice(day)}{formatBS(day) && <span className="text-slate-500"> · {formatBS(day)}</span>}</p>
 
       <div className="flex flex-wrap items-center gap-2">
         {school && (
-          <div className="glass inline-flex rounded-xl p-1 text-sm" role="tablist">
-            {[["students", words.student], ["staff", words.staff]].map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => setTab(id)}
-                className={"min-h-11 rounded-lg px-4 py-2 " + (tab === id ? "bg-forest-900 text-white" : "text-slate-700 hover:bg-white/60")}>{label}</button>
-            ))}
-          </div>
+          <Tabs label="Who" items={[["students", words.student], ["staff", words.staff]]} value={tab} onChange={setTab} />
         )}
         {kind === "student" && classes.length > 0 && (
           <select value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Class" className="rounded-xl border border-sage-300 bg-white px-3 py-2 text-sm">
@@ -147,7 +142,7 @@ export default function Attendance() {
       {message && <p className="text-sm text-red-600" role="alert">{message}</p>}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading...</p>
+        <ListSkeleton />
       ) : list.length === 0 ? (
         <div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">
           {kind === "student" ? "No students yet." : "No " + words.staff.toLowerCase() + " yet."}{" "}

@@ -105,7 +105,7 @@ it("lists all confirmed money, also cash and money given back", async () => {
     { id: "p1", amount: 2000, method: "cash", note: "", created_by_name: "Owner", received_at: "2026-12-29T06:00:00Z", order: paid, claim: null },
   ];
   open();
-  fireEvent.click(await screen.findByRole("button", { name: "Confirmed" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "Confirmed" }));
   expect(await screen.findByRole("button", { name: /Broken.*Rs. 500.*Given back/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /Cash.*Rs. 2,000.*Confirmed/ }));
   expect(screen.queryByRole("link", { name: /Ask on WhatsApp/ })).toBeNull();

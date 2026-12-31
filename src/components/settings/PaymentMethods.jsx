@@ -1,3 +1,4 @@
+import { AnimatePresence } from "motion/react";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { supabase } from "../../lib/supabase.js";
@@ -39,7 +40,7 @@ export default function PaymentMethods({ business, methods, onChanged }) {
       </ul>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {methods.length < 10 && <Button variant="secondary" onClick={() => setEditing(EMPTY_METHOD)}>Add a way to pay</Button>}
-      {editing && <MethodForm business={business} method={editing} onClose={() => setEditing(null)} onSaved={(saved) => { setEditing(null); setError(""); onChanged(editing.id ? null : saved); }} />}
+      <AnimatePresence>{editing && <MethodForm key="form" business={business} method={editing} onClose={() => setEditing(null)} onSaved={(saved) => { setEditing(null); setError(""); onChanged(editing.id ? null : saved); }} />}</AnimatePresence>
     </div>
   );
 }

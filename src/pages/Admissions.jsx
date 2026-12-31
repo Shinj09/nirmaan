@@ -1,3 +1,5 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton, PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -45,7 +47,7 @@ export default function Admissions() {
     load();
   }, [load]);
 
-  if (!ready) return <p className="p-6 text-sm text-slate-500">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!allowed) {
     const text = !business || !hasModule(business, "school.admissions") ? "Admissions are for schools." : "Only the owner and admins can see admissions.";
     return <div className="mx-auto max-w-3xl p-6"><div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">{text}</div></div>;
@@ -54,9 +56,9 @@ export default function Admissions() {
   if (openId) {
     const app = apps?.find((x) => x.id === openId);
     return (
-      <div className="mx-auto max-w-3xl space-y-5 p-6 pb-28">
+      <div className="mx-auto max-w-3xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
         <button type="button" className={secondary} onClick={() => setParams({})}><ArrowLeft className="h-4 w-4" /> All applications</button>
-        {apps === null && <p className="text-sm text-slate-500">Loading...</p>}
+        {apps === null && <ListSkeleton />}
         {apps !== null && !app && <p className="glass rounded-2xl p-6 text-sm text-slate-600">This application was not found. It may have been deleted.</p>}
         {app && <Application key={app.id} app={app} classes={school.classes} onChanged={load} onDeleted={() => { setParams({}); load(); }} />}
       </div>
@@ -64,11 +66,8 @@ export default function Admissions() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 p-6 pb-28">
-      <header>
-        <h1 className="text-2xl font-bold">Admissions</h1>
-        <p className="text-sm text-slate-600">Families apply online; you call them back, decide, and enrol the child as a student. Only the owner and admins see this page.</p>
-      </header>
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="Admissions" text="Families apply online; you call them back, decide, and enrol the child as a student. Only the owner and admins see this page." />
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {settings !== undefined && !error && <FormSettings business={business} settings={settings} classes={school.classes} onSaved={load} />}
       <ApplicationList apps={apps} formOpen={Boolean(settings?.is_open)} onOpen={(id) => setParams({ a: id })} />
@@ -243,7 +242,7 @@ function ApplicationList({ apps, formOpen, onOpen }) {
       || a.guardian_name.toLowerCase().includes(q) || a.phone.replace(/\D/g, "").includes(q.replace(/\D/g, "") || "-") || String(a.app_no) === q));
   }, [apps, status, query]);
 
-  if (apps === null) return <p className="text-sm text-slate-500">Loading...</p>;
+  if (apps === null) return <ListSkeleton />;
   if (apps.length === 0) {
     return (
       <p className="glass rounded-2xl p-6 text-sm text-slate-600">

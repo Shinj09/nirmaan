@@ -1,3 +1,4 @@
+import PageLoading from "../components/common/PageLoading.jsx";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { publicRpc } from "../lib/publicApi.js";
@@ -33,7 +34,7 @@ export default function PreviewSite() {
     };
   }, [token]);
 
-  if (state.status === "loading") return <p className="p-6">Loading...</p>;
+  if (state.status === "loading") return <PageLoading />;
   if (state.status === "notfound") {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">

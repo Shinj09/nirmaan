@@ -1,3 +1,4 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useShell } from "../contexts/ShellContext.js";
@@ -125,18 +126,15 @@ export default function SchoolCalendar() {
   const dayEvents = eventsOn(events, selected);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 p-6 pb-28">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">School calendar</h1>
-          <p className="text-sm text-slate-600">Holidays, exams and events in Bikram Sambat, with English dates alongside.</p>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="School calendar"
+          text={<>Holidays, exams and events in Bikram Sambat, with English dates alongside.</>}>
         {isAdmin && (
           <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-forest-900 px-4 py-2 text-sm font-semibold text-white">
             <Plus className="h-4 w-4" /> Add holiday, exam or event
           </button>
         )}
-      </header>
+      </PageHeader>
 
       <AnimatePresence>
         {adding && <EventForm business={business} classes={school.classes} day={selected} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load(); }} />}

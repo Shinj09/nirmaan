@@ -1,3 +1,4 @@
+import PageLoading from "../components/common/PageLoading.jsx";
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { publicFunction, publicRpc } from "../lib/publicApi.js";
@@ -110,7 +111,7 @@ export default function PublicSite() {
     return { ok: true };
   }
 
-  if (state.status === "loading") return <p className="p-6">Loading...</p>;
+  if (state.status === "loading") return <PageLoading />;
   if (state.status === "notfound") {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">

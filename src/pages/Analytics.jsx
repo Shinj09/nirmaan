@@ -1,3 +1,6 @@
+import PageHeader from "../components/ui/PageHeader.jsx";
+import Tabs from "../components/ui/Tabs.jsx";
+import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useShell } from "../contexts/ShellContext.js";
@@ -21,23 +24,17 @@ export default function Analytics() {
   const [own, setOwn] = useState({ from: list[2].from, to: today });
   const tab = TABS.some(([id]) => id === params.get("tab")) ? String(params.get("tab")) : "overview";
 
-  if (!ready) return <p className="p-6 text-sm text-slate-600">Loading...</p>;
+  if (!ready) return <PageSkeleton />;
   if (!business || (role !== "owner" && role !== "admin")) return <p className="p-6 text-sm text-slate-600">Only the owner and admins can see the numbers and the books.</p>;
   const range = period === "own" ? own : list.find((p) => p.id === period) ?? list[2];
   const wrong = !range.from || !range.to || range.from > range.to;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Analytics and books</h1>
+      <PageHeader title="Analytics and books">
         {hasModule(business, "core.customers") && <Link to="/sales" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-forest-900 px-5 text-sm font-semibold text-white hover:bg-forest-800"><Receipt className="h-4 w-4" aria-hidden="true" /> Record a sale</Link>}
-      </header>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Analytics and books">
-        {TABS.map(([id, name]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setParams(id === "overview" ? {} : { tab: id })}
-            className={"min-h-11 rounded-full px-4 py-2 text-sm " + (tab === id ? "bg-forest-900 text-white" : "bg-white/70 text-slate-700 ring-1 ring-sage-200 hover:bg-white")}>{name}</button>
-        ))}
-      </div>
+      </PageHeader>
+      <Tabs label="Analytics and books" items={TABS} value={tab} onChange={(id) => setParams(id === "overview" ? {} : { tab: id })} />
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Period" className="w-full sm:w-64">{(p) => <select {...p} className={fieldClass} value={period} onChange={(e) => setPeriod(e.target.value)}>{list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="own">Choose the days</option></select>}</Field>
         {period === "own" && ["from", "to"].map((k) => <Field key={k} label={k === "from" ? "First day" : "Last day"}>{(p) => <input {...p} type="date" max={today} className={fieldClass} value={own[k]} onChange={(e) => setOwn({ ...own, [k]: e.target.value })} />}</Field>)}

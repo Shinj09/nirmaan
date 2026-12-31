@@ -1,3 +1,6 @@
+import Tabs from "../components/ui/Tabs.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { ListSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -150,18 +153,15 @@ export default function Notices() {
   const filters = [["all", "All"], ["school", "Whole school"], ["staff", "Staff room"], ...(myClasses.length && !isAdmin ? [["mine", "My class"]] : []), ...(isAdmin ? [["class", "Class notices"]] : [])];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 p-6 pb-28">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Notices</h1>
-          <p className="text-sm text-slate-600">For the whole school, the staff room or one class. Only your team sees them here; nothing is sent by SMS.</p>
-        </div>
+    <div className="mx-auto max-w-3xl space-y-5 px-4 py-5 sm:p-6 !pb-28">
+      <PageHeader title="Notices"
+          text={<>For the whole school, the staff room or one class. Only your team sees them here; nothing is sent by SMS.</>}>
         {canPost && (
           <button type="button" onClick={() => setEditing("new")} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-forest-900 px-4 py-2 text-sm font-semibold text-white">
             <Plus className="h-4 w-4" /> New notice
           </button>
         )}
-      </header>
+      </PageHeader>
       {!canPost && !school.loading && userId && (
         <p className="glass rounded-2xl p-4 text-sm text-slate-700" role="status">
           Class teachers can post to their class once the owner links their login on the People page and sets them as class teacher on Classes.
@@ -177,12 +177,7 @@ export default function Notices() {
       {message && <p className="text-sm text-forest-800" role="status">{message}</p>}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Show">
-          {filters.map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={filter === id} onClick={() => setFilter(id)}
-              className={"min-h-11 rounded-full px-4 py-2 text-sm " + (filter === id ? "bg-forest-900 text-white" : "bg-white/70 text-slate-700 ring-1 ring-sage-200 hover:bg-white")}>{label}</button>
-          ))}
-        </div>
+        <Tabs label="Show" items={filters} value={filter} onChange={setFilter} />
         {oldCount > 0 && (
           <label className="ml-auto flex items-center gap-1.5 text-sm text-slate-600">
             <input type="checkbox" checked={showOld} onChange={(e) => setShowOld(e.target.checked)} /> Show old notices ({oldCount})
@@ -191,7 +186,7 @@ export default function Notices() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading...</p>
+        <ListSkeleton />
       ) : shown.length === 0 ? (
         <div className="glass grid place-items-center gap-2 rounded-2xl p-10 text-center text-sm text-slate-600">
           <Megaphone className="h-6 w-6 text-slate-400" />

@@ -1,3 +1,4 @@
+import { ENTER } from "../../lib/motion.js";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animate, useMotionValue, useReducedMotion } from "motion/react";
 import { useAppearance } from "../../contexts/AppearanceContext.jsx";
@@ -69,6 +70,9 @@ export function useSwipeTabs({ paths, index, marker, moreOpen, path, onGo, onMor
 
   // The new page is here: it already stands in its place, so only the bookkeeping changes.
   const first = useRef(true);
+  const swiped = useRef(false);
+  const from = useRef(index);
+  const arriving = useRef(/** @type {Animation | undefined} */ (undefined));
   useLayoutEffect(() => {
     x.stop();
     x.set(0);
@@ -76,6 +80,16 @@ export function useSwipeTabs({ paths, index, marker, moreOpen, path, onGo, onMor
     parts.current.in = null;
     find();
     place(0);
+    // After a tap the page comes in from the side of its tab. After a swipe it has already travelled.
+    const { index: here, still: calm } = latest.current;
+    const way = window.innerWidth < 1024 ? Math.sign(here - from.current) * 28 : 0;
+    if (!first.current && !swiped.current && !calm && here >= 0) {
+      arriving.current = parts.current.now?.animate?.(
+        [{ opacity: 0, transform: from.current < 0 || !way ? "translate3d(0, 8px, 0)" : `translate3d(${way}px, 0, 0)` }, { opacity: 1, transform: "none" }],
+        { duration: ENTER.duration * 1000, easing: `cubic-bezier(${ENTER.ease})` });
+    }
+    swiped.current = false;
+    from.current = here;
     if (first.current) first.current = false;
     else if (latest.current.index >= 0) window.scrollTo?.(0, scrolls.current[path] ?? 0);
     if (latest.current.index < 0) return;
@@ -118,6 +132,7 @@ export function useSwipeTabs({ paths, index, marker, moreOpen, path, onGo, onMor
         finger.swiping = true;
         finger.x = t.clientX; // from here on, so the page does not jump
         x.stop();
+        arriving.current?.cancel();
         return;
       }
       const { index: here, count: tabs } = latest.current;
@@ -147,6 +162,7 @@ export function useSwipeTabs({ paths, index, marker, moreOpen, path, onGo, onMor
       }
       leaving = true;
       const open = () => {
+        swiped.current = true;
         go(to);
         // Should the page not change after all, this one comes back.
         timer = setTimeout(() => { leaving = false; back(); }, 1500);
