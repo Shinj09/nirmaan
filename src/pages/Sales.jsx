@@ -61,7 +61,7 @@ function NewSale({ business, items, onSaved }) {
   }
 
   return (
-    <form onSubmit={save} className="space-y-5">
+    <form onSubmit={save} data-unsaved={lines.length > 0} className="space-y-5">
       <Card as="section" className="!p-4 sm:!p-6">
         <div className="relative"><Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" aria-hidden="true" />
           <input type="search" aria-label="Search what was sold" placeholder="Search what was sold" className={fieldClass + " pl-10"} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} /></div>
