@@ -26,6 +26,11 @@ export default function Tabs({ label, items, value, onChange, className = "" }) 
     return () => travel.stop();
   }, [value, still]);
 
+  // Moves only this row. scrollIntoView would also push the whole page sideways.
+  function centre(/** @type {HTMLElement} */ button) {
+    const strip = row.current;
+    strip?.scrollTo?.({ left: button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2, behavior: still ? "auto" : "smooth" });
+  }
   function onKeyDown(/** @type {any} */ e) {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
@@ -37,7 +42,7 @@ export default function Tabs({ label, items, value, onChange, className = "" }) 
       className={"tab-strip relative flex w-fit max-w-full overflow-x-auto rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-sage-200 " + className}>
       {items.map(([id, name]) => (
         <button key={id} type="button" role="tab" aria-selected={id === value}
-          onClick={(e) => { onChange(id); e.currentTarget.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "nearest", inline: "center" }); }}
+          onClick={(e) => { onChange(id); centre(e.currentTarget); }}
           className={"min-h-10 shrink-0 whitespace-nowrap rounded-full px-4 font-medium transition-colors duration-200 " + (id === value ? "relative text-white" : "relative z-[1] text-slate-600 hover:text-slate-900")}>
           {id === value && <span data-mark="" aria-hidden="true" className="absolute inset-0 origin-left rounded-full bg-forest-900 shadow-sm" />}
           <span className="relative">{name}</span>

@@ -2,6 +2,14 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 2 January 2027: lists and menus from photos
+
+- Menu and Products have "From a photo" (it was hidden in the AI builder). Each line of a menu becomes its own item. The assistant also takes a photo of a whole menu.
+- Schools: student lists, staff, marks, attendance, and teachers with their subjects from a routine. The AI copies, a person checks every line, and only the ticked lines are used.
+- `0043_school_list_photos.sql`: the switch `school.photos`, off until the owner agrees in Settings, and `claim_list_photo`, which checks the person, the switch and 60 photos a day.
+- This changes an earlier rule: children's names never went to an AI. Now they do when they are on such a photo and the owner agreed. The photo is not stored, and the school's own list is not sent: names are matched on the device. The privacy page says so.
+- Not live yet: `0043` first, then the `assistant` function, then the app. The reading itself is not tested with real pages and the real AI.
+
 ## 29 December 2026: payment verification
 
 - `0040_payment_verification.sql`. Extends orders and pay first (0025, 0032). Order status and payment status are now two things.

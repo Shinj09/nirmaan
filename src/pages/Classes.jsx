@@ -8,6 +8,8 @@ import { BookOpen, Plus, Trash2, Users, Wand2 } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { SCHOOL_CLASSES } from "../lib/people.js";
 import { classKey, classLabel, usualSubjects } from "../lib/school.js";
+import ListPhoto from "../components/school/ListPhoto.jsx";
+import { TeachingPhotoCheck } from "../components/school/PhotoChecks.jsx";
 import { useSchool } from "../lib/useSchool.js";
 
 // Classes and their subjects. Owners and admins set them up and pick teachers;
@@ -91,6 +93,11 @@ export default function Classes() {
           </label>
           <button disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-forest-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Plus className="h-4 w-4" /> Add class</button>
         </form>
+      )}
+      {isAdmin && !loading && (
+        <ListPhoto business={business} role={role} list="staff" label="Add teachers and subjects from a photo">
+          {({ page, done }) => <TeachingPhotoCheck page={page} business={business} school={school} onSaved={done} />}
+        </ListPhoto>
       )}
       {message && <p className="text-sm text-red-600" role="alert">{message}</p>}
       {school.error && <p className="text-sm text-red-600" role="alert">{school.error}</p>}
