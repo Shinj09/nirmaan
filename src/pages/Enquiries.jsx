@@ -2,9 +2,9 @@ import { ENTER, EXIT, MAX_STEPS, STEP, TRAVEL } from "../lib/motion.js";
 import Tabs from "../components/ui/Tabs.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import { PageSkeleton } from "../components/ui/Skeleton.jsx";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { unlessSame } from "../lib/same.js";
-import { useShell } from "../contexts/ShellContext.js";
+import { useShell, useWhileShown } from "../contexts/ShellContext.js";
 import { AnimatePresence, motion } from "motion/react";
 import { Inbox, Mail, MessageCircle, Phone } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
@@ -37,6 +37,7 @@ function waNumber(phone) {
 
 export default function Enquiries() {
   const { business, ready } = useShell();
+  const whileShown = useWhileShown();
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("open");
   const [loading, setLoading] = useState(true);
@@ -61,9 +62,10 @@ export default function Enquiries() {
   useEffect(() => {
     if (!business) return;
     load(business.id);
-    const timer = setInterval(() => load(business.id), 30000);
-    return () => clearInterval(timer);
-  }, [business, load]);
+    return whileShown(() => load(business.id), 30000);
+  }, [business, load, whileShown]);
+
+  const shown = useMemo(() => items.filter((x) => (filter === "all" ? true : filter === "closed" ? x.status === "closed" : x.status !== "closed")), [items, filter]);
 
   async function setStatus(item, status) {
     setBusyId(item.id);
@@ -79,7 +81,6 @@ export default function Enquiries() {
   if (!ready || (business && loading)) return <PageSkeleton />;
   if (!business) return <p className="p-6 text-sm text-slate-600">Create your business first on the Overview page.</p>;
 
-  const shown = items.filter((x) => (filter === "all" ? true : filter === "closed" ? x.status === "closed" : x.status !== "closed"));
   const newCount = items.filter((x) => x.status === "new").length;
 
   return (
@@ -108,6 +109,7 @@ export default function Enquiries() {
               <motion.li
                 key={x.id}
                 layout
+                layoutDependency={shown}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.98, transition: EXIT }}

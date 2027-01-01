@@ -3,8 +3,9 @@ import PageHeader from "../components/ui/PageHeader.jsx";
 import { ListSkeleton } from "../components/ui/Skeleton.jsx";
 import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { unlessSame } from "../lib/same.js";
 import { Link } from "react-router-dom";
-import { useShell } from "../contexts/ShellContext.js";
+import { useShell, useWhileShown } from "../contexts/ShellContext.js";
 import { CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { STATUSES, byRoll, classOrder, localDay, peopleWords, tally } from "../lib/people.js";
@@ -22,6 +23,7 @@ const shiftDay = (day, n) => {
 const nice = (day) => new Date(day + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 export default function Attendance() {
+  const whileShown = useWhileShown();
   const { business, role } = useShell();
   const school = hasModule(business, "school.classes");
   const words = peopleWords(business?.business_type);
@@ -47,22 +49,24 @@ export default function Attendance() {
     const { data, error } = await supabase.from("people").select("id, kind, full_name, position, class_name, section, roll_no")
       .eq("business_id", business.id).eq("active", true).limit(3000);
     if (error) setMessage("Could not load people: " + error.message);
-    else setPeople(data);
+    else setPeople(unlessSame(data));
     setLoading(false);
   }, [business]);
   useEffect(() => {
     loadPeople();
-  }, [loadPeople]);
+    return whileShown(loadPeople);
+  }, [loadPeople, whileShown]);
 
   const loadMarks = useCallback(async () => {
     if (!business) return;
     const { data, error } = await supabase.from("attendance").select("person_id, status").eq("business_id", business.id).eq("day", day).limit(5000);
     if (error) return setMessage("Could not load attendance: " + error.message);
-    setMarks(Object.fromEntries(data.map((r) => [r.person_id, r.status])));
+    setMarks(unlessSame(Object.fromEntries(data.map((r) => [r.person_id, r.status]))));
   }, [business, day]);
   useEffect(() => {
     loadMarks();
-  }, [loadMarks]);
+    return whileShown(loadMarks);
+  }, [loadMarks, whileShown]);
 
   const kind = school && tab === "students" ? "student" : "staff";
   // One entry per class and section (Grade 5 A and Grade 5 B are separate lists).

@@ -6,7 +6,7 @@ import { ListSkeleton, PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { unlessSame } from "../lib/same.js";
-import { useShell } from "../contexts/ShellContext.js";
+import { useShell, useWhileShown } from "../contexts/ShellContext.js";
 import { MessageCircle, Phone } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { ORDER_STATUS, PAYMENT_STATUS, amountDue, askText, money, waLink } from "../lib/payments.js";
@@ -49,6 +49,7 @@ function ask(tab, businessId, page) {
 export default function Payments() {
   const { business, role, ready } = useShell();
   const allowed = usePaymentRights(business, role);
+  const whileShown = useWhileShown();
   const [params, setParams] = useSearchParams();
   const wanted = params.get("tab") ?? "";
   const tab = Object.hasOwn(TABS, wanted) ? wanted : "check";
@@ -80,15 +81,7 @@ export default function Payments() {
   }, [load, businessId, tab, page]);
 
   // New payments: when the person comes back to this tab, and once a minute while the list to check is open.
-  useEffect(() => {
-    const again = () => document.visibilityState === "visible" && load();
-    document.addEventListener("visibilitychange", again);
-    const timer = tab === "check" ? setInterval(again, 60000) : undefined;
-    return () => {
-      document.removeEventListener("visibilitychange", again);
-      clearInterval(timer);
-    };
-  }, [load, tab]);
+  useEffect(() => whileShown(() => document.visibilityState === "visible" && load(), tab === "check" ? 60000 : undefined), [load, tab, whileShown]);
 
   function choose(id) {
     setPage(0);

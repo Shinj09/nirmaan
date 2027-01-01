@@ -5,7 +5,7 @@ import CreateBusiness from "../components/onboarding/CreateBusiness.jsx";
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { unlessSame } from "../lib/same.js";
-import { useShell } from "../contexts/ShellContext.js";
+import { useShell, useWhileShown } from "../contexts/ShellContext.js";
 import { motion } from "motion/react";
 import {
   ShoppingBag, Banknote, BellRing, UtensilsCrossed, Check, ArrowUpRight,
@@ -76,6 +76,7 @@ function NoBusiness({ userId, onCreated }) {
 }
 
 export default function Dashboard() {
+  const whileShown = useWhileShown();
   const { user } = useAuth();
   const { business, ready, refreshBusiness, newOrders, newBookings = 0, role } = useShell();
   const school = hasModule(business, "school.classes");
@@ -118,10 +119,12 @@ export default function Dashboard() {
       }));
     }
     load();
+    const stop = whileShown(load);
     return () => {
       cancelled = true;
+      stop();
     };
-  }, [business, school, booking, ordering, role]);
+  }, [business, school, booking, ordering, role, whileShown]);
 
   if (!ready) return <PageSkeleton />;
   if (!business) return <NoBusiness userId={user.id} onCreated={refreshBusiness} />;
