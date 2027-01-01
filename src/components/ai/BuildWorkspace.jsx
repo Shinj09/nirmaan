@@ -552,7 +552,7 @@ export default function BuildWorkspace({ business, existing, setExisting, produc
 
   // ---------- Workspace: chat on the left, live preview on the right ----------
   return (
-    <div className="grid gap-5 lg:h-[calc(100vh-9.5rem)] lg:grid-cols-[minmax(320px,400px)_1fr]">
+    <div className="grid gap-5 lg:h-[calc(100vh-9.5rem-var(--shell-bottom,0px))] lg:grid-cols-[minmax(320px,400px)_1fr]">
       <section className="glass-card flex min-h-[28rem] flex-col overflow-hidden" aria-label="Chat with the AI builder">
         <div className="flex items-center justify-between border-b border-white/60 px-4 py-3">
           <p className="flex items-center gap-2 text-sm font-semibold"><AiOrb className="h-11 w-11" busy={busy} typing={Boolean(input)} look={(input.length % 40) / 40} /> NIRMAAN AI</p>

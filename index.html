@@ -9,8 +9,9 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>NIRMAAN</title>
     <script>
-      // Offer "Install app" only for NIRMAAN itself, never on a business's own website.
-      if (!/^\/(s|preview)\//.test(location.pathname)) {
+      // Offer "Install app" only for NIRMAAN itself, never on a business's own website, and never on a test copy of a
+      // pull request (name-nirmaan...workers.dev): an app installed from there would keep that old version for ever.
+      if (!/^\/(s|preview)\//.test(location.pathname) && !/-nirmaan\.[^.]+\.workers\.dev$/.test(location.hostname)) {
         document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="/manifest.webmanifest" />');
       }
       // Keep Android's install offer for our own Install button: it can arrive before the app's own code has loaded.

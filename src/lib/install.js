@@ -70,3 +70,12 @@ export function laterInstall() {
     // Without storage the card is not shown at all.
   }
 }
+
+/**
+ * Cloudflare makes a test copy of the app for every pull request, at name-nirmaan.account.workers.dev.
+ * @param {string} host @returns {string} the address of the real app, or "" when this is the real app
+ */
+export function realAddress(host) {
+  const found = /^[a-z0-9-]+-(nirmaan\.[^.]+\.workers\.dev)$/.exec(host);
+  return found ? "https://" + found[1] : "";
+}

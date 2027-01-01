@@ -236,7 +236,7 @@ export default function Messages() {
           )}
         </aside>
 
-        <section className={"glass h-[calc(100dvh-11rem)] min-h-[420px] flex-col overflow-hidden rounded-2xl lg:h-[calc(100dvh-12rem)] " + (openId ? "flex" : "hidden lg:flex")}
+        <section className={"glass h-[calc(100dvh-11rem)] min-h-[420px] flex-col overflow-hidden rounded-2xl lg:h-[calc(100dvh-12rem-var(--shell-bottom))] " + (openId ? "flex" : "hidden lg:flex")}
           aria-label={current ? current.title : "Conversation"}>
           {current && userId ? (
             <>
