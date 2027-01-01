@@ -388,14 +388,16 @@ export default function AppShell({ pages = NO_PAGES }) {
 
       {/* Phone and tablet bar. h-16 matches the desktop bar, so pages can stick below either with top-16. */}
       <header className="light-zone glass-dark sticky top-0 z-30 flex h-16 items-center gap-1 px-2 text-white lg:hidden">
-        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
-          <MenuIcon className="h-6 w-6" aria-hidden="true" />
-        </button>
-        <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden px-1">
-          <LogoMark className="h-6" />
-          {memberships.length > 1 && business
-            ? <span className="truncate text-sm font-semibold">{business.name}</span>
-            : <LogoWords className="hidden h-3 min-[400px]:block" />}
+        {/* "More" in the bottom bar opens the menu. Only a page without that bar needs a button for it here. */}
+        {!showBottomNav && (
+          <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
+            <MenuIcon className="h-6 w-6" aria-hidden="true" />
+          </button>
+        )}
+        <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden px-2">
+          <LogoMark className="h-7" />
+          <LogoWords short className="h-4" />
+          {memberships.length > 1 && business && <span className="ml-2 truncate text-sm font-semibold">{business.name}</span>}
         </span>
         <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search pages and actions" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-forest-800">
           <Search className="h-5 w-5" aria-hidden="true" />
