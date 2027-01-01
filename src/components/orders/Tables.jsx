@@ -9,6 +9,7 @@ import { MAX_TABLES, billSum, loadMenu, loadTables, openFor } from "../../lib/ta
 import { primary, quiet } from "../analytics/AddEntry.jsx";
 import { Card, Field, fieldClass } from "../ui/Card.jsx";
 import Modal from "../ui/Modal.jsx";
+import PartPaid, { partProblem } from "./PartPaid.jsx";
 import { ListSkeleton } from "../ui/Skeleton.jsx";
 
 // The tables of a restaurant: what each one ordered, and closing it as paid or on credit. The whole team uses it at once,
@@ -109,7 +110,11 @@ function AddItems({ business, table, menu, draft, setDraft, onSaved }) {
 }
 
 /** Closing a table. The total that is shown goes along: if it changed meanwhile, the database says no. */
-function Settle({ business, bill, credit, onClose, onDone, onChanged }) {
+function Settle({ business, bill, how, onClose, onDone, onChanged }) {
+  const part = how === "part";
+  const credit = how !== "paid";
+  const [paid, setPaid] = useState("");
+  const [paidBy, setPaidBy] = useState("cash");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -118,23 +123,24 @@ function Settle({ business, bill, credit, onClose, onDone, onChanged }) {
   async function settle(/** @type {string} */ method) {
     setBusy(true);
     setError("");
-    const r = await booksCall("settle_table", { p_business: business.id, p_bill: bill.id, p_method: method, p_total: total, p_customer: name.trim(), p_phone: phone.trim() }, "Not saved. Please try again.");
+    const r = await booksCall("settle_table", { p_business: business.id, p_bill: bill.id, p_method: method, p_total: total, p_customer: name.trim(), p_phone: phone.trim(), ...(part && { p_paid: parseAmount(paid), p_paid_method: paidBy }) }, "Not saved. Please try again.");
     setBusy(false);
     if (r.error) {
       onChanged();
       return setError(r.error);
     }
-    onDone(credit ? `Table ${bill.table_no} is free. ${name.trim()} owes ${formatRs(total)}.` : `Table ${bill.table_no} is free. Sale no. ${r.data}, ${formatRs(total)}.`);
+    onDone(credit ? `Table ${bill.table_no} is free. ${part ? `${formatRs(parseAmount(paid))} paid, ` : ""}${name.trim()} owes ${formatRs(sumAmounts([total, part ? -(parseAmount(paid) ?? 0) : 0]))}.` : `Table ${bill.table_no} is free. Sale no. ${r.data}, ${formatRs(total)}.`);
   }
   return (
-    <Modal title={credit ? `Table ${bill.table_no} pays later` : `Table ${bill.table_no} paid`} onClose={onClose}>
+    <Modal title={part ? `Table ${bill.table_no} pays a part` : credit ? `Table ${bill.table_no} pays later` : `Table ${bill.table_no} paid`} onClose={onClose}>
       <p className="text-3xl font-bold">{formatRs(total)}</p>
       {credit ? (
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (name.trim().length < 2) setError("Write the name of who pays later."); else settle("credit"); }}>
-          <Field label="Who pays later">{(p) => <input {...p} autoComplete="off" maxLength={100} className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const wrong = part && partProblem(paid, total); if (wrong) setError(wrong); else if (name.trim().length < 2) setError("Write the name of who pays later."); else settle("credit"); }}>
+          {part && <PartPaid total={total} paid={paid} onPaid={setPaid} method={paidBy} onMethod={setPaidBy} />}
+          <Field label={part ? "Who pays the rest later" : "Who pays later"}>{(p) => <input {...p} autoComplete="off" maxLength={100} className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
           <Field label="Phone (optional)" hint="Helps when two people have the same name">{(p) => <input {...p} type="tel" autoComplete="off" maxLength={20} className={fieldClass} value={phone} onChange={(e) => setPhone(e.target.value)} />}</Field>
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          <button disabled={busy} className={primary + " w-full"}>{busy ? "Saving..." : "Save as credit"}</button>
+          <button disabled={busy} className={primary + " w-full"}>{busy ? "Saving..." : part ? "Save" : "Save as credit"}</button>
         </form>
       ) : (
         <>
@@ -154,7 +160,7 @@ function OneTable({ business, table, bill, menu, reload, onBack, onClosed }) {
   const [draft, setDraft] = useState(/** @type {any[]} */ ([]));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [closing, setClosing] = useState(/** @type {"paid" | "credit" | null} */ (null));
+  const [closing, setClosing] = useState(/** @type {"paid" | "part" | "credit" | null} */ (null));
   const top = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   useEffect(() => top.current?.focus(), []);
 
@@ -188,8 +194,9 @@ function OneTable({ business, table, bill, menu, reload, onBack, onClosed }) {
           </ul>
           <p className="flex justify-between border-t border-sage-200 pt-3 text-lg font-bold"><span>Total</span><span>{formatRs(billSum(bill.table_items))}</span></p>
           {draft.length > 0 ? <p className="mt-3 text-sm text-slate-600">Add the items you chose first. Then you can close the table.</p> : (
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" disabled={busy} onClick={() => setClosing("paid")} className={primary}>Mark paid</button>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <button type="button" disabled={busy} onClick={() => setClosing("paid")} className={primary + " col-span-2 sm:col-span-1"}>Mark paid</button>
+              <button type="button" disabled={busy} onClick={() => setClosing("part")} className={quiet}>Part paid</button>
               <button type="button" disabled={busy} onClick={() => setClosing("credit")} className={quiet}>Credit</button>
             </div>
           )}
@@ -197,7 +204,7 @@ function OneTable({ business, table, bill, menu, reload, onBack, onClosed }) {
       )}
       <AddItems business={business} table={table} menu={menu} draft={draft} setDraft={setDraft} onSaved={() => { setDraft([]); reload(); }} />
       <AnimatePresence>
-        {closing && bill && <Settle key={closing} business={business} bill={bill} credit={closing === "credit"} onClose={() => setClosing(null)} onDone={onClosed} onChanged={reload} />}
+        {closing && bill && <Settle key={closing} business={business} bill={bill} how={closing} onClose={() => setClosing(null)} onDone={onClosed} onChanged={reload} />}
       </AnimatePresence>
     </div>
   );

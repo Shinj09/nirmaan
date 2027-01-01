@@ -10,11 +10,14 @@ import { formatRs, parseAmount, sumAmounts } from "../lib/fees.js";
 import { formatBS } from "../lib/bsDate.js";
 import { addDays, booksCall, nepalToday, recentSales } from "../lib/books.js";
 import { sellable } from "../lib/tables.js";
+import PartPaid, { partProblem } from "../components/orders/PartPaid.jsx";
 import { primary, quiet } from "../components/analytics/AddEntry.jsx";
 
 // /sales: sales at the counter, for the whole team of every business that is not a school (migration 0039).
 
-const METHODS = [["cash", "Cash"], ["bank", "QR, wallet or bank"], ["credit", "Pays later"]];
+const METHODS = [["cash", "Cash"], ["bank", "QR, wallet or bank"], ["part", "Pays a part now"], ["credit", "Pays later"]];
+/** How a saved sale was paid, in words. */
+const howPaid = (/** @type {any} */ s) => (Number(s.paid_now) > 0 ? `${formatRs(s.paid_now)} ${s.paid_method === "cash" ? "cash" : "QR, wallet or bank"}, ${formatRs(sumAmounts([s.total, -s.paid_now]))} on credit` : METHODS.find(([m]) => m === s.method)?.[1]);
 
 function NewSale({ business, items, onSaved }) {
   const today = nepalToday();
@@ -26,6 +29,9 @@ function NewSale({ business, items, onSaved }) {
   const [note, setNote] = useState("");
   const [who, setWho] = useState("");
   const [phone, setPhone] = useState("");
+  const [paid, setPaid] = useState("");
+  const [paidBy, setPaidBy] = useState("cash");
+  const owes = method === "credit" || method === "part";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,11 +50,13 @@ function NewSale({ business, items, onSaved }) {
     e.preventDefault();
     if (!lines.length) return setError("Tap what was sold first.");
     if (lines.some((l) => parseAmount(l.price) === null || !l.name.trim())) return setError("Every line needs a name and a price.");
-    if (method === "credit" && who.trim().length < 2) return setError("Write the name of who pays later.");
+    const wrong = method === "part" && partProblem(paid, total);
+    if (wrong) return setError(wrong);
+    if (owes && who.trim().length < 2) return setError("Write the name of who pays later.");
     setBusy(true);
     setError("");
     const r = await booksCall("record_sale", {
-      p_business: business.id, p_id: id.current, p_method: method, p_day: day, p_note: note, ...(method === "credit" && { p_customer: who.trim(), p_phone: phone.trim() }),
+      p_business: business.id, p_id: id.current, p_method: owes ? "credit" : method, p_day: day, p_note: note, ...(owes && { p_customer: who.trim(), p_phone: phone.trim() }), ...(method === "part" && { p_paid: parseAmount(paid), p_paid_method: paidBy }),
       p_items: lines.map((l) => ({ kind: l.kind, id: l.id, variant: l.variant, name: l.name, price: String(parseAmount(l.price)), quantity: String(l.quantity) })),
     }, "Not saved. Please try again.");
     setBusy(false);
@@ -79,9 +87,10 @@ function NewSale({ business, items, onSaved }) {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2" role="group" aria-label="How it was paid">{METHODS.map(([m, name]) => <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} className={"min-h-11 rounded-full px-4 text-sm " + (method === m ? "bg-forest-900 text-white" : "ring-1 ring-sage-300 hover:bg-sage-100")}>{name}</button>)}</div>
+          {method === "part" && <PartPaid total={total} paid={paid} onPaid={setPaid} method={paidBy} onMethod={setPaidBy} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            {method === "credit" && <Field label="Who pays later">{(p) => <input {...p} autoComplete="off" maxLength={100} className={fieldClass} value={who} onChange={(e) => setWho(e.target.value)} />}</Field>}
-            {method === "credit" && <Field label="Phone (optional)">{(p) => <input {...p} type="tel" autoComplete="off" maxLength={20} className={fieldClass} value={phone} onChange={(e) => setPhone(e.target.value)} />}</Field>}
+            {owes && <Field label={method === "part" ? "Who pays the rest later" : "Who pays later"}>{(p) => <input {...p} autoComplete="off" maxLength={100} className={fieldClass} value={who} onChange={(e) => setWho(e.target.value)} />}</Field>}
+            {owes && <Field label="Phone (optional)">{(p) => <input {...p} type="tel" autoComplete="off" maxLength={20} className={fieldClass} value={phone} onChange={(e) => setPhone(e.target.value)} />}</Field>}
             <Field label="Day" hint={formatBS(day)}>{(p) => <input {...p} type="date" required min={addDays(today, -30)} max={today} className={fieldClass} value={day} onChange={(e) => setDay(e.target.value)} />}</Field>
             <Field label="Note (optional)">{(p) => <input {...p} maxLength={200} className={fieldClass} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
           </div>
@@ -146,7 +155,7 @@ export default function Sales() {
             {sales.map((s) => (
               <li key={s.id} className="flex items-start justify-between gap-3 py-3">
                 <div className="min-w-0"><p className={"break-words " + (s.voided_at ? "text-slate-500 line-through" : "")}>{s.sale_no}. {s.sale_items.map((i) => (i.quantity > 1 ? i.quantity + " x " : "") + i.name).join(", ")}</p>
-                  <p className="text-xs text-slate-500">{[formatBS(s.sold_on), METHODS.find(([m]) => m === s.method)?.[1], s.customer_name, s.sold_by_name, s.note].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-slate-500">{[formatBS(s.sold_on), howPaid(s), s.customer_name, s.sold_by_name, s.note].filter(Boolean).join(" · ")}</p>
                   {s.voided_at && <Badge tone="bad" className="mt-1">Cancelled: {s.void_reason}</Badge>}</div>
                 <div className="shrink-0 text-right"><b className={s.voided_at ? "text-slate-500 line-through" : ""}>{formatRs(s.total)}</b>{isAdmin && !s.voided_at && <button type="button" onClick={() => cancel(s)} className="block min-h-11 w-full text-right text-xs font-medium text-red-700 hover:underline">Cancel</button>}</div>
               </li>

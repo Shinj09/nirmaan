@@ -82,3 +82,20 @@ it("needs a name for credit", async () => {
   await screen.findByText("Table 2 is free. Hari owes Rs. 300.");
   expect(api.rpc.mock.calls[0][1]).toMatchObject({ p_method: "credit", p_customer: "Hari" });
 });
+
+it("takes a part now and leaves the rest on credit", async () => {
+  api.bills = [bill()];
+  render(<Page />);
+  fireEvent.click(await screen.findByText("Table 2"));
+  fireEvent.click(await screen.findByText("Part paid"));
+  fireEvent.change(screen.getByLabelText("Who pays the rest later"), { target: { value: "Hari" } });
+  fireEvent.change(screen.getByLabelText("Paid now (Rs.)"), { target: { value: "300" } });
+  fireEvent.click(screen.getByText("Save"));
+  expect(screen.getByRole("alert").textContent).toMatch(/whole amount/);
+  expect(api.rpc).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Paid now (Rs.)"), { target: { value: "120.50" } });
+  expect(screen.getByText("Rs. 179.50 stays on credit")).toBeTruthy();
+  fireEvent.click(screen.getByText("Save"));
+  await screen.findByText("Table 2 is free. Rs. 120.50 paid, Hari owes Rs. 179.50.");
+  expect(api.rpc.mock.calls[0][1]).toMatchObject({ p_method: "credit", p_total: 300, p_paid: 120.5, p_paid_method: "cash" });
+});

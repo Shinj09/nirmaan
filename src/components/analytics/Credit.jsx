@@ -61,7 +61,7 @@ export default function Credit({ business, always }) {
           {people.map((p) => (
             <li key={p.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
               <div className="min-w-0 flex-1 basis-40"><p className="break-words font-medium">{p.name}</p>
-                <p className="text-xs text-slate-500">{p.phone && <><a className="underline" href={"tel:" + p.phone.replace(/[^0-9+]/g, "")}>{p.phone}</a> · </>}since {formatBS(p.sales[0].sold_on)} · {p.sales.length === 1 ? `sale no. ${p.sales[0].sale_no}` : `${p.sales.length} sales`}</p></div>
+                <p className="text-xs text-slate-500">{p.phone && <><a className="underline" href={"tel:" + p.phone.replace(/[^0-9+]/g, "")}>{p.phone}</a> · </>}since {formatBS(p.sales[0].sold_on)} · {p.sales.length === 1 ? `sale no. ${p.sales[0].sale_no}` : `${p.sales.length} sales`}{p.total > p.owed && ` · ${formatRs(sumAmounts([p.total, -p.owed]))} of ${formatRs(p.total)} paid`}</p></div>
               <b className="tabular-nums">{formatRs(p.owed)}</b>
               <button type="button" onClick={() => { setMessage(""); setPaying(p); }} className={quiet}>Paid back<span className="sr-only"> by {p.name}</span></button>
             </li>
