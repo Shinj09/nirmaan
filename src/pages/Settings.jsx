@@ -12,6 +12,7 @@ import { studioError } from "../lib/websiteStudio.js";
 import { deleteFreedImages } from "../utils/imageUpload.js";
 import { Stagger, Item } from "../components/ui/motion.jsx";
 import AccountCard from "../components/settings/AccountCard.jsx";
+import AppCard from "../components/settings/AppCard.jsx";
 import ModulesCard from "../components/settings/ModulesCard.jsx";
 import ActivityCard from "../components/settings/ActivityCard.jsx";
 import BusinessDetailsCard from "../components/settings/BusinessDetailsCard.jsx";
@@ -122,9 +123,10 @@ export default function Settings() {
   if (!ready) return <PageSkeleton />;
   if (!business) {
     return (
-      <div className="p-6">
+      <div className="mx-auto max-w-3xl space-y-3 p-6">
         <p>Create your business first.</p>
         <Link to="/dashboard" className="underline">Go to overview</Link>
+        <AppCard />
       </div>
     );
   }
@@ -233,6 +235,10 @@ export default function Settings() {
         <ActivityCard key={business.id} business={business} />
       </Item>
       </>)}
+
+      <Item>
+        <AppCard />
+      </Item>
     </Stagger>
   );
 }

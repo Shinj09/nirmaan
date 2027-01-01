@@ -7,6 +7,7 @@ const loadAgain = vi.fn();
 vi.mock("../../lib/newVersion.js", () => ({ watchVersion: (/** @type {() => void} */ fn) => { tell = fn; return () => {}; } }));
 vi.mock("../../lib/freshCode.js", () => ({ loadAgain: () => loadAgain() }));
 const { default: AppPrompts } = await import("./AppPrompts.jsx");
+const { realAddress } = await import("../../lib/install.js");
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36";
 const device = (/** @type {string} */ ua) => vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
@@ -63,4 +64,19 @@ it("shows an update button, which loads the new version only when it is pressed"
   expect(loadAgain).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Update" }));
   expect(loadAgain).toHaveBeenCalledTimes(1);
+});
+
+it("knows a test copy from the real app", () => {
+  expect(realAddress("e789f3bc-nirmaan.someone.workers.dev")).toBe("https://nirmaan.someone.workers.dev");
+  expect(realAddress("feat-dock-nirmaan.someone.workers.dev")).toBe("https://nirmaan.someone.workers.dev");
+  for (const host of ["nirmaan.someone.workers.dev", "localhost", "nirmaan.com", "x-nirmaan.evil.test"]) expect(realAddress(host)).toBe("");
+});
+
+it("points from a test copy to the real app instead of offering to install it", () => {
+  device(ANDROID);
+  vi.stubGlobal("location", { ...window.location, hostname: "e789f3bc-nirmaan.someone.workers.dev" });
+  show();
+  expect(screen.getByRole("link", { name: "Open NIRMAAN" }).getAttribute("href")).toBe("https://nirmaan.someone.workers.dev/login");
+  expect(screen.queryByText("Install NIRMAAN")).toBeNull();
+  vi.unstubAllGlobals();
 });

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, ExternalLink, RefreshCw } from "lucide-react";
 import Button from "../ui/Button.jsx";
 import { LogoMark } from "../ui/Logo.jsx";
 import { loadAgain } from "../../lib/freshCode.js";
-import { askToInstall, deviceKind, installOffer, installWanted, laterInstall, watchInstall } from "../../lib/install.js";
+import { askToInstall, deviceKind, installOffer, installWanted, laterInstall, realAddress, watchInstall } from "../../lib/install.js";
 import { watchVersion } from "../../lib/newVersion.js";
 
 const NO_BAR = /^\/($|login|register|forgot-password|reset-password|privacy|join|family|delete-account|editor|install)/; // pages without the bottom bar
@@ -47,6 +47,15 @@ export default function AppPrompts() {
   };
   useEffect(() => watchInstall((installed) => (installed ? setInstall(false) : setDirect(true))), []);
 
+  const real = realAddress(window.location.hostname);
+  if (real) {
+    return (
+      <Card label="Test copy" title="This is a test copy" text="It is never updated, and logging in may not work here."
+        icon={<ExternalLink className="ml-1 h-6 w-6 shrink-0 text-amber-400" aria-hidden="true" />}>
+        <a href={real + "/login"} className="inline-flex min-h-11 items-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-forest-950 hover:bg-amber-400">Open NIRMAAN</a>
+      </Card>
+    );
+  }
   if (update) {
     return (
       <Card label="Update" title="A new version is ready" text="Save what you are writing first. It takes a second."

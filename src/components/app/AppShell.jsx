@@ -1,9 +1,9 @@
 import { ENTER, TRAVEL } from "../../lib/motion.js";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useMotionValue } from "motion/react";
 import {
-  LogOut, Menu as MenuIcon, SlidersHorizontal, Store, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe,
+  LogOut, Menu as MenuIcon, SlidersHorizontal, Store, PanelBottom, Search, Moon, Sun, Bot, Globe,
 } from "lucide-react";
 import { withModules } from "../../lib/modules.js";
 import { hasModule } from "../../platform/registry.js";
@@ -29,7 +29,7 @@ import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
 import PhoneSetup from "./PhoneSetup.jsx";
 import SwipePages from "./SwipePages.jsx";
-import { useSideDock } from "./useSideDock.js";
+import Dock from "./Dock.jsx";
 import PhoneMenu from "./PhoneMenu.jsx";
 import BottomBar from "./BottomBar.jsx";
 import { LogoMark, LogoWords } from "../ui/Logo.jsx";
@@ -38,22 +38,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 const NO_PAGES = {};
 const SHORTCUT = isMac ? "⌘K" : "Ctrl K";
 
-/** An icon of the narrow sidebar: it moves out of the bar near the mouse (useSideDock), with a small plate behind it. */
-function SideIcon({ icon: Icon, count = 0, active = false }) {
-  return (
-    <span className="side-icon relative" data-active={active ? "yes" : undefined}>
-      <span className="side-plate" aria-hidden="true" />
-      <Icon className="relative h-[18px] w-[18px]" aria-hidden="true" />
-      {count > 0 && (
-        <span className="absolute -right-3 -top-2.5 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold leading-4 text-white" aria-hidden="true">
-          {count > 99 ? "99+" : count}
-        </span>
-      )}
-    </span>
-  );
-}
-
-function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
+function SideLink({ item, pillId, badges, onNavigate }) {
   const count = item.badge ? badges[item.badge] || 0 : 0;
   const Icon = item.icon;
   return (
@@ -61,12 +46,9 @@ function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
       to={item.to}
       end={item.to === "/dashboard"}
       onClick={onNavigate}
-      data-dock-name={iconsOnly ? item.label : undefined}
-      aria-label={iconsOnly ? item.label + (count ? `, ${count} new` : "") : undefined}
       className={({ isActive }) =>
-        "relative flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium transition-colors " +
-        (iconsOnly ? "justify-center px-0 " : "px-4 py-2.5 ") +
-        (isActive || iconsOnly ? "" : "hover:bg-forest-800")
+        "relative flex min-h-11 items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors " +
+        (isActive ? "" : "hover:bg-forest-800")
       }
     >
       {({ isActive }) => (
@@ -79,10 +61,10 @@ function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
             />
           )}
           <span className={"relative flex items-center gap-3 " + (isActive ? "text-forest-950" : "text-sage-200")}>
-            {iconsOnly ? <SideIcon icon={Icon} count={count} active={isActive} /> : <Icon className="h-[18px] w-[18px]" aria-hidden="true" />}
-            {!iconsOnly && item.label}
+            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+            {item.label}
           </span>
-          {count > 0 && !iconsOnly && (
+          {count > 0 && (
             <span className="relative ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-semibold text-white">
               {count > 99 ? "99+" : count}
             </span>
@@ -93,41 +75,28 @@ function SideLink({ item, pillId, badges, onNavigate, iconsOnly = false }) {
   );
 }
 
-function SidebarBody({ pillId, business, memberships, onFindBusiness, role, email, badges, onNavigate, onLogout, onAppearance, iconsOnly = false, onToggleIcons }) {
+function SidebarBody({ pillId, business, memberships, role, email, badges, onNavigate, onLogout, onAppearance, onUseDock }) {
   const initials = (business?.name || email || "N").trim().slice(0, 2).toUpperCase();
-  const linkProps = { pillId, badges, onNavigate, iconsOnly };
-  const bar = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const tip = useRef(/** @type {HTMLSpanElement | null} */ (null));
-  useSideDock(bar, tip, iconsOnly);
+  const linkProps = { pillId, badges, onNavigate };
   return (
-    <div ref={bar} className="light-zone glass-dark flex h-full flex-col border-x text-sage-100">
-      <div className={"flex items-center gap-3 pb-5 pt-6 " + (iconsOnly ? "justify-center px-3" : "px-6")}>
-        <LogoMark className={iconsOnly ? "h-7" : "h-8"} />
-        {!iconsOnly && (
-          <div className="min-w-0 flex-1">
-            <LogoWords className="h-3.5 text-white" />
-            <p className="mt-1.5 text-xs text-sage-300">Business dashboard</p>
-          </div>
-        )}
+    <div className="light-zone glass-dark flex h-full flex-col border-x text-sage-100">
+      <div className="flex items-center gap-3 px-6 pb-5 pt-6">
+        <LogoMark className="h-8" />
+        <div className="min-w-0 flex-1">
+          <LogoWords className="h-3.5 text-white" />
+          <p className="mt-1.5 text-xs text-sage-300">Business dashboard</p>
+        </div>
       </div>
 
-      {!iconsOnly && <BusinessSwitcher business={business} memberships={memberships} />}
-      {iconsOnly && memberships.length > 1 && (
-        <button type="button" onClick={onFindBusiness} data-dock-name={"Switch business (now " + (business?.name ?? "") + ")"} aria-label="Switch business"
-          className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-lg text-sage-200">
-          <SideIcon icon={Store} />
-        </button>
-      )}
+      <BusinessSwitcher business={business} memberships={memberships} />
 
       {/* Scrolls on short screens so the account card below always stays in view. */}
-      {/* A scrolling box cuts off what sticks out of it. With icons only it is wider than the bar, and lets the mouse through there. */}
-      <div className={"min-h-0 flex-1 thin-bar touch-pan-y overflow-y-auto overflow-x-hidden " + (iconsOnly ? "side-scroll pointer-events-none w-40" : "")}>
-      <div className={"pb-3 " + (iconsOnly ? "pointer-events-auto w-20 px-3" : "px-4")}>
+      <div className="thin-bar min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden px-4 pb-3">
         {navGroupsFor(business, role).map((group, gi) => {
           const last = group.label === "Account";
           return (
-            <nav key={group.label ?? "top"} aria-label={group.label ?? "Main"} className={gi > 0 ? (iconsOnly ? "mt-3 border-t border-white/10 pt-3" : "mt-5") : ""}>
-              {group.label && !iconsOnly && (
+            <nav key={group.label ?? "top"} aria-label={group.label ?? "Main"} className={gi > 0 ? "mt-5" : ""}>
+              {group.label && (
                 <p className="mb-1.5 px-4 text-[11px] font-semibold uppercase tracking-widest text-sage-300/80">{group.label}</p>
               )}
               <div className="space-y-0.5">
@@ -139,21 +108,17 @@ function SidebarBody({ pillId, business, memberships, onFindBusiness, role, emai
                     <button
                       type="button"
                       onClick={onAppearance}
-                      data-dock-name={iconsOnly ? "Customise" : undefined}
-                      aria-label={iconsOnly ? "Customise" : undefined}
-                      className={"flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-medium text-sage-200 transition-colors " + (iconsOnly ? "justify-center" : "px-4 py-2.5 hover:bg-forest-800")}
+                      className="flex min-h-11 w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-sage-200 transition-colors hover:bg-forest-800"
                     >
-                      {iconsOnly ? <SideIcon icon={SlidersHorizontal} /> : <><SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" /> Customise</>}
+                      <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" /> Customise
                     </button>
-                    {onToggleIcons && (
+                    {onUseDock && (
                       <button
                         type="button"
-                        onClick={onToggleIcons}
-                        data-dock-name={iconsOnly ? "Show names" : undefined}
-                        aria-label={iconsOnly ? "Show names in the sidebar" : undefined}
-                        className={"hidden min-h-11 w-full items-center gap-3 rounded-xl text-sm font-medium text-sage-200 transition-colors lg:flex " + (iconsOnly ? "justify-center" : "px-4 py-2.5 hover:bg-forest-800")}
+                        onClick={onUseDock}
+                        className="flex min-h-11 w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-sage-200 transition-colors hover:bg-forest-800"
                       >
-                        {iconsOnly ? <SideIcon icon={PanelLeftOpen} /> : <><PanelLeftClose className="h-[18px] w-[18px]" aria-hidden="true" /> Icons only</>}
+                        <PanelBottom className="h-[18px] w-[18px]" aria-hidden="true" /> Dock at the bottom
                       </button>
                     )}
                   </>
@@ -163,19 +128,7 @@ function SidebarBody({ pillId, business, memberships, onFindBusiness, role, emai
           );
         })}
       </div>
-      </div>
-      {iconsOnly && <span ref={tip} aria-hidden="true" className="side-tip" />}
 
-      {iconsOnly ? (
-        <div className="grid justify-items-center gap-2 p-3">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-sage-200 text-sm font-bold text-forest-900" title={(business?.name || "") + " · " + email}>
-            {initials}
-          </span>
-          <button type="button" onClick={onLogout} data-dock-name="Log out" aria-label="Log out" className="grid h-11 w-11 place-items-center rounded-lg text-sage-200">
-            <SideIcon icon={LogOut} />
-          </button>
-        </div>
-      ) : (
       <div className="p-4 pt-1">
         <div className="space-y-3 rounded-2xl bg-forest-800/80 p-4">
           <div className="flex items-center gap-3">
@@ -196,7 +149,6 @@ function SidebarBody({ pillId, business, memberships, onFindBusiness, role, emai
           </button>
         </div>
       </div>
-      )}
     </div>
   );
 }
@@ -334,8 +286,8 @@ export default function AppShell({ pages = NO_PAGES }) {
   useEffect(() => {
     document.title = (waiting > 0 ? "(" + waiting + ") " : "") + "NIRMAAN";
   }, [waiting]);
-  const sidebarProps = { business, memberships, onFindBusiness: () => setSearchOpen(true), role, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
-  const iconsOnly = appearance.sidebar === "icons";
+  const sidebarProps = { business, memberships, role, email: user.email, badges, onLogout: handleLogout, onAppearance: () => setAppearanceOpen(true) };
+  const docked = appearance.sidebar === "icons"; // the menu is the Dock at the bottom, on computers only
   const ordering = hasModule(business, "commerce.orders");
   const groups = useMemo(() => navGroupsFor(business, role), [business, role]);
   useEffect(() => (business ? warmPages(groups.flatMap((g) => g.items.map((item) => item.to))) : undefined), [business, groups]);
@@ -343,7 +295,7 @@ export default function AppShell({ pages = NO_PAGES }) {
   const showBottomNav = location.pathname !== "/editor";
   const tabs = useMemo(() => bottomNavFor(groups), [groups]);
   const tabPaths = useMemo(() => tabs.map((t) => t.to), [tabs]);
-  const shell = useMemo(() => ({ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries, newBookings }),
+  const shell = useMemo(() => ({ business, role, ready, refreshBusiness: loadBusiness, newOrders, newEnquiries, newBookings, openCustomise: () => setAppearanceOpen(true) }),
     [business, role, ready, loadBusiness, newOrders, newEnquiries, newBookings]);
   const tabIndex = showBottomNav ? tabs.findIndex((t) => t.to === location.pathname) : -1;
   const inDeck = tabIndex >= 0 && Boolean(pages[location.pathname]);
@@ -407,12 +359,15 @@ export default function AppShell({ pages = NO_PAGES }) {
   );
 
   return (
-    <div className="app-shell app-aurora min-h-screen text-slate-900" data-bottom-nav={showBottomNav ? "on" : undefined}>
+    <div className="app-shell app-aurora min-h-screen text-slate-900" data-bottom-nav={showBottomNav ? "on" : undefined} data-docked={docked ? "on" : undefined}>
       <AppearanceSync />
-      <aside className={"fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 lg:block " + (iconsOnly ? "w-20" : "w-64")}>
-        <SidebarBody pillId="nav-pill-desktop" iconsOnly={iconsOnly}
-          onToggleIcons={() => updateAppearance({ sidebar: iconsOnly ? "full" : "icons" })} {...sidebarProps} />
-      </aside>
+      {docked ? (
+        <Dock groups={groups} badges={badges} businessName={business?.name} manyBusinesses={memberships.length > 1} onFindBusiness={() => setSearchOpen(true)} />
+      ) : (
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
+          <SidebarBody pillId="nav-pill-desktop" onUseDock={() => updateAppearance({ sidebar: "icons" })} {...sidebarProps} />
+        </aside>
+      )}
 
       {/* Phone and tablet bar. h-16 matches the desktop bar, so pages can stick below either with top-16. */}
       <header className="light-zone glass-dark sticky top-0 z-30 flex h-16 items-center gap-1 px-2 text-white lg:hidden">
@@ -438,13 +393,23 @@ export default function AppShell({ pages = NO_PAGES }) {
         <SidebarBody pillId="nav-pill-mobile" onNavigate={() => setOpen(false)} {...sidebarProps} />
       </PhoneMenu>
 
-      <div className={"transition-[padding] duration-200 " + (iconsOnly ? "lg:pl-20" : "lg:pl-64") + (showBottomNav ? " pb-[var(--shell-bottom)] lg:pb-0" : "")}>
+      <div className={"pb-[var(--shell-bottom)] " + (docked ? "" : "lg:pl-64")}>
         {/* Desktop bar: search, light/dark and alerts. */}
         <header className="sticky top-0 z-20 hidden h-16 items-center gap-3 border-b border-sage-200 bg-cream/85 px-8 backdrop-blur-md lg:flex">
+          {docked && (
+            <Link to="/dashboard" aria-label="NIRMAAN OS, go to the overview" className="dock-logo mr-2 grid h-11 place-items-center rounded-lg">
+              <LogoMark className="h-8" />
+            </Link>
+          )}
           {searchButton}
           <div className="ml-auto flex items-center gap-1 text-slate-600">
             <ThemeToggle className="hover:!bg-sage-100" />
             <AlertsMenu business={business} ordering={ordering} canCheck={canCheck === true} count={newOrders + newPayments + newEnquiries + newBookings} tone="light" />
+            {docked && (
+              <span className="ml-2 grid h-9 w-9 place-items-center rounded-full bg-forest-800 text-xs font-bold text-white" title={(business?.name || "") + " · " + user.email}>
+                {(business?.name || user.email || "N").trim().slice(0, 2).toUpperCase()}
+              </span>
+            )}
           </div>
         </header>
         <SwipePages pages={pages} paths={tabPaths} index={inDeck ? tabIndex : -1} path={location.pathname} moreOpen={open} marker={marker}

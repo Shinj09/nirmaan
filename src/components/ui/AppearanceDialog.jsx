@@ -148,9 +148,9 @@ export default function AppearanceDialog({ open, onClose }) {
                 value={appearance.density} onChange={(density) => update({ density })}
                 options={[{ id: "comfortable", name: "Comfortable" }, { id: "compact", name: "Compact" }]} />
 
-              <Choice legend="Sidebar on big screens" name="sidebar" value={appearance.sidebar}
+              <Choice legend="Menu on a computer" name="sidebar" value={appearance.sidebar}
                 onChange={(sidebar) => update({ sidebar })}
-                options={[{ id: "full", name: "Names and icons" }, { id: "icons", name: "Icons only" }]} />
+                options={[{ id: "full", name: "Names at the side" }, { id: "icons", name: "Dock at the bottom" }]} />
 
               <Choice legend="Animations" hint="Reduced turns off slides and moving numbers." name="motion" value={appearance.motion}
                 onChange={(motion) => update({ motion })}
