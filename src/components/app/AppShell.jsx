@@ -3,7 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useMotionValue } from "motion/react";
 import {
-  LogOut, Menu as MenuIcon, SlidersHorizontal, Store, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe, MoreHorizontal,
+  LogOut, Menu as MenuIcon, SlidersHorizontal, Store, PanelLeftClose, PanelLeftOpen, Search, Moon, Sun, Bot, Globe,
 } from "lucide-react";
 import { withModules } from "../../lib/modules.js";
 import { hasModule } from "../../platform/registry.js";
@@ -29,7 +29,7 @@ import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
 import SwipePages from "./SwipePages.jsx";
 import PhoneMenu from "./PhoneMenu.jsx";
-import TabMarker from "./TabMarker.jsx";
+import BottomBar from "./BottomBar.jsx";
 import { LogoMark, LogoWords } from "../ui/Logo.jsx";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -438,41 +438,8 @@ export default function AppShell({ pages = NO_PAGES }) {
       </div>
 
       {showBottomNav && (
-        <nav
-          aria-label="Quick"
-          className="light-zone glass-dark fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/10 pb-[env(safe-area-inset-bottom)] text-sage-200 lg:hidden"
-        >
-          {(tabIndex >= 0 || open) && <TabMarker marker={marker} columns={5} />}
-          {tabs.map((item) => {
-            const Icon = item.icon;
-            const count = item.badge ? badges[item.badge] || 0 : 0;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === "/dashboard"}
-                aria-label={count ? `${item.label}, ${count} new` : undefined}
-                className={({ isActive }) =>
-                  "relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium " + (isActive ? "text-amber-400" : "hover:text-white")
-                }
-              >
-                <span className="relative">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                  {count > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold leading-4 text-white" aria-hidden="true">
-                      {count > 99 ? "99+" : count}
-                    </span>
-                  )}
-                </span>
-                <span className="max-w-full truncate px-1">{item.label}</span>
-              </NavLink>
-            );
-          })}
-          <button type="button" onClick={() => setOpen(true)} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium hover:text-white">
-            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-            More
-          </button>
-        </nav>
+        <BottomBar tabs={tabs} badges={badges} marker={marker} marked={tabIndex >= 0 || open}
+          onOpen={(i) => navigate(tabPaths[i])} onMore={() => setOpen(true)} />
       )}
 
       <FloatingAiButton

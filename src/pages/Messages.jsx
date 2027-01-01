@@ -4,7 +4,7 @@ import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { unlessSame } from "../lib/same.js";
-import { useShell } from "../contexts/ShellContext.js";
+import { useShell, useShown, useWhileShown } from "../contexts/ShellContext.js";
 import { BookOpen, ChevronLeft, Coffee, MessageCircle, Plus, Search, UserRound, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { badgeText, chatError, inboxSections } from "../lib/chat.js";
@@ -108,6 +108,8 @@ function ParentPicker({ business, onOpen, onClose }) {
 }
 
 export default function Messages() {
+  const shown = useShown();
+  const whileShown = useWhileShown();
   const { business, role, ready } = useShell();
   const isAdmin = role === "owner" || role === "admin";
   const [params, setParams] = useSearchParams();
@@ -136,6 +138,10 @@ export default function Messages() {
   useEffect(() => {
     if (!business) return;
     load();
+    return whileShown(load, 60000);
+  }, [business, load, whileShown]);
+  useEffect(() => {
+    if (!business || !shown) return;
     const channel = supabase
       .channel("chat-inbox-" + business.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "business_id=eq." + business.id }, () => {
@@ -146,13 +152,11 @@ export default function Messages() {
         }, 800);
       })
       .subscribe();
-    const timer = setInterval(load, 60000);
     return () => {
       supabase.removeChannel(channel);
-      clearInterval(timer);
       clearTimeout(reloadTimer.current);
     };
-  }, [business, load]);
+  }, [business, load, shown]);
 
   // Whether the "Message a parent" button is useful: owner/admins, or a class teacher with connected parents.
   useEffect(() => {

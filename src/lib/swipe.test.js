@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { goesOn, hasOpenWork, mayStart, pageShift, swipeKind } from "./swipe.js";
+import { glide, goesOn, hasOpenWork, mayStart, pageShift, swipeKind } from "./swipe.js";
 
 function area(/** @type {string} */ html) {
   document.body.innerHTML = `<div id="area">${html}</div>`;
@@ -51,5 +51,18 @@ describe("swiping between tabs", () => {
     $("form").dataset.unsaved = "true";
     expect(hasOpenWork(a, [])).toBe(true);
     expect(hasOpenWork(area('<div role="dialog"></div>'), [])).toBe(true);
+  });
+});
+
+describe("glide", () => {
+  const at = (/** @type {{ easing: string }} */ g) => Number(g.easing.split(",")[1]) / 0.25; // how fast it starts
+  it("is short, and shorter still after a quick flick", () => {
+    expect(glide(-300, 0, 375).duration).toBeLessThanOrEqual(340);
+    expect(glide(-300, -3, 375).duration).toBeLessThan(glide(-300, -0.3, 375).duration);
+    expect(glide(-10, -9, 375).duration).toBeGreaterThanOrEqual(180);
+  });
+  it("starts faster for a faster finger, and ignores one that moved the other way", () => {
+    expect(at(glide(-300, -2, 375))).toBeGreaterThan(at(glide(-300, -0.5, 375)));
+    expect(glide(-300, 2, 375)).toEqual(glide(-300, 0, 375));
   });
 });

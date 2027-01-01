@@ -8,7 +8,7 @@ import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { unlessSame } from "../lib/same.js";
-import { useShell, useShown } from "../contexts/ShellContext.js";
+import { useShell, useShown, useWhileShown } from "../contexts/ShellContext.js";
 import { supabase } from "../lib/supabase.js";
 import AlertsCard from "../components/app/AlertsCard.jsx";
 import OrderEditor from "../components/orders/OrderEditor.jsx";
@@ -58,6 +58,7 @@ function playBeep(ctx) {
 export default function Orders() {
   const { business, role, ready: shellReady } = useShell();
   const shown = useShown();
+  const whileShown = useWhileShown();
   const isAdmin = role === "owner" || role === "admin";
   const canCheck = usePaymentRights(business, role);
   const [editingId, setEditingId] = useState(null);
@@ -130,17 +131,12 @@ export default function Orders() {
   // Check for new orders every 15 seconds, and straight away when the owner returns to this tab.
   useEffect(() => {
     if (!business) return;
-    const timer = setInterval(() => loadOrders(business.id), POLL_MS);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") loadOrders(business.id);
-    };
-    document.addEventListener("visibilitychange", onVisible);
+    const stop = whileShown(() => loadOrders(business.id), POLL_MS);
     return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      stop();
       clearTimeout(alertTimer.current);
     };
-  }, [business, loadOrders]);
+  }, [business, loadOrders, whileShown]);
 
   const newCount = [...orders, ...unpaid].filter(needsYou).length;
 

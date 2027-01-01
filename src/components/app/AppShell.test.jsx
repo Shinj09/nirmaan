@@ -122,6 +122,8 @@ describe("the bottom tabs on a phone", () => {
   const bar = () => screen.getByRole("navigation", { name: "Quick" });
   const here = () => bar().querySelector('[aria-current="page"]')?.textContent;
   const now = () => document.querySelector('[data-page="now"] button')?.textContent;
+  const left = (/** @type {Element} */ el) => Number(/translate3d\((-?[\d.]+)px/.exec(/** @type {HTMLElement} */ (el).style.transform)?.[1] ?? NaN);
+  const seam = () => /** @type {HTMLElement | null} */ (document.querySelector("[data-seam]"))?.style.visibility === "visible";
   async function swipe(/** @type {number} */ from, /** @type {number} */ to) {
     await waitFor(() => expect(document.body.textContent).toContain("Sita Shop"));
     const page = /** @type {Element} */ (document.querySelector('[data-page="now"] button') ?? screen.getByText(/^open: Sita Shop/));
@@ -130,9 +132,9 @@ describe("the bottom tabs on a phone", () => {
     fireEvent.touchMove(page, at(from + Math.sign(to - from) * 20));
     fireEvent.touchMove(page, at((from + to) / 2));
     fireEvent.touchMove(page, at(to));
-    const incoming = document.querySelector('[data-page="in"] button')?.textContent;
+    const incoming = [...document.querySelectorAll('[data-page="by"]')].find((el) => Math.abs(left(el)) < window.innerWidth)?.querySelector("button")?.textContent;
     // The glass stands where the two pages meet, and only while they do.
-    expect(Boolean(document.querySelector("[data-seam]"))).toBe(incoming !== undefined);
+    expect(seam()).toBe(incoming !== undefined);
     await act(async () => { fireEvent.touchEnd(page, { touches: [] }); });
     return incoming;
   }
@@ -141,27 +143,40 @@ describe("the bottom tabs on a phone", () => {
     expect(await swipe(350, 60)).toBe("payments 0 Sita Shop waiting");
     await waitFor(() => expect(here()).toBe("Payments"));
     expect(now()).toBe("payments 0 Sita Shop shown");
-    expect(document.querySelector('[data-page="in"]')).toBeNull();
-    expect(document.querySelector("[data-seam]")).toBeNull();
+    // The page that was left waits just outside the screen, for the way back.
+    expect(left(/** @type {Element} */ (document.querySelector('[data-tab="/orders"]')))).toBe(-400);
+    expect(seam()).toBe(false);
     expect(/** @type {HTMLElement} */ (document.querySelector('[data-page="now"]')).style.transform).toBe("");
     expect(await swipe(60, 350)).toBe("orders 0 Sita Shop waiting");
     await waitFor(() => expect(here()).toBe("Orders"));
   });
-  it("keeps a page as it was left, but paused", async () => {
+  it("keeps a page as it was left, out of reach and told that it waits", async () => {
     openTabs("/orders");
     fireEvent.click(await screen.findByText("orders 0 Sita Shop shown"));
     fireEvent.click(/** @type {Element} */ (bar().querySelector('[href="/payments"]')));
     await waitFor(() => expect(now()).toBe("payments 0 Sita Shop shown"));
-    await waitFor(() => expect(life).toContain("stop orders"));
+    const left = document.querySelector('[data-tab="/orders"]');
+    expect(left?.hasAttribute("inert")).toBe(true);
+    expect(left?.querySelector("button")?.textContent).toBe("orders 1 Sita Shop waiting");
     fireEvent.click(/** @type {Element} */ (bar().querySelector('[href="/orders"]')));
     await waitFor(() => expect(now()).toBe("orders 1 Sita Shop shown"));
-    expect(life.at(-1)).toBe("start orders");
+    expect(life.filter((x) => x.endsWith("orders"))).toEqual(["start orders"]); // never started again
+  });
+  it("pauses a page that was left on a wide screen", async () => {
+    window.innerWidth = 1280;
+    openTabs("/orders");
+    await screen.findByText("orders 0 Sita Shop shown");
+    fireEvent.click(/** @type {Element} */ (bar().querySelector('[href="/payments"]')));
+    await waitFor(() => expect(life).toContain("stop orders"));
   });
   it("prepares the other tabs while it is quiet", async () => {
     openTabs("/orders");
     await waitFor(() => expect(life).toContain("start payments"), { timeout: 3000 });
     expect(here()).toBe("Orders");
-    expect(screen.getByTestId("payments").closest("[data-page]")?.className).toBe("hidden");
+    const waiting = /** @type {HTMLElement} */ (document.querySelector('[data-tab="/payments"]'));
+    expect(waiting.dataset.page).toBe("by");
+    expect(left(waiting)).toBe(400);
+    expect(waiting.hasAttribute("inert")).toBe(true);
   });
   it("opens More after the last tab, and stays put before the first", async () => {
     openTabs("/enquiries");

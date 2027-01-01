@@ -22,9 +22,19 @@ export function goesOn(/** @type {number} */ dx, /** @type {number} */ speed, /*
 
 const NOT_TEXT = ["search", "checkbox", "radio", "button", "submit", "range", "color", "file", "hidden", "date", "time"];
 
-/** Seconds for the rest of the way: a quick finger goes on at its own speed, a slow one never waits long. */
-export function slideTime(/** @type {number} */ left, /** @type {number} */ speed) {
-  return Math.max(0.09, Math.min(0.18, left / Math.max(1, Math.abs(speed)) / 1000));
+/**
+ * The slide after letting go. It starts at the finger's own speed and comes softly to rest, so nobody sees where the
+ * finger ended and the phone took over. Speed is in px per ms.
+ * @param {number} way px that are left, with direction
+ * @param {number} speed
+ * @param {number} width
+ */
+export function glide(way, speed, width) {
+  const share = Math.min(1, Math.abs(way) / width);
+  const along = way * speed > 0 ? Math.abs(speed) : 0; // a finger that moved the other way gives nothing
+  const duration = Math.round(Math.max(180, (220 + 120 * share) / (1 + along * 0.25)));
+  const slope = Math.max(0.9, Math.min(4, (along * duration) / Math.max(1, Math.abs(way))));
+  return { duration, easing: `cubic-bezier(0.25, ${Math.min(1, slope * 0.25).toFixed(3)}, 0.3, 1)` };
 }
 
 /** True while leaving the page would lose something: a dialog, a field in use, typed text, or a part marked data-unsaved. */

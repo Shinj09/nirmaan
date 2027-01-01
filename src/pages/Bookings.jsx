@@ -4,7 +4,7 @@ import { hasModule } from "../platform/registry.js";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { unlessSame } from "../lib/same.js";
-import { useShell } from "../contexts/ShellContext.js";
+import { useShell, useWhileShown } from "../contexts/ShellContext.js";
 import { Check, ChevronLeft, ChevronRight, MessageCircle, Phone, Plus, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { phoneLinks } from "../lib/admissions.js";
@@ -26,6 +26,7 @@ const recount = () => window.dispatchEvent(new Event("nirmaan:recount"));
 
 export default function Bookings() {
   const { business, role, ready } = useShell();
+  const whileShown = useWhileShown();
   const allowed = Boolean(business && hasModule(business, "service.bookings"));
   const isAdmin = role === "owner" || role === "admin";
   const [params, setParams] = useSearchParams();
@@ -72,9 +73,8 @@ export default function Bookings() {
   }, [loadSetup]);
   useEffect(() => {
     loadBookings();
-    const timer = setInterval(loadBookings, 30000);
-    return () => clearInterval(timer);
-  }, [loadBookings]);
+    return whileShown(loadBookings, 30000);
+  }, [loadBookings, whileShown]);
 
   if (!ready) return <PageSkeleton />;
   if (!allowed) return <div className="mx-auto max-w-3xl p-6"><p className="glass rounded-2xl p-8 text-center text-sm text-slate-600">Booking is for beauty salons.</p></div>;

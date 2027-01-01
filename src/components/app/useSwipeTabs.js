@@ -1,66 +1,93 @@
-import { ENTER } from "../../lib/motion.js";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { animate, useMotionValue, useReducedMotion } from "motion/react";
-import { useAppearance } from "../../contexts/AppearanceContext.jsx";
-import { goesOn, hasOpenWork, mayStart, pageShift, slideTime, swipeKind } from "../../lib/swipe.js";
+import { animate } from "motion/react";
+import { ENTER } from "../../lib/motion.js";
+import { useStill } from "../../lib/useStill.js";
+import { glide, goesOn, hasOpenWork, mayStart, pageShift, swipeKind } from "../../lib/swipe.js";
 
 const SPRING = { type: /** @type {const} */ ("spring"), stiffness: 700, damping: 50 };
+const at3d = (/** @type {number} */ x, /** @type {number} */ y = 0) => `translate3d(${x}px, ${y}px, 0)`;
 
 /**
  * Swiping sideways moves between the phone's bottom tabs, and past the last one to "More".
- * The page follows the finger, and so do the marker above the tabs and the strip of glass where two pages meet.
+ * The neighbours already stand beside the open page, so a swipe only moves finished pictures: nothing is loaded, laid out
+ * or drawn by React while a finger is down. After letting go, the browser slides them by itself, off the main thread.
  * @param {{ paths: string[], index: number, marker: any, moreOpen: boolean, path: string, onGo: (index: number) => void, onMore: () => void }} options index is -1 on a page that is not a tab
  */
 export function useSwipeTabs({ paths, index, marker, moreOpen, path, onGo, onMore }) {
   const count = paths.length;
   const areaRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const scrolls = useRef(/** @type {Record<string, number>} */ ({})); // how far down each tab was left
-  const x = useMotionValue(0);
-  const [next, setNext] = useState(/** @type {number | null} */ (null)); // the tab that is sliding in
-  const { appearance } = useAppearance();
-  const still = useReducedMotion() === true || appearance.motion === "reduced";
+  const [next, setNext] = useState(/** @type {number | null} */ (null)); // a tab that was not ready when a finger asked for it
+  const still = useStill();
   const at = moreOpen ? count : index;
   const latest = useRef(/** @type {any} */ (null));
   latest.current = { count, paths, index, at, still, onGo, onMore };
 
-  // Looked up once per change instead of on every frame.
-  const parts = useRef(/** @type {{ now: HTMLElement | null, in: HTMLElement | null, seam: HTMLElement | null, side: number }} */ ({ now: null, in: null, seam: null, side: 1 }));
-  // Written by hand, so that nothing is left on the pages at rest: any transform there would trap their dialogs.
-  const place = useCallback((/** @type {number} */ v) => {
-    const { now, in: incoming, seam, side } = parts.current;
-    const width = window.innerWidth;
-    const from = side * width;
-    if (now) now.style.transform = v || incoming ? `translate3d(${v}px, 0, 0)` : "";
-    if (incoming) incoming.style.transform = `translate3d(${v + from}px, 0, 0)`;
-    if (seam) {
-      const edge = side > 0 ? v + width : v;
-      seam.style.transform = `translate3d(${edge}px, 0, 0) translateX(-50%)`;
-      // It fades at the sides of the screen, so it never pops in or out.
-      seam.style.opacity = String(Math.min(1, Math.min(edge, width - edge) / 48));
+  /** Where everything stands. "on": a finger or a slide is moving it. "leaving": until the page that was swiped to has opened. */
+  const view = useRef({ on: false, leaving: false, v: 0, touched: 0, down: false, slides: /** @type {Animation[]} */ ([]), done: /** @type {null | (() => void)} */ (null) });
+  const pages = useRef(/** @type {Record<string, HTMLElement>} */ ({}));
+  const seam = useRef(/** @type {HTMLElement | null} */ (null));
+
+  // The size of the screen and how far it is scrolled. Asking the browser makes it work out every style again, so it is
+  // asked when a swipe starts or ends and not on every move of the finger.
+  const screen = useRef({ width: 0, top: 0 });
+  const look = useCallback(() => { screen.current = { width: window.innerWidth, top: window.scrollY }; }, []);
+
+  /** What moves, and where each part belongs when the open page stands at v. */
+  const layout = useCallback((/** @type {number} */ v) => {
+    const { paths, index: here } = latest.current;
+    const { width, top } = screen.current;
+    const parts = /** @type {[HTMLElement, string][]} */ ([]);
+    const now = pages.current[paths[here]];
+    if (now) parts.push([now, at3d(v)]);
+    for (const side of [-1, 1]) {
+      const path = paths[here + side];
+      // At the height where the person left it.
+      if (pages.current[path]) parts.push([pages.current[path], at3d(v + side * width, top - (scrolls.current[path] ?? 0))]);
     }
+    return parts;
   }, []);
-  useEffect(() => x.on("change", place), [x, place]);
-  const find = useCallback(() => {
-    const area = areaRef.current;
-    const one = (/** @type {string} */ s) => /** @type {HTMLElement | null} */ (area?.querySelector(":scope > " + s) ?? null);
-    const before = parts.current;
-    parts.current = { ...before, now: one('[data-page="now"]'), in: one('[data-page="in"]'), seam: one("[data-seam]") };
-    const { now, in: incoming } = parts.current;
-    for (const el of [before.now, before.in]) if (el && el !== incoming) Object.assign(el.style, { transform: "", willChange: "", top: "" });
-    for (const el of [now, incoming]) if (el && incoming) el.style.willChange = "transform";
+  // Written by hand, so that nothing is left on the open page at rest: any transform there would trap its dialogs.
+  const place = useCallback((/** @type {number} */ v) => {
+    view.current.v = v;
+    for (const [el, transform] of layout(v)) el.style.transform = transform;
+    if (!seam.current) return;
+    const { paths, index: here } = latest.current;
+    const beside = v && paths[here + (v < 0 ? 1 : -1)];
+    seam.current.style.transform = at3d(v < 0 ? v + screen.current.width : v);
+    const seen = beside ? "visible" : "hidden";
+    if (seam.current.style.visibility !== seen) seam.current.style.visibility = seen;
+  }, [layout]);
+
+  // Small decorations (the AI button's monkey) hold still meanwhile: every frame belongs to the pages.
+  const paused = useRef(/** @type {Animation[]} */ ([]));
+  const hush = useCallback((/** @type {boolean} */ quiet) => {
+    if (!quiet) {
+      for (const a of paused.current) a.play();
+      paused.current = [];
+    } else if (!paused.current.length) {
+      paused.current = (document.getAnimations?.() ?? []).filter((a) => "animationName" in a && a.playState === "running");
+      for (const a of paused.current) a.pause();
+    }
   }, []);
 
-  // The next page waits beside this one, at the height where the person left it.
-  useLayoutEffect(() => {
-    find();
-    const el = parts.current.in;
-    if (el && next !== null) {
-      const { index: here, paths } = latest.current;
-      parts.current.side = next > here ? 1 : -1;
-      el.style.top = window.scrollY - (scrolls.current[paths[next]] ?? 0) + "px";
-    }
-    place(x.get());
-  }, [next, place, find, x]);
+  /** Everything in its place: the open page free, its neighbours just outside the screen, the others out of sight. */
+  const rest = useCallback(() => {
+    const { paths, index: here } = latest.current;
+    const found = /** @type {NodeListOf<HTMLElement>} */ (areaRef.current?.querySelectorAll(":scope > [data-tab]") ?? []);
+    pages.current = {};
+    for (const el of found) if (el.dataset.page !== "off") pages.current[el.dataset.tab ?? ""] = el;
+    seam.current = areaRef.current?.querySelector(":scope > [data-seam]") ?? null;
+    for (const [tab, el] of Object.entries(pages.current)) el.style.visibility = Math.abs(paths.indexOf(tab) - here) > 1 ? "hidden" : "";
+    if (!view.current.on) look();
+    place(view.current.on ? view.current.v : 0); // a page that gets ready during a swipe joins it
+    if (view.current.on) return;
+    hush(false);
+    const now = pages.current[paths[here]];
+    if (now) Object.assign(now.style, { transform: "", willChange: "" });
+  }, [place, look, hush]);
+
+  const isBusy = useCallback(() => view.current.on || view.current.down || Date.now() - view.current.touched < 500, []);
 
   useEffect(() => {
     if (at < 0) return;
@@ -68,108 +95,171 @@ export function useSwipeTabs({ paths, index, marker, moreOpen, path, onGo, onMor
     return () => move.stop();
   }, [at, marker]);
 
-  // The new page is here: it already stands in its place, so only the bookkeeping changes.
+  // The new page is here: after a swipe it already stands in its place, so only the bookkeeping changes.
   const first = useRef(true);
   const swiped = useRef(false);
   const from = useRef(index);
   const arriving = useRef(/** @type {Animation | undefined} */ (undefined));
   useLayoutEffect(() => {
-    x.stop();
-    x.set(0);
+    const moving = view.current;
+    for (const a of moving.slides) a.cancel();
+    Object.assign(moving, { on: false, leaving: false, v: 0, slides: [], done: null });
     setNext(null);
-    parts.current.in = null;
-    find();
-    place(0);
-    // After a tap the page comes in from the side of its tab. After a swipe it has already travelled.
-    const { index: here, still: calm } = latest.current;
-    const way = window.innerWidth < 1024 ? Math.sign(here - from.current) * 28 : 0;
-    if (!first.current && !swiped.current && !calm && here >= 0) {
-      arriving.current = parts.current.now?.animate?.(
-        [{ opacity: 0, transform: from.current < 0 || !way ? "translate3d(0, 8px, 0)" : `translate3d(${way}px, 0, 0)` }, { opacity: 1, transform: "none" }],
-        { duration: ENTER.duration * 1000, easing: `cubic-bezier(${ENTER.ease})` });
+    const { index: here, still: calm, paths } = latest.current;
+    if (first.current) first.current = false;
+    else {
+      if (here >= 0) window.scrollTo?.(0, scrolls.current[path] ?? 0);
+      // After a tap the page comes in from the side of its tab.
+      const way = window.innerWidth < 1024 ? Math.sign(here - from.current) * 28 : 0;
+      if (!swiped.current && !calm && here >= 0) {
+        const page = areaRef.current?.querySelector(':scope > [data-page="now"]');
+        arriving.current = page?.animate?.(
+          [{ opacity: 0, transform: from.current < 0 || !way ? at3d(0, 8) : at3d(way) }, { opacity: 1, transform: "none" }],
+          { duration: ENTER.duration * 1000, easing: `cubic-bezier(${ENTER.ease})` });
+      }
     }
+    rest();
     swiped.current = false;
     from.current = here;
-    if (first.current) first.current = false;
-    else if (latest.current.index >= 0) window.scrollTo?.(0, scrolls.current[path] ?? 0);
-    if (latest.current.index < 0) return;
-    const remember = () => { scrolls.current[path] = window.scrollY; };
+    if (here < 0) return;
+    let timer = /** @type {any} */ (0);
+    const remember = () => {
+      scrolls.current[paths[here]] = window.scrollY;
+      // The neighbours follow once the scrolling has stopped, so they are drawn at the right height before they are needed.
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (!view.current.on) rest(); }, 140);
+    };
     window.addEventListener("scroll", remember, { passive: true });
-    return () => window.removeEventListener("scroll", remember);
-  }, [path, x, place, find]);
+    window.addEventListener("resize", rest);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", remember);
+      window.removeEventListener("resize", rest);
+    };
+  }, [path, rest]);
 
+  // One set of listeners for all tabs: a second quick swipe may start while the first page is still arriving.
+  const onTab = index >= 0;
   useEffect(() => {
     const area = areaRef.current;
-    if (!area || index < 0) return;
-    let finger = /** @type {null | { x: number, y: number, dx: number, swiping: boolean, last: [number, number][] }} */ (null);
-    let leaving = false;
+    if (!area || !onTab) return;
+    const moving = view.current;
+    let finger = /** @type {null | { x: number, y: number, dx: number, base: number, swiping: boolean, last: [number, number][] }} */ (null);
     let timer = /** @type {any} */ (0);
     const typed = new Set();
     const onInput = (/** @type {Event} */ e) => typed.add(e.target);
+    const openPage = () => /** @type {HTMLElement} */ (area.querySelector(':scope > [data-page="now"]') ?? area);
 
-    function back() {
-      const { at: home, still: now } = latest.current;
-      const how = now ? { duration: 0 } : SPRING;
-      animate(marker, home, how);
-      animate(x, 0, { ...how, onComplete: () => setNext(null) });
+    /** Slides from here to v without the main thread. The speed of the finger carries over, in px per ms. */
+    function slide(/** @type {number} */ v, /** @type {number} */ speed, /** @type {() => void} */ then) {
+      const start = layout(moving.v);
+      const fromSeam = seam.current?.style.transform;
+      const way = v - moving.v;
+      const { duration, easing } = glide(way, speed, screen.current.width);
+      const side = moving.v || v;
+      place(v);
+      const done = () => {
+        if (moving.done !== done) return;
+        for (const a of moving.slides) a.cancel();
+        Object.assign(moving, { slides: [], done: null });
+        then();
+      };
+      moving.done = done;
+      if (latest.current.still || !way || !area?.animate) return done();
+      const how = { duration, easing };
+      moving.slides = start.map(([el, transform]) => el.animate([{ transform }, { transform: el.style.transform }], how));
+      if (seam.current && fromSeam) {
+        const edge = side < 0 ? v + screen.current.width : v;
+        seam.current.style.visibility = "visible";
+        moving.slides.push(seam.current.animate([{ transform: fromSeam }, { transform: at3d(edge) }], how));
+      }
+      moving.slides[0].onfinish = done;
+    }
+    /** Takes hold of pages that are still sliding back. */
+    function grab() {
+      if (moving.slides.length) {
+        const now = pages.current[latest.current.paths[latest.current.index]];
+        const v = now ? new DOMMatrixReadOnly(getComputedStyle(now).transform).m41 : 0;
+        for (const a of moving.slides) a.cancel();
+        Object.assign(moving, { slides: [], done: null });
+        place(v);
+      }
+      return moving.v;
+    }
+    function back(speed = 0) {
+      animate(marker, latest.current.at, latest.current.still ? { duration: 0 } : SPRING);
+      slide(0, speed, () => {
+        moving.on = false;
+        setNext(null);
+        rest();
+      });
     }
     function start(/** @type {TouchEvent} */ e) {
-      if (finger?.swiping) back(); // a second finger
+      moving.down = true;
+      if (finger?.swiping && !moving.leaving) back(); // a second finger
       finger = null;
       const t = e.touches[0];
-      if (leaving || e.touches.length !== 1 || window.innerWidth >= 1024) return;
+      if (e.touches.length !== 1 || window.innerWidth >= 1024) return;
       if (!mayStart(/** @type {Element} */ (e.target), t.clientX, window.innerWidth, /** @type {Element} */ (area))) return;
-      finger = { x: t.clientX, y: t.clientY, dx: 0, swiping: false, last: [] };
+      finger = { x: t.clientX, y: t.clientY, dx: 0, base: 0, swiping: false, last: [] };
     }
     function move(/** @type {TouchEvent} */ e) {
       if (!finger) return;
       const t = e.touches[0];
-      const dx = t.clientX - finger.x;
+      const { index: here, count: tabs, paths } = latest.current;
       if (!finger.swiping) {
-        const kind = swipeKind(dx, t.clientY - finger.y);
+        const kind = swipeKind(t.clientX - finger.x, t.clientY - finger.y);
         if (kind === "unclear") return;
-        if (kind === "scroll" || String(window.getSelection() ?? "") || hasOpenWork(/** @type {HTMLElement} */ (area.querySelector(':scope > [data-page="now"]') ?? area), typed)) { finger = null; return; }
-        finger.swiping = true;
-        finger.x = t.clientX; // from here on, so the page does not jump
-        x.stop();
+        if (kind === "scroll" || String(window.getSelection() ?? "") || hasOpenWork(openPage(), typed)) { finger = null; return; }
+        // The page before this one is still arriving: it jumps to its end, and this finger goes on from there.
+        if (moving.leaving) { moving.done?.(); finger.x = t.clientX; return; }
         arriving.current?.cancel();
+        finger.swiping = true;
+        look();
+        finger.base = grab();
+        finger.x = t.clientX; // from here on, so the page does not jump
+        moving.on = true;
+        hush(true);
+        for (const [el] of layout(0)) el.style.willChange = "transform";
         return;
       }
-      const { index: here, count: tabs } = latest.current;
+      const dx = finger.base + t.clientX - finger.x;
       const to = here + (dx < 0 ? 1 : -1);
       const hasPage = to >= 0 && to < tabs;
       finger.dx = dx;
       finger.last = [...finger.last, /** @type {[number, number]} */ ([e.timeStamp, dx])].slice(-4);
-      setNext(hasPage ? to : null);
-      x.set(pageShift(dx, window.innerWidth, hasPage));
+      if (hasPage && !pages.current[paths[to]]) setNext(to);
+      place(pageShift(dx, screen.current.width, hasPage));
       marker.stop();
-      marker.set(Math.max(0, Math.min(tabs, here - dx / window.innerWidth)));
+      marker.set(Math.max(0, Math.min(tabs, here - dx / screen.current.width)));
     }
     function end(/** @type {TouchEvent} */ e) {
+      moving.down = e.touches.length > 0;
+      moving.touched = Date.now();
       const f = finger;
       finger = null;
-      if (!f?.swiping || !f.last.length) return;
-      const { index: here, count: tabs, still: now, onGo: go, onMore: more } = latest.current;
+      if (!f?.swiping) return;
+      const { index: here, count: tabs, onGo: go, onMore: more } = latest.current;
+      if (!f.last.length) return back();
       const [first, final] = [f.last[0], f.last[f.last.length - 1]];
       // A finger that rested before letting go is not a flick.
       const speed = e.timeStamp - final[0] > 80 ? 0 : (final[1] - first[1]) / Math.max(1, final[0] - first[0]);
-      const width = window.innerWidth;
+      const { width } = screen.current;
       const to = here + (f.dx < 0 ? 1 : -1);
-      if (e.type === "touchcancel" || to < 0 || !goesOn(f.dx, speed, width)) return back();
+      if (e.type === "touchcancel" || to < 0 || !goesOn(f.dx, speed, width)) return back(speed);
       if (to >= tabs) {
         back();
         return more();
       }
-      leaving = true;
-      const open = () => {
+      moving.leaving = true;
+      animate(marker, to, latest.current.still ? { duration: 0 } : SPRING);
+      slide(f.dx < 0 ? -width : width, speed, () => {
         swiped.current = true;
         go(to);
         // Should the page not change after all, this one comes back.
-        timer = setTimeout(() => { leaving = false; back(); }, 1500);
-      };
-      if (now) return open();
-      animate(marker, to, SPRING);
-      animate(x, f.dx < 0 ? -width : width, { type: "tween", duration: slideTime(width - Math.abs(f.dx), speed), ease: "easeOut", onComplete: open });
+        clearTimeout(timer);
+        timer = setTimeout(() => { if (latest.current.index === here && moving.leaving) { moving.leaving = false; swiped.current = false; back(); } }, 1500);
+      });
     }
 
     area.addEventListener("input", onInput);
@@ -185,7 +275,7 @@ export function useSwipeTabs({ paths, index, marker, moreOpen, path, onGo, onMor
       area.removeEventListener("touchend", end);
       area.removeEventListener("touchcancel", end);
     };
-  }, [index, path, marker, x]);
+  }, [onTab, marker, layout, place, rest, look, hush]);
 
-  return { areaRef, next };
+  return { areaRef, next, rest, isBusy };
 }

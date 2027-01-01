@@ -1,7 +1,7 @@
 import PageHeader from "../components/ui/PageHeader.jsx";
 import { PageSkeleton } from "../components/ui/Skeleton.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useShell } from "../contexts/ShellContext.js";
+import { useShell, useWhileShown } from "../contexts/ShellContext.js";
 import { Minus, Plus, Search, X } from "lucide-react";
 import { hasModule } from "../platform/registry.js";
 import { supabase } from "../lib/supabase.js";
@@ -98,6 +98,7 @@ function NewSale({ business, items, onSaved }) {
 }
 
 export default function Sales() {
+  const whileShown = useWhileShown();
   const { business, role, ready } = useShell();
   const allowed = Boolean(business && hasModule(business, "core.customers"));
   const booking = Boolean(business && hasModule(business, "service.bookings"));
@@ -119,7 +120,11 @@ export default function Sales() {
     setSales(r.rows);
     setError(r.error || (p.error || s.error ? "Could not load your items. Please try again." : ""));
   }, [businessId, booking]);
-  useEffect(() => { if (allowed) load(); }, [allowed, load]);
+  useEffect(() => {
+    if (!allowed) return;
+    load();
+    return whileShown(load);
+  }, [allowed, load, whileShown]);
 
   async function cancel(sale) {
     const reason = window.prompt(`Why is sale no. ${sale.sale_no} (${formatRs(sale.total)}) cancelled? It stays on the list, crossed out.`);

@@ -1,5 +1,7 @@
 import { PageSkeleton } from "../ui/Skeleton.jsx";
 import { useEffect, useState } from "react";
+import { useWhileShown } from "../../contexts/ShellContext.js";
+import { unlessSame } from "../../lib/same.js";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
@@ -42,10 +44,11 @@ export default function SchoolOverview({ business, role }) {
   const isAdmin = role === "owner" || role === "admin";
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const whileShown = useWhileShown();
 
   useEffect(() => {
     let live = true;
-    (async () => {
+    async function load() {
       const id = business.id;
       const [people, attendance, classes, subjects, recent, site] = await Promise.all([
         supabase.from("people").select("id, kind, full_name, class_name, section, roll_no").eq("business_id", id).eq("active", true).limit(3000),
@@ -64,15 +67,18 @@ export default function SchoolOverview({ business, role }) {
         : { data: [] };
       const classRows = ids.length ? await supabase.from("classes").select("id, name, section").eq("business_id", id).limit(200) : { data: [] };
       if (!live) return;
-      setData({
+      setData(unlessSame({
         people: people.data, attendance: attendance.data, classCount: classes.count ?? 0, subjects: subjects.data,
         recent: recent.data, marks: marks.data ?? [], classRows: classRows.data ?? [], published: !!site.data?.is_published,
-      });
-    })();
+      }));
+    }
+    load();
+    const stop = whileShown(load);
     return () => {
       live = false;
+      stop();
     };
-  }, [business.id]);
+  }, [business.id, whileShown]);
 
   if (error) return <p className="p-6 text-sm text-red-600" role="alert">{error}</p>;
   if (!data) return <PageSkeleton />;
