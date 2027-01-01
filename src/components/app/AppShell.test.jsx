@@ -178,6 +178,17 @@ describe("the bottom tabs on a phone", () => {
     expect(left(waiting)).toBe(400);
     expect(waiting.hasAttribute("inert")).toBe(true);
   });
+  it("has one way to the menu: More in the bottom bar, or a button on top where that bar is missing", async () => {
+    openTabs("/orders");
+    await screen.findByText("orders 0 Sita Shop shown");
+    expect(screen.queryByLabelText("Open menu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByLabelText("Close menu");
+    cleanup();
+    openTabs("/editor");
+    fireEvent.click(await screen.findByLabelText("Open menu"));
+    await screen.findByLabelText("Close menu");
+  });
   it("opens More after the last tab, and stays put before the first", async () => {
     openTabs("/enquiries");
     expect(await swipe(350, 60)).toBeUndefined();
