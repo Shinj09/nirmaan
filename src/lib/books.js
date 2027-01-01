@@ -156,7 +156,7 @@ export async function journal(/** @type {string} */ businessId, /** @type {strin
 
 export async function recentSales(/** @type {string} */ businessId) {
   const { data, error } = await supabase.from("sales")
-    .select("id, sale_no, sold_on, method, total, note, sold_by_name, voided_at, void_reason, sale_items(name, quantity)")
+    .select("id, sale_no, sold_on, method, total, note, customer_name, sold_by_name, voided_at, void_reason, sale_items(name, quantity)")
     .eq("business_id", businessId).order("sale_no", { ascending: false }).limit(PAGE);
   return { rows: /** @type {any[]} */ (data ?? []), error: error ? sentence(error, "Could not load the sales. Please try again.") : "" };
 }

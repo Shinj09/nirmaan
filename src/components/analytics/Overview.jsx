@@ -42,6 +42,7 @@ export default function Overview({ business, from, to, school }) {
   if (!data) return <ListSkeleton />;
 
   const total = Number(data.total);
+  const unpaid = Number(data.methods.find((/** @type {any} */ m) => m.id === "credit")?.amount ?? 0);
   const length = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
   const items = number(data.items).sort((a, b) => (by === "amount" ? b.amount - a.amount : b.count - a.count));
   const billed = number(data.billed);
@@ -51,7 +52,7 @@ export default function Overview({ business, from, to, school }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="Money in" value={formatRs(total)} note={comparison(total, Number(data.before_total), length)} />
+        <Tile label={unpaid ? "Sold" : "Money in"} value={formatRs(total)} note={[unpaid && `${formatRs(unpaid)} of it on credit`, comparison(total, Number(data.before_total), length)].filter(Boolean).join(". ")} />
         <Tile label="Payments" value={data.count} note={data.count ? `${formatRs(Math.round(total / data.count))} on average` : ""} />
         {!school && <Tile label="Customers" value={data.customers} note={data.customers ? `${data.returning} had bought before. Walk-ins are not counted.` : "From orders and bookings"} />}
         <Tile label="Enquiries" value={data.enquiries} note="Messages from your website" />

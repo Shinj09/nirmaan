@@ -55,6 +55,11 @@
 /* The phone's menu is solid, so that nothing behind it has to be blurred again while it slides in. */
 .phone-menu .glass-dark { --glass-dark-alpha: 100%; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
+/* The bottom tabs also wait beside pages that are not one of them (everything under More). They must never make a page wider. */
+@media (max-width: 1023.98px) {
+  .app-content { overflow-x: clip; }
+}
+
 /* Swiping between the bottom tabs (useSwipeTabs). "clip", not "hidden": sticky parts of a page keep working. */
 @media (max-width: 1023.98px) {
   .swipe-area { touch-action: pan-y pinch-zoom; overflow: clip; min-height: calc(100dvh - 4rem - var(--shell-bottom)); }
