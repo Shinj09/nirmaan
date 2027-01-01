@@ -1,3 +1,3 @@
-# DATABASE_SCHEMA
+# Database
 
-(Created by setup script. Update as the project grows.)
+See [NIRMAAN_DATABASE_ARCHITECTURE.md](NIRMAAN_DATABASE_ARCHITECTURE.md). The exact tables are in `supabase/migrations`.

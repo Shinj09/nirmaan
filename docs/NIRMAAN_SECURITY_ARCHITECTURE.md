@@ -24,6 +24,9 @@ The database enforces this. The app hides pages for comfort only.
 | Orders | Confirmed only when the team marks them paid; limits per connection and per store |
 | Payments | The team checks its own payment app. No provider is connected, no card data is stored |
 | Payment checks (0040) | A customer can only send a claim. Functions with a rights check and a row lock turn it into a payment, once. Payments and their history cannot be edited or deleted |
+| Scripts | Browsers run only the scripts of our own build and contact only our own server and database (`vite.csp.js`) |
+| Phone rights | Camera and microphone are refused for every page; location and alerts only after a tap |
+| Phone alerts (0042) | Sent only to the alert services of the real browsers |
 | Secrets | Only in the server settings. The browser has the public key |
 | AI | Works with the person's own login, sends no customer or student names, changes nothing without a tap, has daily limits |
 | Files | Type and size limits; staff photos, chat photos and payment screenshots are private |

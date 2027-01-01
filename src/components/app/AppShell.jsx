@@ -27,6 +27,7 @@ import { useAppearance } from "../../contexts/AppearanceContext.jsx";
 import FloatingAiButton from "../ui/FloatingAiButton.jsx";
 import ThemeToggle from "../ui/ThemeToggle.jsx";
 import AssistantPanel from "../assistant/AssistantPanel.jsx";
+import PhoneSetup from "./PhoneSetup.jsx";
 import SwipePages from "./SwipePages.jsx";
 import PhoneMenu from "./PhoneMenu.jsx";
 import BottomBar from "./BottomBar.jsx";
@@ -261,6 +262,8 @@ export default function AppShell({ pages = NO_PAGES }) {
       supabase.from(table).select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "new");
     const none = Promise.resolve({ data: 0, count: 0, error: null });
     async function countNew() {
+      // Nobody is looking: ask nothing, and count again as soon as they return.
+      if (document.hidden) return;
       const [orders, payments, enquiries, messages, admissions, bookings] = await Promise.all([
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("business_id", business.id).or(NEEDS_YOU_QUERY),
         // Payments that customers sent. Empty for staff who may not check them (the database decides).
@@ -283,10 +286,12 @@ export default function AppShell({ pages = NO_PAGES }) {
     countNew();
     const timer = setInterval(countNew, 30000);
     window.addEventListener("nirmaan:recount", countNew);
+    document.addEventListener("visibilitychange", countNew);
     return () => {
       cancelled = true;
       clearInterval(timer);
       window.removeEventListener("nirmaan:recount", countNew);
+      document.removeEventListener("visibilitychange", countNew);
     };
   }, [business, role, location.pathname]);
 
@@ -455,6 +460,7 @@ export default function AppShell({ pages = NO_PAGES }) {
           <AssistantPanel key="assistant" business={business} role={role} side={assistantSide} onClose={() => setAssistantSide(null)} />
         )}
       </AnimatePresence>
+      {business && <PhoneSetup key={"setup-" + business.id} businessId={business.id} canSetPlace={role === "owner" || role === "admin"} />}
       <AppearanceDialog open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} commands={commands} />
     </div>

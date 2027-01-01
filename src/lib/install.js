@@ -49,3 +49,24 @@ export async function askToInstall() {
   const result = await offer.prompt();
   return (result?.outcome ?? (await offer.userChoice)?.outcome) === "accepted";
 }
+
+const LATER = "nirmaan.installLater";
+const PAUSE = 14 * 24 * 60 * 60 * 1000;
+
+/** True on a phone that does not run the installed app and did not say "Not now" in the last two weeks. */
+export function installWanted() {
+  if (deviceKind(navigator.userAgent, navigator.maxTouchPoints).system === "computer" || openedAsApp()) return false;
+  try {
+    return Date.now() - Number(localStorage.getItem(LATER)) > PAUSE;
+  } catch {
+    return false;
+  }
+}
+
+export function laterInstall() {
+  try {
+    localStorage.setItem(LATER, String(Date.now()));
+  } catch {
+    // Without storage the card is not shown at all.
+  }
+}
