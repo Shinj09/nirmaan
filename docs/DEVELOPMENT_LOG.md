@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 2 January 2027: part payments
+
+- A table or a counter sale can be paid in part: the amount now in cash or by QR/bank, the rest on credit under a name.
+- `0045_part_payments.sql`. It stays one sale (`paid_now`, `paid_method`). `money_in` gives two rows for it, so analytics and the books split cash, bank and credit, while the dishes count once.
+- Payments has "Counter and tables" for the owner and admins: whole payments, first parts, and credit that was paid back, with what is still open.
+- Analytics shows "Received" beside "Sold" when there is credit. Received = sold, less what is on credit, plus credit that was paid back in the period.
+- Not split: one part in cash and another by QR at the same moment. Take the first now and write the second under "Who owes you".
+- `0045` is applied to the live database. Its first try stopped and undid itself: two live functions are stored with Windows line endings. Updates that search inside a function must search within one line.
+
 ## 2 January 2027: restaurant tables and who owes money
 
 - Restaurants have "Tables" on the Orders page. The owner types how many there are. Staff open a table, add from the menu, and close it as paid or on credit with a name. Hotels can switch it on in Settings.

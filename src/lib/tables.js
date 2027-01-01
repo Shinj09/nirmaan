@@ -48,12 +48,13 @@ export function openFor(/** @type {string} */ since, now = Date.now()) {
  * @param {any[]} rows from credit_list, oldest first
  */
 export function debtors(rows) {
-  /** @type {Map<string, { key: string, name: string, phone: string, owed: number, sales: any[] }>} */
+  /** @type {Map<string, { key: string, name: string, phone: string, owed: number, total: number, sales: any[] }>} */
   const people = new Map();
   for (const r of rows) {
     const key = r.customer ? r.customer.trim().toLowerCase().replace(/\s+/g, " ") + "|" + r.phone.replace(/\D/g, "").slice(-10) : r.sale_id;
-    const person = people.get(key) ?? { key, name: r.customer || r.note || "No name written", phone: r.phone, owed: 0, sales: [] };
+    const person = people.get(key) ?? { key, name: r.customer || r.note || "No name written", phone: r.phone, owed: 0, total: 0, sales: [] };
     person.owed = sumAmounts([person.owed, r.still_owed]);
+    person.total = sumAmounts([person.total, r.total]);
     person.sales.push(r);
     people.set(key, person);
   }

@@ -14,6 +14,7 @@ import { usePaymentRights } from "../lib/usePaymentRights.js";
 import { hasModule } from "../platform/registry.js";
 import { Badge, Card } from "../components/ui/Card.jsx";
 import Button from "../components/ui/Button.jsx";
+import CounterPayments from "../components/orders/CounterPayments.jsx";
 import { PaymentHistory, Proof, ReceiveDialog, RejectDialog, VerifyDialog } from "../components/orders/PaymentDialogs.jsx";
 
 // Payments that customers sent for website orders. A person compares each one with the business's own account.
@@ -25,6 +26,8 @@ const CLAIM = `${SENT}, order:orders!inner(${ORDER})`;
 // Confirmed money, whether the customer reported it or the team wrote it down. A refund is a negative row.
 const PAID = `id, amount, method, note, created_by_name, received_at, order:orders!inner(${ORDER}), claim:payment_submissions(${SENT})`;
 const TABS = { check: "To check", waiting: "Waiting", confirmed: "Confirmed", rejected: "Rejected" };
+// Money from the counter and the tables is the whole income, so only the owner and admins get this list.
+const COUNTER = { counter: "Counter and tables" };
 const EMPTY = {
   check: "Nothing to check. When a customer sends a payment, it appears here.",
   waiting: "No order is waiting for its payment.",
@@ -52,7 +55,10 @@ export default function Payments() {
   const whileShown = useWhileShown();
   const [params, setParams] = useSearchParams();
   const wanted = params.get("tab") ?? "";
-  const tab = Object.hasOwn(TABS, wanted) ? wanted : "check";
+  const isAdmin = role === "owner" || role === "admin";
+  const tabs = isAdmin && hasModule(business, "core.customers") ? { ...TABS, ...COUNTER } : TABS;
+  const tab = Object.hasOwn(tabs, wanted) ? wanted : "check";
+  const counter = tab === "counter";
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState(/** @type {any[] | null} */ (null));
   const [error, setError] = useState("");
@@ -62,14 +68,14 @@ export default function Payments() {
   const businessId = business?.id;
 
   const load = useCallback(async () => {
-    if (!businessId || !allowed) return;
+    if (!businessId || !allowed || counter) return;
     const mine = ++latest.current;
     const { data, error: failed } = await ask(tab, businessId, page);
     if (mine !== latest.current) return; // another tab or page was chosen meanwhile
     if (failed) return setError("Could not load the payments. Please try again.");
     setError("");
     setRows(unlessSame(data.map((/** @type {any} */ row) => (tab === "waiting" ? { id: row.id, order: row, claim: null } : tab === "confirmed" ? { id: row.id, order: row.order, claim: row.claim, paid: row } : { id: row.id, order: row.order, claim: row }))));
-  }, [businessId, allowed, tab, page]);
+  }, [businessId, allowed, counter, tab, page]);
 
   const listed = useRef("");
   useEffect(() => {
@@ -102,22 +108,23 @@ export default function Payments() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <PageHeader title="Payments" text="Compare what customers sent with your own payment app or bank account. Only confirmed payments count as sales." />
+      <PageHeader title="Payments" text={counter ? "Money your team took at the counter and at the tables, and credit that was paid back." : "Compare what customers sent with your own payment app or bank account. Only confirmed payments count as sales."} />
       {allowed === false && <Card><p className="text-sm">Only the owner and admins check payments in this business.</p></Card>}
       {allowed && (
         <>
-          <Tabs label="Show" items={Object.entries(TABS)} value={tab} onChange={choose} />
-          {error && <p role="alert" className="text-sm text-red-600">{error} <button type="button" onClick={load} className="min-h-11 underline">Try again</button></p>}
-          {!rows && !error && <ListSkeleton />}
-          {rows?.length === 0 && <Card><p className="text-sm text-slate-600">{page > 0 ? "Nothing more here." : EMPTY[tab]}</p></Card>}
+          <Tabs label="Show" items={Object.entries(tabs)} value={tab} onChange={choose} />
+          {counter && <CounterPayments business={business} />}
+          {!counter && error && <p role="alert" className="text-sm text-red-600">{error} <button type="button" onClick={load} className="min-h-11 underline">Try again</button></p>}
+          {!counter && !rows && !error && <ListSkeleton />}
+          {!counter && rows?.length === 0 && <Card><p className="text-sm text-slate-600">{page > 0 ? "Nothing more here." : EMPTY[tab]}</p></Card>}
           <ul className="space-y-3">
-            {(rows ?? []).slice(0, PAGE).map(({ id, order, claim, paid }, i) => (
+            {(counter ? [] : rows ?? []).slice(0, PAGE).map(({ id, order, claim, paid }, i) => (
               <Enter as="li" i={i} key={id}>
                 <Row order={order} claim={claim} paid={paid} open={openId === id} onToggle={() => setOpenId((o) => (o === id ? "" : id))} onDialog={(kind) => setDialog({ kind, order, claim })} />
               </Enter>
             ))}
           </ul>
-          {(page > 0 || (rows?.length ?? 0) > PAGE) && (
+          {!counter && (page > 0 || (rows?.length ?? 0) > PAGE) && (
             <div className="flex justify-between">
               <Button variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Back</Button>
               <Button variant="secondary" disabled={(rows?.length ?? 0) <= PAGE} onClick={() => setPage((p) => p + 1)}>Next</Button>
