@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { Mail, Lock } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
+import { authMessage } from "../lib/authMessage.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import AuthLayout from "../components/auth/AuthLayout.jsx";
 import Field from "../components/auth/Field.jsx";
@@ -25,9 +26,7 @@ export default function Login() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) {
-      return setError(error.code === "email_not_confirmed" ? "Please confirm your email address first: open the link we sent you. Look in the spam folder too." : error.message);
-    }
+    if (error) return setError(authMessage(error));
     navigate("/dashboard");
   }
 
@@ -46,7 +45,7 @@ export default function Login() {
             <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-semibold text-forest-700 hover:underline">Forgot password?</Link>
           </Item>
           {error && (
-            <motion.p initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="text-sm text-red-600">{error}</motion.p>
+            <motion.p role="alert" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="text-sm text-red-600">{error}</motion.p>
           )}
           <Item>
             <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} disabled={busy}

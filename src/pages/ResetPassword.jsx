@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { Lock } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
+import { authMessage } from "../lib/authMessage.js";
 import { passwordProblem } from "../lib/team.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import AuthLayout from "../components/auth/AuthLayout.jsx";
@@ -45,7 +46,7 @@ export default function ResetPassword() {
     const { error } = await supabase.auth.updateUser({ password: next });
     if (error) {
       setBusy(false);
-      return setError(error.code === "same_password" ? "Choose a password you have not used before." : error.message);
+      return setError(authMessage(error));
     }
     // Log out every other device, in case someone else knew the old password.
     await supabase.auth.signOut({ scope: "others" });

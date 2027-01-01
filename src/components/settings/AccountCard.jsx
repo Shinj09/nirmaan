@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
+import { authMessage } from "../../lib/authMessage.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { passwordProblem } from "../../lib/team.js";
 
@@ -49,11 +50,11 @@ export default function AccountCard() {
     const check = await supabase.auth.signInWithPassword({ email: user.email, password: pw.current });
     if (check.error) {
       setBusy(false);
-      return setPwNote("Wrong current password.");
+      return setPwNote(check.error.code === "invalid_credentials" ? "Wrong current password." : "Error: " + authMessage(check.error));
     }
     const { error } = await supabase.auth.updateUser({ password: pw.next, current_password: pw.current });
     setBusy(false);
-    if (error) return setPwNote("Error: " + error.message);
+    if (error) return setPwNote("Error: " + authMessage(error));
     setPw({ current: "", next: "", again: "" });
     setPwNote("Password changed. Use the new one next time you log in.");
   }

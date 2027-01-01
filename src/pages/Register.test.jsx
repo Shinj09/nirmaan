@@ -32,3 +32,15 @@ it("explains an unconfirmed address at log in", async () => {
   fireEvent.submit(/** @type {HTMLFormElement} */ (document.querySelector("form")));
   expect(await screen.findByText(/Please confirm your email address first/)).toBeTruthy();
 });
+
+it.each([
+  ["a wrong password", { code: "invalid_credentials", status: 400, message: "Invalid login credentials" }, "Wrong email or password."],
+  ["a lost connection", { name: "AuthRetryableFetchError", status: 0, message: "Failed to fetch" }, "Could not reach NIRMAAN"],
+])("names %s in plain words", async (_, error, words) => {
+  auth.signInWithPassword.mockResolvedValue({ error });
+  render(<MemoryRouter><Login /></MemoryRouter>);
+  type(/Email/, "asha@example.com");
+  type(/Password/, "long-enough-1");
+  fireEvent.submit(/** @type {HTMLFormElement} */ (document.querySelector("form")));
+  expect((await screen.findByRole("alert")).textContent).toContain(words);
+});
