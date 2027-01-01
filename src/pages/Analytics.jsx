@@ -9,6 +9,7 @@ import { hasModule } from "../platform/registry.js";
 import { Field, fieldClass } from "../components/ui/Card.jsx";
 import { nepalToday, periods } from "../lib/books.js";
 import Overview from "../components/analytics/Overview.jsx";
+import Credit from "../components/analytics/Credit.jsx";
 import Books from "../components/analytics/Books.jsx";
 
 // /analytics: what sells, and the books behind it, for the owner and admins of every kind of business (migration 0039).
@@ -40,7 +41,7 @@ export default function Analytics() {
         {period === "own" && ["from", "to"].map((k) => <Field key={k} label={k === "from" ? "First day" : "Last day"}>{(p) => <input {...p} type="date" max={today} className={fieldClass} value={own[k]} onChange={(e) => setOwn({ ...own, [k]: e.target.value })} />}</Field>)}
       </div>
       {wrong ? <p role="alert" className="text-sm text-red-600">The first day must be before the last day.</p>
-        : tab === "overview" ? <Overview business={business} from={range.from} to={range.to} school={hasModule(business, "school.fees")} />
+        : tab === "overview" ? <>{hasModule(business, "core.customers") && <Credit business={business} always={hasModule(business, "commerce.tables")} />}<Overview business={business} from={range.from} to={range.to} school={hasModule(business, "school.fees")} /></>
         : <Books business={business} role={role} view={tab} from={range.from} to={range.to} />}
     </div>
   );

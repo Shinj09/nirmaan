@@ -20,6 +20,10 @@ export const MODULE_TEXT = {
     name: "Chat bot", text: "An AI on your website answers from your own items and services, fills the cart and shows the booking button. You still confirm everything",
     off: "An AI could answer visitors for you, from your own items and services. It is off until you switch it on.",
   },
+  "commerce.tables": {
+    name: "Tables", text: "Write down what each table orders, then close it as paid or on credit. It is on the Orders page",
+    off: "The Orders page has no tables. Counter sales are still under Record a sale.",
+  },
   "service.bookings": {
     name: "Online booking", text: "Customers choose a service, a day and a free time",
     off: "The booking page closes, and visitors contact you instead.",

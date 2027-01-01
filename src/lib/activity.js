@@ -26,6 +26,7 @@ export function activityText({ action, details, actor, subject }) {
     case "website_unpublished": return `${who} took the website offline`;
     case "order_deleted": return `${who} deleted order #${d.order_no} (Rs. ${Number(d.total).toLocaleString("en-IN")})`;
     case "fee_payment_voided": return `${who} voided fee receipt ${d.receipt_no} (Rs. ${Number(d.amount).toLocaleString("en-IN")})`;
+    case "table_item_removed": return `${who} took ${d.count} x ${d.name} off the bill of table ${d.table} (Rs. ${(Number(d.price) * Number(d.count)).toLocaleString("en-IN")})`;
     case "module": return `${who} switched ${MODULE_TEXT[d.module]?.name ?? "a part"} ${d.on ? "on" : "off"}`;
     default: return `${who} changed something`;
   }

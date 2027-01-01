@@ -2,13 +2,23 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 2 January 2027: restaurant tables and who owes money
+
+- Restaurants have "Tables" on the Orders page. The owner types how many there are. Staff open a table, add from the menu, and close it as paid or on credit with a name. Hotels can switch it on in Settings.
+- `0044_restaurant_tables.sql`. A closed table becomes a walk-in sale through `record_sale`, so best sellers, sizes in stock and the books follow. The bill's id is the sale's id: a second tap makes no second sale.
+- Names and prices come from the menu on the server. A total that changed meanwhile is refused. Food taken off a bill later, or by someone else, is in the activity log.
+- Analytics has "Who owes you": name, phone, amount, and money paid back, also in parts. It moves from "Customers owe you" to cash or bank and is never counted as a second sale. Taken back in the journal, the debt is open again. Counter sales that are paid later now ask for the name too.
+- Fixed on phones: pages under More (Analytics, Menu, Customers, Settings) could slide sideways and lose the bottom bar, because the waiting tabs made them wider.
+- Not built: printed bills, kitchen tickets, moving or splitting a table. Two phones see each other's changes after up to 8 seconds.
+- `0044` is applied to the live database (2 January 2027, with `0042` and `0043`). This app version follows when it is merged.
+
 ## 2 January 2027: lists and menus from photos
 
 - Menu and Products have "From a photo" (it was hidden in the AI builder). Each line of a menu becomes its own item. The assistant also takes a photo of a whole menu.
 - Schools: student lists, staff, marks, attendance, and teachers with their subjects from a routine. The AI copies, a person checks every line, and only the ticked lines are used.
 - `0043_school_list_photos.sql`: the switch `school.photos`, off until the owner agrees in Settings, and `claim_list_photo`, which checks the person, the switch and 60 photos a day.
 - This changes an earlier rule: children's names never went to an AI. Now they do when they are on such a photo and the owner agreed. The photo is not stored, and the school's own list is not sent: names are matched on the device. The privacy page says so.
-- Not live yet: `0043` first, then the `assistant` function, then the app. The reading itself is not tested with real pages and the real AI.
+- Live since 2 January 2027. The reading itself is not tested with real pages and the real AI.
 
 ## 29 December 2026: payment verification
 

@@ -26,9 +26,12 @@ export function navGroupsFor(business, role) {
   /** @param {(NavItem & { module: string })[]} items @returns {NavItem[]} */
   const shown = (items) => items.filter((i) => hasModule(business, i.module)).map(({ module: _module, ...item }) => item);
 
+  // A restaurant without online orders still finds its tables there.
+  const onlyTables = !hasModule(business, "commerce.orders") && hasModule(business, "commerce.tables");
+
   const daily = shown([
     { module: "service.bookings", to: "/bookings", label: "Bookings", icon: CalendarClock, badge: "bookings", keywords: "appointments salon times services opening hours" },
-    { module: "commerce.orders", to: "/orders", label: "Orders", icon: ShoppingBag, badge: "orders", keywords: "sales cod delivery customers" },
+    { module: onlyTables ? "commerce.tables" : "commerce.orders", to: "/orders", label: onlyTables ? "Tables" : "Orders", icon: ShoppingBag, badge: "orders", keywords: "sales cod delivery customers tables" },
     { module: "commerce.orders", to: "/payments", label: "Payments", icon: BadgeCheck, badge: "payments", keywords: "verify confirm paid esewa khalti bank qr screenshot transaction reject refund" },
     { module: "core.enquiries", to: "/enquiries", label: "Enquiries", icon: Inbox, badge: "enquiries", keywords: "messages leads admissions contact" },
     { module: "core.customers", to: "/sales", label: "Record a sale", icon: Receipt, keywords: "walk-in counter cash sell pos billing income" },

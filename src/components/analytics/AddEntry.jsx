@@ -82,6 +82,7 @@ export default function AddEntry({ business, accounts, onSaved, onAccounts, onCl
           <select {...p} className={fieldClass} value={money} onChange={(e) => setMoney(e.target.value)}><option value="cash">Cash in hand</option><option value="bank">Bank or wallet</option>{kind.later && <option value="payable">Not paid yet (you owe it)</option>}</select>)}</Field>}
         <Field label="Note" hint="For example: shop rent for Poush, bill no. 214">{(p) => <input {...p} required minLength={2} maxLength={200} className={fieldClass} value={memo} onChange={(e) => setMemo(e.target.value)} />}</Field>
       </div>
+      {form === "customer" && <p className="text-sm text-slate-600">Is the person on the list &quot;Who owes you&quot; under Analytics? Then use the button there, so the list gets shorter too.</p>}
       {full && (
         <div className="space-y-2">
           {lines.map((l, i) => (

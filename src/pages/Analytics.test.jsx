@@ -3,7 +3,8 @@ import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock("../lib/supabase.js", () => ({ supabase: { rpc } }));
+// Who owes money has its own test (Credit.test.jsx).
+vi.mock("../lib/supabase.js", () => ({ supabase: { rpc: (/** @type {string} */ name, /** @type {any} */ args) => (name === "credit_list" ? Promise.resolve({ data: [], error: null }) : rpc(name, args)) } }));
 import Analytics from "./Analytics.jsx";
 
 const empty = { total: 0, count: 0, before_total: 0, days: [], sources: [], methods: [], weekdays: [], hours: [], items: [], unsold: ["Soap"], billed: [], customers: 0, returning: 0, cancelled_orders: 0, no_shows: 0, enquiries: 0 };

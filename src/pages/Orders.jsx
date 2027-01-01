@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { RefreshCw, Volume2, VolumeX } from "lucide-react";
+import { Plus, RefreshCw, Volume2, VolumeX } from "lucide-react";
 import { EASE_OUT } from "../lib/motion.js";
 import { Enter } from "../components/ui/motion.jsx";
 import Tabs from "../components/ui/Tabs.jsx";
@@ -11,6 +11,7 @@ import { unlessSame } from "../lib/same.js";
 import { useShell, useShown, useWhileShown } from "../contexts/ShellContext.js";
 import { supabase } from "../lib/supabase.js";
 import AlertsCard from "../components/app/AlertsCard.jsx";
+import Tables from "../components/orders/Tables.jsx";
 import OrderEditor from "../components/orders/OrderEditor.jsx";
 import { ORDER_STATUS, PAYMENT_STATUS, amountDue, isWaitingForCheck, money, needsYou, newsText, orderPath, waLink } from "../lib/payments.js";
 import { usePaymentRights } from "../lib/usePaymentRights.js";
@@ -69,7 +70,10 @@ export default function Orders() {
   // The list is part of the address, so a link from the bell always opens the right one.
   const [params, setParams] = useSearchParams();
   const wanted = params.get("tab") ?? "";
-  const filter = ["unpaid", "done", "all"].includes(wanted) ? wanted : "active";
+  const hasTables = hasModule(business, "commerce.tables");
+  const ordersOn = hasModule(business, "commerce.orders");
+  const atTables = hasTables && (wanted === "tables" || !ordersOn);
+  const filter = atTables ? "tables" : ["unpaid", "done", "all"].includes(wanted) ? wanted : "active";
   const setFilter = (id) => setParams(id === "active" ? {} : { tab: id }, { replace: true });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -202,7 +206,12 @@ export default function Orders() {
 
   if (loading) return <PageSkeleton />;
 
-  if (business && !hasModule(business, "commerce.orders")) {
+  const tables = atTables && (
+    <Tables business={business} isAdmin={isAdmin} table={Number(params.get("table")) || 0}
+      onTable={(n) => setParams(n ? { tab: "tables", table: String(n) } : { tab: "tables" }, { replace: !n })} />
+  );
+  if (business && !ordersOn) {
+    if (tables) return <main className="min-h-screen bg-slate-50 px-4 py-5 sm:p-6"><div className="mx-auto max-w-2xl space-y-6"><PageHeader title="Tables" />{tables}</div></main>;
     return <p className="p-6 text-sm text-slate-600">Online orders are not switched on for this business. The owner can change this in Settings, under &quot;What you use&quot;.</p>;
   }
   if (!business) {
@@ -259,9 +268,13 @@ export default function Orders() {
             <motion.span animate={{ rotate: turns * 360 }} transition={{ duration: 0.6, ease: EASE_OUT }}><RefreshCw className="h-4 w-4" aria-hidden="true" /></motion.span>
           </button>
         </PageHeader>
-        <AlertsCard businessId={business.id} />
+        {!atTables && <AlertsCard businessId={business.id} />}
 
-        <Tabs label="Show" items={tabs} value={filter} onChange={setFilter} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs label="Show" items={tabs} value={filter} onChange={setFilter} />
+          {hasTables && <button type="button" aria-pressed={atTables} onClick={() => setFilter("tables")} className={atTables ? main + " gap-2" : quiet}>Tables <Plus className="h-4 w-4" aria-hidden="true" /></button>}
+        </div>
+        {tables}
 
         {filter === "unpaid" && (
           <p className="text-sm text-slate-600">
@@ -269,7 +282,7 @@ export default function Orders() {
           </p>
         )}
         {message && <p className="text-sm text-red-600">{message}</p>}
-        {visible.length === 0 && !message && (
+        {!atTables && visible.length === 0 && !message && (
           <p className="text-sm text-slate-600">
             {filter === "active" && unpaid.length > 0
               ? <>No confirmed orders. <button type="button" onClick={() => setFilter("unpaid")} className="min-h-11 font-semibold underline">{unpaid.length} waiting to be agreed or paid</button></>
@@ -277,7 +290,7 @@ export default function Orders() {
           </p>
         )}
 
-        {visible.map((o, i) => (
+        {!atTables && visible.map((o, i) => (
           <Enter as="section" i={i} key={o.id} className="lazy-draw space-y-4 rounded-2xl border border-sage-200 bg-white p-5 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div>
