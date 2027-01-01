@@ -44,6 +44,9 @@
 
 /* ---------- App shell ---------- */
 /* Height of the phone's bottom bar, so pages, sticky footers and the AI button stay above it. */
+/* Above the phone's bottom bar where there is one (the bar lives in another part of the page). */
+.app-prompt { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+@media (max-width: 1023.98px) { .app-prompt[data-raised="yes"] { bottom: calc(4.75rem + env(safe-area-inset-bottom)); } }
 .app-shell { --shell-bottom: 0px; }
 @media (max-width: 1023.98px) {
   .app-shell[data-bottom-nav="on"] { --shell-bottom: calc(4rem + env(safe-area-inset-bottom)); }

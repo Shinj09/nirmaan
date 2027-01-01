@@ -1,3 +1,3 @@
-# PROJECT_PLAN
+# Project plan
 
-(Created by setup script. Update as the project grows.)
+See [NIRMAAN_IMPLEMENTATION_ROADMAP.md](NIRMAAN_IMPLEMENTATION_ROADMAP.md) for the plan and [TASKS.md](TASKS.md) for the open work.

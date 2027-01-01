@@ -1,11 +1,12 @@
+# Only our own scripts run, and only our own server and database are contacted (vite.csp.js adds their names while building).
 # No other website may show NIRMAAN inside itself: an owner could be tricked into pressing a hidden button.
 /*
-  Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
-  Permissions-Policy: camera=(self), microphone=(self), geolocation=(self), payment=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=(), display-capture=()
 
 # Files in /assets have a fingerprint in their name, so a new version is always a new file: keep them for a year.
 /assets/*

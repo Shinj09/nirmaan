@@ -30,13 +30,13 @@ create function public.t_salons(n int, h int default 18) returns int language sq
 -- Who can turn on alerts for a device.
 set local role authenticated;
 set local request.jwt.claim.sub = 'ab100000-0000-0000-0000-000000000003';
-select lives_ok($$insert into public.push_subscriptions (business_id, endpoint, p256dh, auth) values ('ab200000-0000-0000-0000-000000000001', 'https://push.invalid/mother', repeat('p', 40), repeat('a', 16))$$,
+select lives_ok($$insert into public.push_subscriptions (business_id, endpoint, p256dh, auth) values ('ab200000-0000-0000-0000-000000000001', 'https://fcm.googleapis.com/fcm/send/mother', repeat('p', 40), repeat('a', 16))$$,
   'a parent can turn on alerts for their child''s school');
 select is((select count(*)::int from public.push_subscriptions), 1, 'and sees their own device');
-select throws_ok($$insert into public.push_subscriptions (business_id, endpoint, p256dh, auth) values ('ab200000-0000-0000-0000-000000000002', 'https://push.invalid/mother', repeat('p', 40), repeat('a', 16))$$,
+select throws_ok($$insert into public.push_subscriptions (business_id, endpoint, p256dh, auth) values ('ab200000-0000-0000-0000-000000000002', 'https://fcm.googleapis.com/fcm/send/mother', repeat('p', 40), repeat('a', 16))$$,
   '42501', null, 'but not for another business');
 set local request.jwt.claim.sub = 'ab100000-0000-0000-0000-000000000004';
-select throws_ok($$insert into public.push_subscriptions (business_id, endpoint, p256dh, auth) values ('ab200000-0000-0000-0000-000000000001', 'https://push.invalid/stranger', repeat('p', 40), repeat('a', 16))$$,
+select throws_ok($$insert into public.push_subscriptions (business_id, endpoint, p256dh, auth) values ('ab200000-0000-0000-0000-000000000001', 'https://fcm.googleapis.com/fcm/send/stranger', repeat('p', 40), repeat('a', 16))$$,
   '42501', null, 'a stranger cannot');
 
 -- Who can switch fee reminders on.
@@ -63,7 +63,7 @@ select is(public.t_fees(7, 17), 0, 'nor before 6 pm');
 select is(public.t_fees(7, 21), 0, 'nor after 9 pm');
 create temp table sent as select public.claim_due_reminders(public.t_at(7, 18)) as j;
 select is((select j #>> '{0,stage}' from sent), 'before', '3 days before, the parent is reminded');
-select is((select j #>> '{0,devices,0,endpoint}' from sent), 'https://push.invalid/mother', 'on their own device');
+select is((select j #>> '{0,devices,0,endpoint}' from sent), 'https://fcm.googleapis.com/fcm/send/mother', 'on their own device');
 select ok((select j::text not like '%Secret%' from sent), 'without the child''s name');
 select is(public.t_fees(7, 19), 0, 'only once');
 select is(public.t_fees(8), 0, 'not again the next day');
@@ -92,7 +92,7 @@ insert into public.bookings (id, business_id, booking_no, status, source, servic
   ('ab600000-0000-0000-0000-000000000002', 'ab200000-0000-0000-0000-000000000002', 2, 'new', 'team', 'Hair cut', 'ab200000-0000-0000-0000-000000000002', public.t_at(3, 13), public.t_at(3, 14), 'Secret Customer', '9800000002');
 select is(public.t_salons(2), 0, 'with no device turned on nothing is claimed');
 insert into public.push_subscriptions (business_id, user_id, endpoint, p256dh, auth) values
-  ('ab200000-0000-0000-0000-000000000002', 'ab100000-0000-0000-0000-000000000001', 'https://push.invalid/owner', repeat('p', 40), repeat('a', 16));
+  ('ab200000-0000-0000-0000-000000000002', 'ab100000-0000-0000-0000-000000000001', 'https://fcm.googleapis.com/fcm/send/owner', repeat('p', 40), repeat('a', 16));
 select is(public.t_salons(1), 0, 'two days before is too early');
 update public.booking_settings set evening_alert = false where business_id = 'ab200000-0000-0000-0000-000000000002';
 select is(public.t_salons(2), 0, 'nothing when the salon switched it off');

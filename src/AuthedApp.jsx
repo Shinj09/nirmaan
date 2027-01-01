@@ -14,6 +14,7 @@ const Join = lazy(() => import("./pages/Join.jsx"));
 const Family = lazy(() => import("./pages/Family.jsx"));
 const LandingAssistant = lazy(() => import("./components/assistant/LandingAssistant.jsx"));
 
+import AppPrompts from "./components/app/AppPrompts.jsx";
 import PageLoading from "./components/common/PageLoading.jsx";
 import { pageCode } from "./pageCode.js";
 
@@ -96,6 +97,7 @@ export default function AuthedApp() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
+      <AppPrompts />
     </AuthProvider>
   );
 }
