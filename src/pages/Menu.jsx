@@ -1,12 +1,13 @@
 import { motion } from "motion/react";
-import { Plus } from "lucide-react";
+import { Camera, Plus } from "lucide-react";
 import { ENTER } from "../lib/motion.js";
 import { Enter } from "../components/ui/motion.jsx";
 import Button from "../components/ui/Button.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import { PageSkeleton } from "../components/ui/Skeleton.jsx";
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { takePhotos } from "../lib/photoHandoff.js";
 import { useShell } from "../contexts/ShellContext.js";
 import { supabase } from "../lib/supabase.js";
 import { hasModule, industryOf } from "../platform/registry.js";
@@ -17,6 +18,8 @@ import SizeCharts from "../components/shop/SizeCharts.jsx";
 import SizesEditor from "../components/shop/SizesEditor.jsx";
 import StockList from "../components/shop/StockList.jsx";
 import { BADGES, MAX_PHOTOS, badgeLabel, inStock, onSale, productPhotos, productSaveError, salePercent, soldOutLabel } from "../lib/products.js";
+
+const PhotoImportTab = lazy(() => import("../components/ai/PhotoImportTab.jsx"));
 
 const EMPTY = { name: "", price: "", compareAt: "", brand: "", badge: "", category: "", description: "" };
 const inputCls = "w-full border rounded-md px-3 py-2";
@@ -59,6 +62,14 @@ export default function Menu() {
   const [editingId, setEditingId] = useState(null);
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(true);
+  // Reading a menu, price list or product photos: null when closed, otherwise the photos it starts with.
+  const [reading, setReading] = useState(/** @type {File[]|null} */ (null));
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get("add") !== "photo") return;
+    setReading(takePhotos());
+    setParams({}, { replace: true });
+  }, [params, setParams]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   // The item's photos in order, the main one first. Saved photos have a url; new ones a file and a preview.
@@ -303,7 +314,7 @@ export default function Menu() {
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
   const words = itemWords(business.business_type);
   // The list comes first. The form opens when it is asked for, and by itself while the list is empty.
-  const formOpen = canEdit && (adding || editingId !== null || products.length === 0);
+  const formOpen = canEdit && (adding || editingId !== null || (products.length === 0 && !reading));
   const soldOut = soldOutLabel(industryOf(business).site);
   const priceNow = Number(form.price);
   const wasNow = Number(form.compareAt);
@@ -314,11 +325,29 @@ export default function Menu() {
       <div className="max-w-2xl mx-auto space-y-6">
         <PageHeader title={words.heading}
           text={<>They show on your website once it is published. &ldquo;{soldOut}&rdquo; ones stay there in grey, hidden ones do not.</>}>
-          {canEdit && !formOpen && <Button onClick={() => { setMessage(""); setAdding(true); }}><Plus className="h-4 w-4" aria-hidden="true" /> Add {words.noun}</Button>}
+          {canEdit && (
+            <div className="flex flex-wrap gap-2">
+              {!reading && <Button variant="secondary" onClick={() => { setMessage(""); setReading([]); }}><Camera className="h-4 w-4" aria-hidden="true" /> From a photo</Button>}
+              {!formOpen && <Button onClick={() => { setMessage(""); setAdding(true); }}><Plus className="h-4 w-4" aria-hidden="true" /> Add {words.noun}</Button>}
+            </div>
+          )}
         </PageHeader>
 
         {!canEdit && (
           <p className="rounded-lg border bg-white p-4 text-sm text-slate-700">Only the owner and admins can add or change items.</p>
+        )}
+
+        {canEdit && reading && (
+          <section aria-label="Add from a photo" className="space-y-2">
+            <Suspense fallback={<p className="text-sm text-slate-600">Opening...</p>}>
+              <PhotoImportTab business={business} start={reading} onAdded={(n) => {
+                setReading(null);
+                setMessage(n === 1 ? "1 item added. Change it below like any other." : n + " items added. Each one is its own item below, with its own buttons.");
+                loadProducts(business.id);
+              }} />
+            </Suspense>
+            <Button variant="ghost" onClick={() => setReading(null)}>Close</Button>
+          </section>
         )}
 
         {formOpen && (

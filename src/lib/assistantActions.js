@@ -39,7 +39,7 @@ function price(v) {
  * @param {{ role: string|null, products: {id: string}[], hasPhoto: boolean, pages?: Set<string> }} ctx
  *   pages: the paths in the person's own dashboard menu; when given, "open" goes only there.
  * @returns {null | {type: "add_item", name: string, price: number, category: string, description: string, usePhoto: boolean}
- *   | {type: "read_daybook"} | {type: "edit_item", itemId: string, changes: Record<string, any>} | {type: "open", page: string, path: string}}
+ *   | {type: "read_daybook"} | {type: "read_menu"} | {type: "edit_item", itemId: string, changes: Record<string, any>} | {type: "open", page: string, path: string}}
  */
 export function cleanAction(action, { role, products, hasPhoto, pages }) {
   if (!action || typeof action !== "object") return null;
@@ -56,6 +56,8 @@ export function cleanAction(action, { role, products, hasPhoto, pages }) {
 
   // The app then sends the photo again, sharper, to be read line by line.
   if (action.type === "read_daybook") return hasPhoto ? { type: "read_daybook" } : null;
+  // A whole menu or price list: the Menu page reads it and shows every item to check.
+  if (action.type === "read_menu") return hasPhoto ? { type: "read_menu" } : null;
 
   if (action.type === "add_item") {
     const name = text(action.name, 100);

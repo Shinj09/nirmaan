@@ -31,6 +31,7 @@ export const MODULES = {
   "school.fees": { needs: ["school.classes"], switchable: false },
   "school.admissions": { needs: ["school.classes"], switchable: true },
   "school.family": { needs: ["school.classes"], switchable: false },
+  "school.photos": { needs: ["school.classes"], switchable: true },
 };
 
 /**
@@ -40,9 +41,9 @@ export const MODULES = {
  * @type {Industry[]}
  */
 export const INDUSTRY_LIST = [
-  { id: "coaching", site: "school", words: "coaching|tuition|institute", modules: SCHOOL, optional: [] },
-  { id: "college", site: "school", words: "college|campus", modules: SCHOOL, optional: [] },
-  { id: "school", site: "school", words: "school|academy|montessori|kindergarten|education(?!.*consult)", modules: SCHOOL, optional: [] },
+  { id: "coaching", site: "school", words: "coaching|tuition|institute", modules: SCHOOL, optional: ["school.photos"] },
+  { id: "college", site: "school", words: "college|campus", modules: SCHOOL, optional: ["school.photos"] },
+  { id: "school", site: "school", words: "school|academy|montessori|kindergarten|education(?!.*consult)", modules: SCHOOL, optional: ["school.photos"] },
   { id: "salon", site: "store", words: "beauty|salon|parlou?r|barber|makeup| spa | nails? ", modules: [...ALWAYS, "commerce.orders", "service.bookings"], optional: ["commerce.sizes", "commerce.bot"] },
   { id: "services", site: "consultancy", words: "consult|professional|agency|legal| law |account| tax |audit|real estate|clinic|advis", modules: ALWAYS, optional: [] },
   { id: "hotel", site: "food", words: "hotel|resort|homestay|guest ?house|hostel", modules: [...ALWAYS, "commerce.orders"], optional: ["commerce.sizes", "commerce.bot"] },

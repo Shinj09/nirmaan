@@ -33,6 +33,11 @@ export const MODULE_TEXT = {
     off: "The application form closes. Parents can still send an enquiry.",
   },
   "school.family": { name: "Parent portal", text: "Parents see attendance, marks and notices, and chat with teachers" },
+  "school.photos": {
+    name: "Fill in lists from photos",
+    text: "AI copies a photographed student list, marks sheet, register or routine, and you check every line before it is saved. Google's AI service reads each photo. NIRMAAN does not keep it",
+    off: "Take a photo of a student list, marks sheet, register or routine, and AI fills it in for you to check. It is off because these photos show children's names, and each one goes to Google's AI service to be read. NIRMAAN does not keep the photo. Switch it on only if your school agrees to this.",
+  },
 };
 
 /** What a business always has, and what its owner may switch, with the state of each. */

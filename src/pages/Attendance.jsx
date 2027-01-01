@@ -10,6 +10,8 @@ import { CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { STATUSES, byRoll, classOrder, localDay, peopleWords, tally } from "../lib/people.js";
 import { classKey, classLabel } from "../lib/school.js";
+import ListPhoto from "../components/school/ListPhoto.jsx";
+import { MatchPhotoCheck } from "../components/school/PhotoChecks.jsx";
 import { formatBS } from "../lib/bsDate.js";
 
 // Daily attendance. Every team member can mark it (teachers, shift leads); each tap saves at once,
@@ -85,7 +87,7 @@ export default function Attendance() {
   const counts = tally(list, marks);
 
   async function save(rows) {
-    if (!userId) return;
+    if (!userId) return "Your login could not be checked. Please try again.";
     const before = marks;
     setMarks((m) => ({ ...m, ...Object.fromEntries(rows.map((r) => [r.id, r.status])) }));
     const { error } = await supabase.from("attendance").upsert(
@@ -95,7 +97,10 @@ export default function Attendance() {
     if (error) {
       setMarks(before);
       setMessage("Not saved: " + error.message);
-    } else setMessage("");
+      return "Not saved: " + error.message;
+    }
+    setMessage("");
+    return "";
   }
   async function mark(p, status) {
     setSavingId(p.id);
@@ -142,6 +147,19 @@ export default function Attendance() {
             </button>
           )}
         </div>
+      )}
+      {school && !loading && list.length > 0 && (
+        <ListPhoto key={day + kind + cls} business={business} role={role} list="attendance" label="Fill in from a photo of the register"
+          wanted={nice(day) + " " + day.slice(0, 4) + " AD" + (formatBS(day) ? ", " + formatBS(day) + " BS" : "")}>
+          {({ page, done }) => (
+            <MatchPhotoCheck page={page} students={list} current={marks} verb="Save"
+              onUse={async (rows) => {
+                const problem = await save(rows.map((r) => ({ id: r.id, status: r.value })));
+                if (!problem) done("Saved. You can still change any of them below.");
+                return problem;
+              }} />
+          )}
+        </ListPhoto>
       )}
       {message && <p className="text-sm text-red-600" role="alert">{message}</p>}
 

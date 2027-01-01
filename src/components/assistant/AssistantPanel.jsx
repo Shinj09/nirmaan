@@ -9,6 +9,7 @@ import { navGroupsFor } from "../app/nav.js";
 import { itemWords } from "../../templates/industries.js";
 import { hasModule } from "../../platform/registry.js";
 import { prepareImageForAi, uploadBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
+import { handPhotos } from "../../lib/photoHandoff.js";
 import { asksForDayBook } from "../../lib/dayBook.js";
 import DayBookCard from "./DayBookCard.jsx";
 import AiMonkey from "../ui/AiMonkey.jsx";
@@ -21,7 +22,7 @@ function greeting(role, noun, school) {
   return role === "staff"
     ? { text: "Hi! Ask me about today's attendance, orders and enquiries.", chips: [who, "Any new enquiries?"] }
     : {
-        text: "Hi! Send me a photo and I will add it as a " + noun + "." + (school ? "" : " Or a photo of your day book, and I will fill in your books for you to check.") + " I can also change prices, mark things sold out, and tell you who is in today and about new orders and enquiries.",
+        text: "Hi! Send me a photo and I will add it as a " + noun + ", or a photo of your whole list and I will read all of it." + (school ? "" : " Or a photo of your day book, and I will fill in your books for you to check.") + " I can also change prices, mark things sold out, and tell you who is in today and about new orders and enquiries.",
         chips: ["Add from a photo", ...(school ? [] : ["Read my day book"]), who, school ? "Any new enquiries?" : "New orders today?"],
       };
 }
@@ -34,6 +35,13 @@ function ActionCard({ msg, products, onConfirm, onCancel }) {
     return (
       <button type="button" onClick={() => onConfirm(msg, null)} className="mt-2 rounded-full bg-forest-900 px-4 py-1.5 text-xs font-semibold text-white">
         Open {a.page === "items" ? "your list" : a.page === "ai" ? "the AI builder" : a.page === "sales" ? "Record a sale" : a.page === "analytics" ? "Analytics and books" : a.page}
+      </button>
+    );
+  }
+  if (a.type === "read_menu") {
+    return (
+      <button type="button" onClick={() => onConfirm(msg, null)} className="mt-2 rounded-full bg-forest-900 px-4 py-1.5 text-xs font-semibold text-white">
+        Read every item and let me check
       </button>
     );
   }
@@ -199,7 +207,7 @@ export default function AssistantPanel({ business, role, side = "right", onClose
         text: res.data.reply,
         chips: res.data.quickReplies,
         action,
-        photoFile: action?.type === "add_item" && action.usePhoto ? sentPhoto.file : null,
+        photoFile: (action?.type === "add_item" && action.usePhoto) || action?.type === "read_menu" ? sentPhoto.file : null,
         photoPreview: sentPhoto?.preview,
       },
     ]);
@@ -209,6 +217,11 @@ export default function AssistantPanel({ business, role, side = "right", onClose
     const a = msg.action;
     if (a.type === "open") {
       navigate(a.path);
+      return onClose();
+    }
+    if (a.type === "read_menu") {
+      handPhotos(msg.photoFile ? [msg.photoFile] : []);
+      navigate("/menu?add=photo");
       return onClose();
     }
     patch(msg.id, { status: "saving", error: "" });

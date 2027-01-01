@@ -6,6 +6,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { clip, parseModelJson, validateImages } from "../_shared/ai-clean.ts";
 import { cleanDayBook, DAY_BOOK_SYSTEM } from "../_shared/day-book.ts";
+import { cleanList, LISTS, listSystem } from "../_shared/school-lists.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -20,7 +21,7 @@ const PAGES = [
   "dashboard", "orders", "enquiries", "items", "people", "attendance", "editor", "ai", "settings", "share",
   "messages", "classes", "marks", "notices", "calendar", "fees", "admissions", "sales", "analytics",
 ];
-// Their day books hold the names of children, and those never go to an AI.
+// Their photos show the names of children. Those go to the AI only through mode "list", which the owner must switch on.
 const SCHOOLS = ["school", "college", "coaching / tuition", "education"];
 
 const SYSTEM = `You are the NIRMAAN assistant inside a small business's dashboard in Nepal. You help the owner and their team.
@@ -41,6 +42,8 @@ Actions (suggest at most one; the app asks the person to confirm before anything
   "pieces" in <items> is how many are left of each size and colour. You cannot change pieces, sizes, colours or size charts: offer to open "items".
 - Read a day book: { "type": "read_daybook" }
   Whenever the attached photo shows a page of accounts (day book, khata, rokad, cash book, a list of money in and out), whatever the person wrote with it. Do not read the numbers yourself; just say you will read the page now. Not for a menu or price list, and never for a school.
+- Read a menu or price list: { "type": "read_menu" }
+  When the attached photo shows a menu, price list or catalogue page with SEVERAL items. Do not list the items yourself; just say you will read them now. For ONE product or dish, use add_item.
 - Open a page: { "type": "open", "page": one of ${PAGES.join(", ")} }
 
 Rules:
@@ -52,6 +55,7 @@ Rules:
 - Schools (and colleges and coaching centres) also have pages for messages (the staff room, class chats and parent chats), classes, marks, notices, the school calendar, fees and admissions; fees and admissions are for the owner and admins only. You cannot see what is in these pages: offer to open the right one. Never offer them to a business that is not a school.
 - The page "sales" records a sale at the counter (not for schools). The page "analytics" (owner and admins) shows what sells most, and the journal, ledger, profit and loss and other books. You cannot see these numbers: offer to open the page.
 - You do not see customer names, phones or addresses; for those, offer to open Orders or Enquiries.
+- In a school, never read or repeat names from a photo of a student, staff, marks or attendance list. Say that the pages People, Classes, Marks and Attendance have a "From a photo" button for it (the owner switches it on in Settings), and offer to open the right page.
 - quickReplies: 0 to 3 short follow-ups (max 4 words each).`;
 
 function since(iso: string) {
@@ -115,11 +119,13 @@ Deno.serve(async (req: Request) => {
     const businessId = input?.business_id;
     if (typeof businessId !== "string" || !/^[0-9a-f-]{36}$/i.test(businessId)) return reply({ error: "Missing business." }, 400);
     const dayBook = input?.mode === "daybook";
+    const listKind = input?.mode === "list" ? String(input?.list ?? "") : "";
+    if (input?.mode === "list" && !LISTS.includes(listKind)) return reply({ error: "Unknown kind of list." }, 400);
     const messages = (Array.isArray(input?.messages) ? input.messages : [])
       .slice(-16)
       .map((m: any) => ({ role: m?.role === "assistant" ? "model" : "user", text: clip(m?.text, 600) }))
       .filter((m: any) => m.text);
-    if (!dayBook && (messages.length === 0 || messages[messages.length - 1].role !== "user")) return reply({ error: "Please type a message." }, 400);
+    if (!dayBook && !listKind && (messages.length === 0 || messages[messages.length - 1].role !== "user")) return reply({ error: "Please type a message." }, 400);
     let photo = null;
     if (input?.photo) {
       const v = validateImages([input.photo], { min: 1, max: 1 });
@@ -127,7 +133,7 @@ Deno.serve(async (req: Request) => {
       photo = v.images[0];
     }
 
-    if (dayBook && !photo) return reply({ error: "Please add a photo of the page." }, 400);
+    if ((dayBook || listKind) && !photo) return reply({ error: "Please add a photo of the page." }, 400);
 
     const [{ data: role }, { data: business }] = await Promise.all([
       db.rpc("my_role", { bid: businessId }),
@@ -138,6 +144,19 @@ Deno.serve(async (req: Request) => {
     const school = SCHOOLS.includes(String(business.business_type ?? "").toLowerCase());
     if (dayBook && role !== "owner" && role !== "admin") return reply({ error: "Only the owner and admins can add to the books." }, 403);
     if (dayBook && school) return reply({ error: "I do not read day books of schools, because they hold students' names. Record fees under Fees." }, 400);
+
+    // A school's list. Only the photo is sent, with the name of the column or day to read: never the school's own list.
+    // The photo is not stored and nothing is saved here. The database checks the person, the owner's switch and the limit.
+    if (listKind) {
+      const { data: verdict, error } = await db.rpc("claim_list_photo", { p_business: businessId, p_list: listKind });
+      if (error) return reply({ error: "Could not start. Please try again." }, 500);
+      if (verdict === "off") return reply({ error: "Reading photos of school lists is switched off. The owner can switch it on in Settings." }, 403);
+      if (verdict === "limit") return reply({ error: "Your school has read its 60 photos for today. Try again tomorrow." }, 429);
+      if (verdict !== "ok") return reply({ error: "Only the owner and admins can add people." }, 403);
+      const wanted = clip(input?.wanted, 160).replace(/[<>]/g, "");
+      const parts = [{ text: (wanted ? "<wanted>" + wanted + "</wanted>\n" : "") + "Copy this page." }, { inline_data: { mime_type: photo.mime, data: photo.data } }];
+      return reply({ page: cleanList(listKind, await callGemini(listSystem(listKind), [{ role: "user", parts }], true, { temperature: 0, maxOutputTokens: 8192 })) });
+    }
 
     const { data: allowed, error: claimError } = await db.rpc("claim_assistant_turn", { p_business: businessId });
     if (claimError) return reply({ error: "Could not start. Please try again." }, 500);
@@ -215,6 +234,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action && role === "staff" && action.type !== "open") action = null;
     if (action?.type === "read_daybook" && (!photo || school)) action = null;
+    if (action?.type === "read_menu" && !photo) action = null;
     const text = clip(parsed?.reply, 600) || "Sorry, I did not get that. Could you say it another way?";
     const quickReplies = Array.isArray(parsed?.quickReplies) ? parsed.quickReplies.map((q: unknown) => clip(q, 30)).filter(Boolean).slice(0, 3) : [];
     return reply({ reply: text, quickReplies, action });

@@ -66,7 +66,7 @@ describe("industries and modules", () => {
     expect(hasModule(shop, "commerce.sizes")).toBe(true);
     expect(hasModule(shop, "service.bookings")).toBe(false);
     expect(hasModule({ industry_id: "restaurant", modules: { "commerce.sizes": true } }, "commerce.sizes")).toBe(true);
-    expect(switchableModules(industryOf({ industry_id: "school" }))).toEqual(["school.admissions"]);
+    expect(switchableModules(industryOf({ industry_id: "school" }))).toEqual(["school.admissions", "school.photos"]);
     expect(navGroupsFor(shop, "owner").flatMap((g) => g.items.map((i) => i.to))).not.toContain("/orders");
   });
 

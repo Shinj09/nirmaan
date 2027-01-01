@@ -10,6 +10,8 @@ import { supabase } from "../lib/supabase.js";
 import { localDay } from "../lib/people.js";
 import { GRADE_SCALE, KINDS, TERMS, classLabel, cleanAssessment, gradeFor, readScore, reportCard, teachingOf, withRanks } from "../lib/school.js";
 import { useSchool } from "../lib/useSchool.js";
+import ListPhoto from "../components/school/ListPhoto.jsx";
+import { MatchPhotoCheck } from "../components/school/PhotoChecks.jsx";
 import { formatBoth, formatBS } from "../lib/bsDate.js";
 
 // Homework, tests and exams with their marks, and report cards.
@@ -143,7 +145,7 @@ function EnterMarks({ cls, school, business, userId, isAdmin, canEdit, mine, lin
 
       {open ? (
         <MarksGrid assessment={open} students={students} business={business} userId={userId} isAdmin={isAdmin} editable={editable}
-          onBack={() => setOpenId(null)} onDeleted={() => { setOpenId(null); load(); }} />
+          subject={subject?.name ?? ""} onBack={() => setOpenId(null)} onDeleted={() => { setOpenId(null); load(); }} />
       ) : (
         <>
           {!editable ? null : adding ? (
@@ -219,7 +221,8 @@ function NewAssessment({ subjectId, business, onCancel, onSaved }) {
   );
 }
 
-function MarksGrid({ assessment, students, business, userId, isAdmin, editable, onBack, onDeleted }) {
+function MarksGrid({ assessment, students, business, userId, isAdmin, editable, subject, onBack, onDeleted }) {
+  const { role } = useShell();
   const full = Number(assessment.full_marks);
   const [saved, setSaved] = useState({}); // person_id -> text as stored
   const [draft, setDraft] = useState({});
@@ -289,6 +292,18 @@ function MarksGrid({ assessment, students, business, userId, isAdmin, editable, 
         <p className="mt-2 text-xs text-slate-600">{students.filter((s) => checked[s.id].score !== undefined || checked[s.id].absent).length} of {students.length} marked{avg !== null ? ` · class average ${avg} (${gradeFor((avg / full) * 100).grade})` : ""}</p>
       </div>
 
+      {editable && students.length > 0 && (
+        <ListPhoto business={business} role={role} list="marks" label="Fill in from a photo" wanted={"Subject: " + subject + ". Test: " + assessment.title + ". Full marks: " + full}>
+          {({ page, done }) => (
+            <MatchPhotoCheck page={page} students={students} full={full} current={draft} verb="Fill in"
+              onUse={(rows) => {
+                setDraft((d) => ({ ...d, ...Object.fromEntries(rows.map((r) => [r.id, r.value])) }));
+                done("Filled in below. Look once more, then press Save.");
+                return "";
+              }} />
+          )}
+        </ListPhoto>
+      )}
       {students.length === 0 ? (
         <p className="glass rounded-2xl p-6 text-center text-sm text-slate-600">No students in this class yet. Add them on the People page.</p>
       ) : (

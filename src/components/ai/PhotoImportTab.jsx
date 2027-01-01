@@ -7,12 +7,14 @@ import { callBuilder } from "../../lib/aiBuilderApi.js";
 import { prepareImageForAi, uploadBusinessImage, deleteBusinessImage, validateImageFile } from "../../utils/imageUpload.js";
 
 const MAX_PHOTOS = 6;
+const MAX_READ = 60; // the server reads at most this many items at a time
+const NO_FILES = /** @type {File[]} */ ([]);
 const priceOk = (p) => p !== "" && Number.isFinite(Number(p)) && Number(p) >= 0;
 const cell = "rounded-lg border border-sage-300 bg-cream px-2 py-1.5 text-sm outline-none focus:border-forest-700";
 
 // Owner picks photos of products (or of a printed price list). The AI reads them, the owner
 // checks every row, and only then are products added. A product photo becomes its picture.
-export default function PhotoImportTab({ business, onAdded }) {
+export default function PhotoImportTab({ business, onAdded, start = NO_FILES }) {
   const [files, setFiles] = useState([]); // [{ id, file, preview }]
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,6 +40,17 @@ export default function PhotoImportTab({ business, onAdded }) {
   function pick(e) {
     const chosen = Array.from(e.target.files || []);
     e.target.value = "";
+    add(chosen);
+  }
+  // A photo that the assistant passed on is put in place, ready to be read.
+  const started = useRef(NO_FILES);
+  useEffect(() => {
+    if (start.length && started.current !== start) add(start);
+    started.current = start;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start]);
+
+  function add(/** @type {File[]} */ chosen) {
     setError("");
     const room = MAX_PHOTOS - files.length;
     if (chosen.length > room) setError("You can add up to " + MAX_PHOTOS + " photos at a time.");
@@ -70,7 +83,11 @@ export default function PhotoImportTab({ business, onAdded }) {
     setRows([]);
     let images;
     try {
-      images = await Promise.all(files.map((f) => prepareImageForAi(f.file)));
+      images = await Promise.all(files.map(async (f) => {
+        // The small print of a menu needs a sharper photo. With many photos, smaller ones keep it quick.
+        const sharp = files.length <= 2 ? await prepareImageForAi(f.file, 1600) : null;
+        return sharp && sharp.data.length <= 900_000 ? sharp : prepareImageForAi(f.file);
+      }));
     } catch (e) {
       setBusy(false);
       return setError(e.message);
@@ -208,8 +225,9 @@ export default function PhotoImportTab({ business, onAdded }) {
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4 rounded-3xl border border-sage-200 bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-semibold">Check your {rows.length} items</h3>
-              <p className="text-xs text-slate-500">Untick anything you do not want. Prices in Rs.</p>
+              <p className="text-xs text-slate-500">Untick anything you do not want. Prices in Rs. Each line becomes its own item.</p>
             </div>
+            {rows.length >= MAX_READ && <p className="rounded-xl bg-amber-50 p-3 text-sm text-slate-900">I read the first {MAX_READ} items. Add these, then take a photo of the rest.</p>}
             <div className="space-y-2">
               {rows.map((r, i) => {
                 const bad = r.include && !priceOk(r.price);

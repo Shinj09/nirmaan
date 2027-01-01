@@ -12,6 +12,8 @@ import { SCHOOL_CLASSES, byRoll, classOrder, cleanPerson, peopleWords, positions
 import { deleteStaffPhoto, uploadStaffPhoto, validateImageFile } from "../utils/imageUpload.js";
 import { useStaffPhotoLinks } from "../lib/staffPhotos.js";
 import { Badge } from "../components/ui/Card.jsx";
+import ListPhoto from "../components/school/ListPhoto.jsx";
+import { PeoplePhotoCheck } from "../components/school/PhotoChecks.jsx";
 import GuardianAccess from "../components/school/GuardianAccess.jsx";
 
 // Employees for every business; schools also keep students by class. Owners and admins edit here.
@@ -245,6 +247,12 @@ export default function People() {
         <Tabs label="Who" items={[["staff", words.staff], ["students", words.student]]} value={tab} onChange={(id) => { setTab(id); setEditing(null); setClassFilter(""); }} />
       )}
 
+      {school && !loading && (
+        <ListPhoto key={kind} business={business} role={role} list={kind === "student" ? "students" : "staff"} label={kind === "student" ? "Add students from a photo" : "Add staff from a photo"}>
+          {({ page, done }) => <PeoplePhotoCheck kind={kind} page={page} business={business} people={people} onSaved={(text) => { done(text); load(); }} />}
+        </ListPhoto>
+      )}
+
       <AnimatePresence>
         {editing && (
           <PersonForm key={editing === "new" ? "new" : editing.id} business={business} kind={kind} person={editing === "new" ? null : editing} classes={classes}
@@ -275,7 +283,7 @@ export default function People() {
         <ListSkeleton />
       ) : shown.length === 0 ? (
         <div className="glass rounded-2xl p-8 text-center text-sm text-slate-600">
-          {query || classFilter ? "Nobody matches." : kind === "student" ? "No students yet. Add them one by one, class by class." : "No one here yet. Add your first " + words.staffOne + "."}
+          {query || classFilter ? "Nobody matches." : kind === "student" ? "No students yet. Add them one by one, or from a photo of your list." : "No one here yet. Add your first " + words.staffOne + "."}
         </div>
       ) : (
         groups.map(([cls, list]) => (
