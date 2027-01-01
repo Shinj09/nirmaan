@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { Mail, Lock, User } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
+import { authMessage } from "../lib/authMessage.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { passwordProblem } from "../lib/team.js";
 import AuthLayout from "../components/auth/AuthLayout.jsx";
@@ -33,7 +34,7 @@ export default function Register() {
       options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/dashboard` },
     });
     setBusy(false);
-    if (error) return setError(error.message);
+    if (error) return setError(authMessage(error));
     if (data.session) navigate("/dashboard");
     else setSentTo(email);
   }

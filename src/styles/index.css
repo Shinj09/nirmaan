@@ -126,6 +126,45 @@
 }
 @media (prefers-reduced-motion: reduce) { .dock-icon, .dock[data-dock="on"] .dock-icon { transition: none; } }
 
+/* The narrow sidebar on a computer does the same under the mouse (useSideDock). */
+.side-icon { display: block; transform-origin: 0 50%; transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
+[data-dock="on"] .side-icon { transition: transform 0.09s ease-out; }
+.side-plate {
+  position: absolute;
+  inset: -0.55rem;
+  border-radius: 0.7rem;
+  background: var(--color-forest-800);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  opacity: calc(var(--near, 0) * 1.6);
+}
+.side-icon[data-active] .side-plate { background: var(--color-amber-500); }
+.side-tip {
+  position: absolute;
+  left: calc(100% + 1.75rem);
+  top: 0;
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  background: var(--color-amber-400);
+  color: var(--color-forest-950);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.app-shell .side-scroll { scrollbar-width: none; }
+.side-scroll::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .side-icon { transform: none !important; } }
+:root[data-motion="reduced"] .side-icon { transform: none !important; }
+
+/* Browsers that do not know the two lines below would show the system's white scroll bar on the dark sidebar. */
+@supports not (scrollbar-color: auto) {
+  .thin-bar::-webkit-scrollbar { width: 8px; }
+  .thin-bar::-webkit-scrollbar-track { background: transparent; }
+  .thin-bar::-webkit-scrollbar-thumb { border-radius: 8px; background: rgb(255 255 255 / 0.18); }
+}
+
 /* Scroll bars that belong to the page they are on, instead of the system's white ones. */
 .app-shell, .app-shell * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--color-slate-500) 35%, transparent) transparent; }
 html:has(.app-shell) { scrollbar-color: color-mix(in oklab, var(--color-slate-500) 45%, transparent) transparent; }

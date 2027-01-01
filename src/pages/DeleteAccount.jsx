@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TriangleAlert } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
+import { authMessage } from "../lib/authMessage.js";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { phraseFor, phraseMatches, warnings, whatGoes } from "../lib/deleteAccount.js";
 
@@ -34,7 +35,7 @@ export default function DeleteAccount() {
     const check = await supabase.auth.signInWithPassword({ email: user.email, password });
     if (check.error) {
       setBusy(false);
-      return setError(check.error.status === 429 ? "Too many tries. Please wait a few minutes." : "Wrong password. Nothing was deleted.");
+      return setError(check.error.code === "invalid_credentials" ? "Wrong password. Nothing was deleted." : authMessage(check.error));
     }
     const { data, error: failed } = await supabase.functions.invoke("delete-account", { body: { confirm: "delete-my-account" } });
     if (failed || !data?.deleted) {
