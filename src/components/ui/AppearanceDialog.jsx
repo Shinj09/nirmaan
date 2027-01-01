@@ -152,7 +152,7 @@ export default function AppearanceDialog({ open, onClose }) {
                 onChange={(sidebar) => update({ sidebar })}
                 options={[{ id: "full", name: "Names at the side" }, { id: "icons", name: "Dock at the bottom" }]} />
 
-              <Choice legend="Animations" hint="Reduced turns off slides and moving numbers." name="motion" value={appearance.motion}
+              <Choice legend="Animations" hint="Reduced turns off slides, moving numbers and the growing icons in the Dock." name="motion" value={appearance.motion}
                 onChange={(motion) => update({ motion })}
                 options={[{ id: "normal", name: "Normal" }, { id: "reduced", name: "Reduced" }]} />
 
