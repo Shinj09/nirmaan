@@ -2,6 +2,14 @@
 
 Newest first. One entry per finished phase; details are in the pull requests.
 
+## 2 January 2027: clearer glass
+
+- Only for people who have "Glass panels" switched on in Customise. Switched off, surfaces stay solid as before.
+- The Dock, side menu, phone bars, top bar, search panel and cards let more through and have a bright upper edge. There is more colour behind them, in the person's own colour style.
+- Dark glass also dims what is behind it (`--glass-dim`), so it can be clearer while white text stays readable.
+- Cards on a page have no blur: their background is soft and still, so a blur would look the same and cost time. The stronger blur is only for computers.
+- Text contrast was measured in all eight colour styles, light and dark.
+
 ## 2 January 2027: part payments
 
 - A table or a counter sale can be paid in part: the amount now in cash or by QR/bank, the rest on credit under a name.
