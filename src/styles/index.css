@@ -23,10 +23,17 @@
   --accent-c: 1;
   --paper-h: 90;
   --neutral-h: 160;
-  --glass-alpha: 68%;
-  --glass-dark-alpha: 78%;
+  --glass-alpha: 60%;
+  --glass-dark-alpha: 66%;
   --glass-blur: 18px;
-  --glass-border: rgb(255 255 255 / 0.65);
+  /* Dark glass also dims what is behind it, so that it can be clearer and white text stays readable on a bright page. */
+  --glass-dim: 0.5;
+  --glass-border: rgb(255 255 255 / 0.7);
+  /* Light on the upper edge and a little on the lower one, as on a real sheet of glass. */
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.35);
+  --glass-edge-dark: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.4), transparent 45%);
+  --glass-sheen-dark: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.03) 55%, transparent);
   --glass-shadow: 0 1px 2px rgb(20 30 30 / 0.05), 0 18px 40px -20px rgb(20 40 40 / 0.28);
 }
 :root[data-theme="ocean"] { --brand-h: 255; --brand-c: 1.35; --accent-h: 215; --accent-c: 1; --paper-h: 240; --neutral-h: 245; }
@@ -38,9 +45,14 @@
 :root[data-theme="studio"] { --brand-h: 262; --brand-c: 0.32; --accent-h: 55; --accent-c: 1.45; --paper-h: 255; --neutral-h: 258; }
 :root[data-theme="indigo"] { --brand-h: 278; --brand-c: 1.7; --accent-h: 255; --accent-c: 1.35; --paper-h: 270; --neutral-h: 272; }
 /* Glass switched off: the same surfaces, solid. */
-:root[data-glass="off"] { --glass-alpha: 100%; --glass-dark-alpha: 100%; --glass-blur: 0px; }
+:root[data-glass="off"] {
+  --glass-alpha: 100%; --glass-dark-alpha: 100%; --glass-blur: 0px;
+  --glass-edge: 0 0 #0000; --glass-edge-dark: 0 0 #0000; --glass-sheen: none; --glass-sheen-dark: none;
+}
+/* A stronger blur only on computers: phones blur again on every frame of a swipe. */
+@media (min-width: 1024px) { :root:not([data-glass="off"]) { --glass-blur: 28px; } }
 /* "blur(0)" still sends everything behind the surface through the graphics chip, on every frame. */
-:root[data-glass="off"] :is(.glass, .glass-card, .glass-dark) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-glass="off"] :is(.glass, .glass-card, .glass-dark, .glass-bar) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ---------- App shell ---------- */
 /* Height of the phone's bottom bar, so pages, sticky footers and the AI button stay above it. */
@@ -65,10 +77,8 @@
   .swipe-area { touch-action: pan-y pinch-zoom; overflow: clip; min-height: calc(100dvh - 4rem - var(--shell-bottom)); }
 }
 
-/* Cards on a tab's page have only a soft, still background behind them: blurring that looks the same, but costs every frame. */
-@media (max-width: 1023.98px) {
-  .swipe-area > [data-page] :is(.glass, .glass-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
+/* Cards on a page have only a soft, still background behind them: blurring that looks the same, but costs every frame. */
+.app-content :is(.glass, .glass-card):not(.fixed, .sticky, .absolute, [role="dialog"], :is(.fixed, .sticky, [role="dialog"]) *) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* A tab that waits beside the open page: finished, on its own layer, outside the screen until useSwipeTabs moves it. */
 .page-by { position: absolute; inset-inline: 0; top: 0; transform: translate3d(-200vw, 0, 0); will-change: transform; }
 
@@ -145,7 +155,7 @@
   align-items: flex-end;
   padding: 0.375rem;
 }
-.desk-dock-plate { position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 1.25rem; box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), right 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+.desk-dock-plate { position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 1.25rem; box-shadow: var(--glass-edge-dark), 0 12px 32px rgb(0 0 0 / 0.35); transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), right 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
 .app-shell .desk-dock-item {
   position: relative;
   flex: none;
@@ -166,6 +176,30 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
   color: var(--color-sage-100);
 }
+/* Clear glass, like the Dock of a Mac: there is no text on the plate, only on the tiles. */
+:root[data-glass="on"] .desk-dock-plate {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.18));
+  border-color: rgb(255 255 255 / 0.6);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(200%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(200%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 0.5px rgb(20 30 50 / 0.14), 0 16px 40px -8px rgb(20 30 50 / 0.35);
+}
+:root[data-glass="on"] .dock-tile {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-forest-600) 92%, transparent), color-mix(in oklab, var(--color-forest-900) 92%, transparent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 2px 6px rgb(0 0 0 / 0.22);
+  color: white;
+}
+:root[data-glass="on"] .desk-dock-gap { background: rgb(20 30 50 / 0.22); }
+:root[data-glass="on"][data-mode="dark"] .desk-dock-plate {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.07));
+  border-color: rgb(255 255 255 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+}
+:root[data-glass="on"][data-mode="dark"] .desk-dock-item:not(.active) .dock-tile {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.06)), color-mix(in oklab, var(--color-forest-700) 45%, transparent);
+}
+:root[data-glass="on"][data-mode="dark"] .desk-dock-gap { background: rgb(255 255 255 / 0.25); }
+:root[data-glass="on"] .desk-dock-item.active .dock-tile { background: linear-gradient(180deg, var(--color-amber-300), var(--color-amber-500)); color: var(--color-forest-950); }
 .desk-dock-item.active .dock-tile { background: var(--color-amber-500); color: var(--color-forest-950); }
 .desk-dock-item:focus-visible .dock-tile { box-shadow: 0 0 0 2px white; }
 .desk-dock-gap { position: relative; align-self: center; flex: none; width: 1px; height: 1.75rem; margin: 0 0.3rem; background: rgb(255 255 255 / 0.18); transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -334,12 +368,16 @@ body {
   --l-slate-200: 0.32; --l-slate-300: 0.4; --l-slate-400: 0.6; --l-slate-500: 0.68;
   --l-slate-600: 0.74; --l-slate-700: 0.81; --l-slate-800: 0.88; --l-slate-900: 0.94;
   --glass-base: oklch(0.24 0.012 var(--neutral-h));
-  --glass-alpha: 78%;
-  --glass-border: rgb(255 255 255 / 0.08);
+  --glass-alpha: 42%;
+  --glass-dark-alpha: 46%;
+  --glass-dim: 0.7;
+  --glass-border: rgb(255 255 255 / 0.13);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.26);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.03) 60%);
   --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 40px -20px rgb(0 0 0 / 0.6);
   --dark-surface: oklch(0.255 0.012 var(--neutral-h));
 }
-:root[data-mode="dark"][data-glass="off"] .app-shell { --glass-alpha: 100%; }
+:root[data-mode="dark"][data-glass="off"] .app-shell { --glass-alpha: 100%; --glass-dark-alpha: 100%; --glass-edge: 0 0 #0000; --glass-sheen: none; }
 :root[data-mode="dark"] .app-shell .light-zone {
   color-scheme: light;
   --l-cream: initial; --l-slate-50: initial; --l-slate-100: initial;
@@ -460,24 +498,72 @@ body {
 /* Glass only looks like glass when there is colour behind it: see .app-aurora below. */
 @utility glass {
   background-color: color-mix(in oklab, var(--glass-base, white) var(--glass-alpha), transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   border: 1px solid var(--glass-border);
+  --tw-inset-shadow: var(--glass-edge); /* so that it stays beside Tailwind's shadow-* classes */
+  box-shadow: var(--glass-edge);
 }
 @utility glass-card {
   background-color: color-mix(in oklab, var(--glass-base, white) var(--glass-alpha), transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-3xl);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
 }
-/* Dark glass, for surfaces on the brand colour (sidebar). */
+/* Dark glass, for surfaces on the brand colour (sidebar, the phone's bars). */
 @utility glass-dark {
   background-color: color-mix(in oklab, var(--color-forest-950) var(--glass-dark-alpha), transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  border-color: rgb(255 255 255 / 0.08);
+  background-image: var(--glass-sheen-dark);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%) brightness(var(--glass-dim));
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%) brightness(var(--glass-dim));
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow: var(--glass-edge-dark);
+}
+/* The bar at the top of a computer's screen: the page passes under it. */
+@utility glass-bar {
+  background-color: color-mix(in oklab, var(--color-cream) 62%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+}
+:root[data-glass="off"] .glass-bar { background-color: var(--color-cream); }
+
+/* Glass switched on: ordinary cards on a page are glass too. No blur, for the reason given at .app-content above. */
+:root[data-glass="on"] .app-content .bg-white.border:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not(input, select, textarea, .fixed, .sticky, .absolute, [role="dialog"], :is(.fixed, .sticky, .absolute, [role="dialog"], .light-zone, .site) *) {
+  background-color: color-mix(in oklab, var(--glass-base, white) var(--glass-alpha), transparent);
+  background-image: var(--glass-sheen);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+/* Red text needs to be a little deeper where colour shines through a light card. */
+:root[data-glass="on"]:not([data-mode="dark"]) .app-content .text-red-600:not(.site *) { color: var(--color-red-700, #b91c1c); }
+/* Panels that open over the page: a little more solid, so that what is behind them never competes with their text. */
+@media (min-width: 1024px) {
+  :root[data-glass="on"] .app-shell .surface-solid:not(.sticky) {
+    background-color: color-mix(in oklab, var(--dark-surface, white) 74%, transparent);
+    background-image: var(--glass-sheen);
+    border-color: var(--glass-border);
+    -webkit-backdrop-filter: blur(36px) saturate(180%);
+    backdrop-filter: blur(36px) saturate(180%);
+  }
+}
+/* More colour behind the glass, also lower down, where the Dock and the phone's bar are. Painted once: it never moves. */
+:root[data-glass="on"] .app-aurora::before {
+  background-image:
+    radial-gradient(46rem 30rem at 6% -6%, color-mix(in oklab, var(--color-amber-300) 50%, transparent), transparent 70%),
+    radial-gradient(42rem 32rem at 102% 6%, color-mix(in oklab, var(--color-forest-600) 22%, transparent), transparent 70%),
+    radial-gradient(34rem 26rem at 88% 78%, color-mix(in oklab, oklch(0.78 0.11 calc(var(--brand-h) + 60)) 34%, transparent), transparent 70%),
+    radial-gradient(46rem 26rem at 30% 106%, color-mix(in oklab, oklch(0.76 0.12 calc(var(--brand-h) + 20)) 40%, transparent), transparent 70%);
+}
+:root[data-glass="on"][data-mode="dark"] .app-aurora::before {
+  background-image:
+    radial-gradient(46rem 32rem at 4% -4%, color-mix(in oklab, var(--color-amber-600) 46%, transparent), transparent 72%),
+    radial-gradient(44rem 34rem at 102% 8%, color-mix(in oklab, var(--color-forest-600) 62%, transparent), transparent 72%),
+    radial-gradient(38rem 30rem at 92% 84%, color-mix(in oklab, oklch(0.5 0.13 calc(var(--brand-h) + 60)) 44%, transparent), transparent 72%),
+    radial-gradient(52rem 30rem at 30% 108%, color-mix(in oklab, oklch(0.52 0.13 calc(var(--brand-h) + 20)) 52%, transparent), transparent 72%);
 }
 
 /* Soft light in the theme's colours behind the app. It never moves, so it costs nothing to draw. */

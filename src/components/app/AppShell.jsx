@@ -97,7 +97,7 @@ function SidebarBody({ pillId, business, memberships, role, email, badges, onNav
           return (
             <nav key={group.label ?? "top"} aria-label={group.label ?? "Main"} className={gi > 0 ? "mt-5" : ""}>
               {group.label && (
-                <p className="mb-1.5 px-4 text-[11px] font-semibold uppercase tracking-widest text-sage-300/80">{group.label}</p>
+                <p className="mb-1.5 px-4 text-[11px] font-semibold uppercase tracking-widest text-sage-200">{group.label}</p>
               )}
               <div className="space-y-0.5">
                 {group.items.map((item) => (
@@ -354,7 +354,7 @@ export default function AppShell({ pages = NO_PAGES }) {
     >
       <Search className="h-4 w-4" aria-hidden="true" />
       <span className="flex-1 text-left">Search pages and actions</span>
-      <kbd className="rounded-md border border-sage-200 bg-sage-100 px-1.5 py-0.5 font-sans text-[11px] font-medium text-slate-500">{SHORTCUT}</kbd>
+      <kbd className="rounded-md border border-sage-200 bg-sage-100 px-1.5 py-0.5 font-sans text-[11px] font-medium text-slate-600">{SHORTCUT}</kbd>
     </button>
   );
 
@@ -395,7 +395,7 @@ export default function AppShell({ pages = NO_PAGES }) {
 
       <div className={"pb-[var(--shell-bottom)] " + (docked ? "" : "lg:pl-64")}>
         {/* Desktop bar: search, light/dark and alerts. */}
-        <header className="sticky top-0 z-20 hidden h-16 items-center gap-3 border-b border-sage-200 bg-cream/85 px-8 backdrop-blur-md lg:flex">
+        <header className="sticky top-0 z-20 hidden h-16 items-center gap-3 glass-bar border-b border-sage-200/70 px-8 lg:flex">
           {docked && (
             <Link to="/dashboard" aria-label="NIRMAAN OS, go to the overview" className="dock-logo mr-2 grid h-11 place-items-center rounded-lg">
               <LogoMark className="h-8" />
